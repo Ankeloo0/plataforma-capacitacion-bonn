@@ -1,0 +1,32 @@
+# Dependencias y compilados (backend/ y frontend/)
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Variables de entorno: NUNCA se suben. Solo los .env.example.
+.env
+.env.*
+!.env.example
+
+# Almacenamiento local de archivos al correr la API fuera de Docker
+backend/storage-local/
+
+# Respaldos
+infra/backups/
+
+# Logs y sistema
+*.log
+npm-debug.log*
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Llaves, certificados y volcados de base de datos
+*.pem
+*.key
+*.crt
+*.p12
+*.sql.gz
+*.dump
