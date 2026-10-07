@@ -7,6 +7,7 @@ import { RolesGuard } from './common/guards/roles.guard.js';
 import { AdministradoresModule } from './modules/administradores/administradores.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
+import { CursosModule } from './modules/cursos/cursos.module.js';
 import { EmpleadosModule } from './modules/empleados/empleados.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from './modules/auth/guards/must-change-password.guard.js';
@@ -45,6 +46,7 @@ import { MarcasModule } from './modules/marcas/marcas.module.js';
     AdministradoresModule,
     CatalogoModule,
     EmpleadosModule,
+    CursosModule,
   ],
   // Se ejecutan en este orden: sesion, contrasena temporal, rol y permiso
   providers: [
