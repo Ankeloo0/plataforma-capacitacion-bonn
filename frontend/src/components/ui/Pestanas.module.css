@@ -1,0 +1,36 @@
+/* texto gris; la activa en azul Bonn con linea inferior de 2 px */
+.pestanas {
+  display: flex;
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.pestana {
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-4);
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--gris-600);
+  cursor: pointer;
+  transition:
+    color var(--dur-rapida) var(--curva-salida),
+    border-color var(--dur-rapida) var(--curva-salida);
+}
+
+.pestana:hover {
+  color: var(--texto);
+}
+
+.pestana[aria-selected='true'] {
+  border-bottom-color: var(--color-marca);
+  color: var(--color-marca);
+  font-weight: 600;
+}
+
+.pestana:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
