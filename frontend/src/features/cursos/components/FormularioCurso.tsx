@@ -35,7 +35,7 @@ export interface CambiosCurso {
   portada: File | null | undefined;
 }
 
-// Crear y editar los datos generales de un curso. Temas y materiales llegan despues.
+// Crear y editar los datos generales de un curso. Temas y materiales van en su editor.
 // La duracion no se captura: la calcula el sistema con la duracion de sus videos.
 export function FormularioCurso({
   curso,
