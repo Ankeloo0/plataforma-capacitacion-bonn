@@ -2,21 +2,8 @@ import { IsNotEmpty, IsString, IsUUID, Matches, MaxLength } from 'class-validato
 import { PASSWORD_POLITICA, PASSWORD_POLITICA_MENSAJE } from '../../../common/constants/seguridad.js';
 import { Recortar } from '../../../common/utils/transformaciones.js';
 
-export class LoginDto {
-  @Recortar()
-  @IsString()
-  @IsNotEmpty({ message: 'Escribe tu usuario.' })
-  @MaxLength(50)
-  username: string;
-
-  @IsString()
-  @IsNotEmpty({ message: 'Escribe tu contraseña.' })
-  @MaxLength(72)
-  password: string;
-}
-
 // El numero de empleado solo es unico dentro de la empresa, por eso se pide la empresa
-export class LoginEmpleadoDto {
+export class LoginDto {
   @IsUUID('all', { message: 'Elige tu empresa.' })
   empresaId: string;
 
