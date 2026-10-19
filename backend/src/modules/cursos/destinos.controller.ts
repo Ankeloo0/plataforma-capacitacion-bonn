@@ -34,7 +34,8 @@ export class DestinosController {
     description:
       'El tipo lleva solo su dato (empresaId, marcaId, sucursalId o empleadoId; ninguno para TODOS) y, salvo EMPLEADO, un área o un puesto opcional. ' +
       'diasParaCompletar da el plazo contado desde que cada empleado recibe el curso; con fecha límite fija en el curso responde 422 DESTINO_DIAS_CON_FECHA_FIJA. ' +
-      'Un administrador solo crea destinos SUCURSAL y EMPLEADO de sus sucursales (403 DESTINO_FUERA_DE_ALCANCE). Un destino repetido responde 409 DESTINO_DUPLICADO.',
+      'Un administrador solo crea destinos SUCURSAL y EMPLEADO de sus sucursales (403 DESTINO_FUERA_DE_ALCANCE). Un destino repetido responde 409 DESTINO_DUPLICADO. ' +
+      'empleadosNuevos dice a cuántos empleados les llegó el curso por primera vez (0 en borrador).',
   })
   @Post('cursos/:id/destinos')
   agregar(

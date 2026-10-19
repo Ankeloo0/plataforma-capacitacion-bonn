@@ -6,6 +6,7 @@ export interface AccionesCurso {
   puedeEditar: boolean;
   puedePublicar: boolean;
   puedeArchivar: boolean;
+  puedeEliminar: boolean;
 }
 
 export class CursoResponseDto {
@@ -26,6 +27,10 @@ export class CursoResponseDto {
   //publicar y reactivar
   puedePublicar: boolean;
   puedeArchivar: boolean;
+  //eliminar un borrador
+  puedeEliminar: boolean;
+  //al publicar o reactivar: a cuantos empleados les llego por primera vez
+  empleadosNuevos?: number;
   // Quien lo creo y quien lo modifico por ultima vez. actualizadoEn tambien sirve para no pisar cambios de otro.
   creadoEn: string;
   creadoPor: string | null;

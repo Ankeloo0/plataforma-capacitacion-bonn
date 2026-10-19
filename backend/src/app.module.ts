@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { PermisosGuard } from './common/guards/permisos.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { AdministradoresModule } from './modules/administradores/administradores.module.js';
+import { AprendizajeModule } from './modules/aprendizaje/aprendizaje.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CursosModule } from './modules/cursos/cursos.module.js';
@@ -50,6 +51,7 @@ import { MarcasModule } from './modules/marcas/marcas.module.js';
     CatalogoModule,
     EmpleadosModule,
     CursosModule,
+    AprendizajeModule,
   ],
   // Se ejecutan en este orden: sesion, contrasena temporal, rol y permiso
   providers: [

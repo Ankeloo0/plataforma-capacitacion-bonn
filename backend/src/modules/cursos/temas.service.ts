@@ -42,6 +42,18 @@ export class TemasService {
     );
   }
 
+  // Lo que ve el empleado: solo temas y materiales visibles. Quien llama ya reviso que recibe el curso.
+  async contenidoVisible(cursoId: string): Promise<TemaResponseDto[]> {
+    const temas = (await this.temasRepository.listarPorCurso(cursoId)).filter((t) => t.activo);
+    const materiales = await this.materialesRepository.listarPorTemas(temas.map((t) => t.id));
+    return temas.map((tema) =>
+      TemaResponseDto.desde(
+        tema,
+        materiales.filter((m) => m.temaId === tema.id && m.activo),
+      ),
+    );
+  }
+
   async crear(cursoId: string, datos: CrearTemaDto, actor: UsuarioSesion): Promise<TemaResponseDto> {
     await this.cursosService.buscarEditable(cursoId, actor);
     const tema = await this.dataSource.transaction(async (manager) => {

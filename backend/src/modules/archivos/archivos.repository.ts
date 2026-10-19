@@ -4,10 +4,11 @@ import type { Repository } from 'typeorm';
 import { Archivo, ESTADOS_ARCHIVO, type EstadoArchivo } from './entities/archivo.entity.js';
 
 // Foto: el usuario cuya foto es este archivo y su sucursal (null si no es empleado).
-// Portada y material (tambien una imagen dentro de una pagina): quien creo el curso.
+// Portada y material (tambien una imagen dentro de una pagina): su curso y quien lo creo.
+// visible: false si el material o su tema estan ocultos
 export type UsoDeArchivo =
   | { tipo: 'FOTO'; duenoId: string; sucursalDelDueno: string | null }
-  | { tipo: 'PORTADA' | 'MATERIAL'; creadorDelCurso: string };
+  | { tipo: 'PORTADA' | 'MATERIAL'; cursoId: string; creadorDelCurso: string; visible: boolean };
 
 // Los archivos de materiales se suben antes de crear el material
 export const CARPETA_MATERIALES = 'materiales';
@@ -74,10 +75,10 @@ export class ArchivosRepository {
   async buscarUso(id: string): Promise<UsoDeArchivo | null> {
     const [foto] = await this.repo.query(`SELECT id, sucursal_id FROM usuarios WHERE foto_archivo_id = $1 LIMIT 1`, [id]);
     if (foto) return { tipo: 'FOTO', duenoId: foto.id, sucursalDelDueno: foto.sucursal_id };
-    const [curso] = await this.repo.query(`SELECT creado_por FROM cursos WHERE imagen_archivo_id = $1 LIMIT 1`, [id]);
-    if (curso) return { tipo: 'PORTADA', creadorDelCurso: curso.creado_por };
+    const [curso] = await this.repo.query(`SELECT id, creado_por FROM cursos WHERE imagen_archivo_id = $1 LIMIT 1`, [id]);
+    if (curso) return { tipo: 'PORTADA', cursoId: curso.id, creadorDelCurso: curso.creado_por, visible: true };
     const [material] = await this.repo.query(
-      `SELECT c.creado_por FROM materiales m
+      `SELECT c.id, c.creado_por, m.activo AND t.activo AS visible FROM materiales m
        JOIN temas t ON t.id = m.tema_id
        JOIN cursos c ON c.id = t.curso_id
        WHERE m.archivo_id = $1
@@ -85,7 +86,7 @@ export class ArchivosRepository {
        LIMIT 1`,
       [id],
     );
-    if (material) return { tipo: 'MATERIAL', creadorDelCurso: material.creado_por };
+    if (material) return { tipo: 'MATERIAL', cursoId: material.id, creadorDelCurso: material.creado_por, visible: material.visible };
     return null;
   }
 }

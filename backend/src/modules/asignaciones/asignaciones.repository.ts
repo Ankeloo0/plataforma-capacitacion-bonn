@@ -3,9 +3,9 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
-import { DESTINO_COINCIDE } from './destino-coincide.js';
+import { DESTINO_COINCIDE, DESTINO_LLEGA_A_SUCURSAL } from './destino-coincide.js';
 
-// A quienes revisar; sin ningun campo, a todos
+//a quienes revisar; sin ningun campo, a todos
 export interface FiltroAsignaciones {
   cursoId?: string;
   empleadoId?: string;
@@ -33,6 +33,30 @@ export interface EmpleadoAsignado {
   asignadoEn: Date | null;
   fechaLimite: string | null;
   destinoIds: string[];
+}
+
+// Un curso como lo recibe un empleado: la fecha limite es la que vale para el
+export interface CursoDelEmpleado {
+  id: string;
+  titulo: string;
+  descripcion: string | null;
+  imagenArchivoId: string | null;
+  duracionHoras: number;
+  esObligatorio: boolean;
+  fechaLimite: string | null;
+  asignadoEn: Date | null;
+  temas: number;
+  vencido: boolean;
+}
+
+export interface FiltroCursosDelEmpleado {
+  cursoId?: string;
+  search?: string;
+  obligatorio?: boolean;
+  //con fecha limite que todavia no pasa
+  porVencer?: boolean;
+  offset: number;
+  limit: number;
 }
 
 @Injectable()
@@ -81,7 +105,7 @@ export class AsignacionesRepository {
     return filas;
   }
 
-  // Quienes reciben el curso y por que destinos; el administrador solo ve los de sus sucursales
+  //quienes reciben el curso y por que destinos; el administrador solo ve los de sus sucursales
   async listarAsignados(
     cursoId: string,
     filtros: { search?: string; offset: number; limit: number },
@@ -122,9 +146,70 @@ export class AsignacionesRepository {
     );
     return { asignados, total };
   }
+
+  //los cursos publicados que recibe un empleado (por su usuario), obligatorios y proximos a vencer primero
+  async cursosDeEmpleado(
+    usuarioId: string,
+    filtros: FiltroCursosDelEmpleado,
+    zonaHoraria: string,
+  ): Promise<{ cursos: CursoDelEmpleado[]; total: number }> {
+    const params: unknown[] = [usuarioId, zonaHoraria];
+    let donde = 'e.usuario_id = $1';
+    if (filtros.cursoId) {
+      params.push(filtros.cursoId);
+      donde += ` AND v.curso_id = $${params.length}`;
+    }
+    if (filtros.search) {
+      params.push(patronBusqueda(filtros.search));
+      donde += ` AND c.titulo ILIKE $${params.length}`;
+    }
+    if (filtros.obligatorio) donde += ' AND c.es_obligatorio';
+    if (filtros.porVencer) donde += ' AND v.fecha_limite >= hoy.dia';
+    //hoy en la zona de la plataforma, no en la del servidor
+    const desde = `FROM v_cursos_asignados v
+       JOIN empleados e ON e.id = v.empleado_id
+       JOIN cursos c ON c.id = v.curso_id
+       CROSS JOIN (SELECT (now() AT TIME ZONE $2)::date AS dia) hoy
+       WHERE ${donde}`;
+
+    const [{ total }] = await this.dataSource.query(`SELECT count(*)::int AS total ${desde}`, params);
+    const cursos: CursoDelEmpleado[] = await this.dataSource.query(
+      `SELECT c.id, c.titulo, c.descripcion, c.imagen_archivo_id AS "imagenArchivoId",
+              c.duracion_horas::float AS "duracionHoras", c.es_obligatorio AS "esObligatorio",
+              to_char(v.fecha_limite, 'YYYY-MM-DD') AS "fechaLimite", v.asignado_en AS "asignadoEn",
+              (SELECT count(*)::int FROM temas t WHERE t.curso_id = c.id AND t.activo) AS temas,
+              coalesce(v.fecha_limite < hoy.dia, false) AS vencido
+       ${desde}
+       ORDER BY c.es_obligatorio DESC, v.fecha_limite ASC NULLS LAST, v.asignado_en DESC NULLS LAST, c.titulo, c.id
+       OFFSET $${params.length + 1} LIMIT $${params.length + 2}`,
+      [...params, filtros.offset, filtros.limit],
+    );
+    return { cursos, total };
+  }
+
+  //si un empleado (por su usuario) recibe hoy el curso; solo cursos publicados
+  async empleadoTieneCurso(usuarioId: string, cursoId: string): Promise<boolean> {
+    const [fila] = await this.dataSource.query(
+      `SELECT 1 FROM v_cursos_asignados v JOIN empleados e ON e.id = v.empleado_id
+       WHERE e.usuario_id = $1 AND v.curso_id = $2 LIMIT 1`,
+      [usuarioId, cursoId],
+    );
+    return Boolean(fila);
+  }
+
+  //si algun destino del curso llega a alguna de esas sucursales, en cualquier estado del curso
+  async llegaASucursales(cursoId: string, sucursalIds: string[]): Promise<boolean> {
+    if (sucursalIds.length === 0) return false;
+    const [fila] = await this.dataSource.query(
+      `SELECT 1 FROM cursos_destinos d JOIN sucursales s ON ${DESTINO_LLEGA_A_SUCURSAL}
+       WHERE d.curso_id = $1 AND s.id = ANY($2) LIMIT 1`,
+      [cursoId, sucursalIds],
+    );
+    return Boolean(fila);
+  }
 }
 
-// Condiciones del filtro con sus parametros, numerados desde `desde`
+//condiciones del filtro con sus parametros, numerados desde `desde`
 function condiciones(filtro: FiltroAsignaciones, columnaCurso: string, desde: number): { sql: string; params: string[] } {
   const columnas: [string | undefined, string][] = [
     [filtro.cursoId, columnaCurso],
@@ -142,4 +227,4 @@ function condiciones(filtro: FiltroAsignaciones, columnaCurso: string, desde: nu
     sql += ` AND ${columna} = $${desde + params.length - 1}`;
   }
   return { sql, params };
-}
+} 

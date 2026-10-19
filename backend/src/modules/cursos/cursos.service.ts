@@ -1,11 +1,13 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { PERMISOS, type Permiso } from '../../common/constants/permisos.js';
+import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
-import { CursosAccesoService } from './cursos-acceso.service.js';
+import { type CursoConDestinos, CursosAccesoService, type DestinosDelCurso, SIN_DESTINOS } from './cursos-acceso.service.js';
 import { CursosRepository } from './cursos.repository.js';
 import { DestinosRepository } from './destinos.repository.js';
 import type { ActualizarCursoDto, CrearCursoDto, QueryCursosDto } from './dto/curso.dto.js';
@@ -14,6 +16,10 @@ import { type Curso, ESTADOS_CURSO, type EstadoCurso } from './entities/curso.en
 
 const CURSO_NO_ENCONTRADO = { message: 'El curso no existe.', code: 'CURSO_NO_ENCONTRADO' };
 const CURSO_NO_EDITABLE = { message: 'No puedes editar este curso.', code: 'CURSO_NO_EDITABLE' };
+const FUERA_DE_ALCANCE = {
+  message: 'Este curso llega a sucursales que no son tuyas: solo el superusuario puede archivarlo o eliminarlo.',
+  code: 'CURSO_FUERA_DE_ALCANCE',
+};
 
 const SOLO_BORRADOR = { message: 'Solo se elimina un curso en borrador; uno publicado se archiva.', code: 'CURSO_NO_ES_BORRADOR' };
 
@@ -34,17 +40,29 @@ export class CursosService {
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
+  // El administrador ve los que creo y los que llegan a sus sucursales
   async listar(filtros: QueryCursosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<CursoResponseDto>> {
-    const { cursos, total } = await this.cursosRepository.listar(filtros, this.acceso.creadorVisible(actor));
-    const data = cursos.map((detalle) => CursoResponseDto.desde(detalle, this.acciones(detalle.curso, actor)));
+    const visible = actor.rol === ROLES.SUPERUSUARIO ? null : { actorId: actor.id, sucursalIds: actor.alcance.sucursalIds };
+    const { cursos, total } = await this.cursosRepository.listar(filtros, visible);
+    const destinos = await this.destinosDe(
+      cursos.map((d) => d.curso.id),
+      actor,
+    );
+    const data = cursos.map((detalle) =>
+      CursoResponseDto.desde(detalle, this.acciones({ creadoPor: detalle.curso.creadoPor, destinos: destinos(detalle.curso.id) }, actor)),
+    );
     return PaginatedResponseDto.crear(data, total, filtros);
   }
 
   // Un curso que no puede ver responde 404, como si no existiera
-  async obtener(id: string, actor: UsuarioSesion): Promise<CursoResponseDto> {
+  async obtener(id: string, actor: UsuarioSesion, empleadosNuevos?: number): Promise<CursoResponseDto> {
     const detalle = await this.cursosRepository.buscarDetalle(id);
-    if (!detalle || !this.acceso.puedeVer(detalle.curso, actor)) throw new NotFoundException(CURSO_NO_ENCONTRADO);
-    return CursoResponseDto.desde(detalle, this.acciones(detalle.curso, actor));
+    if (!detalle) throw new NotFoundException(CURSO_NO_ENCONTRADO);
+    const curso = { creadoPor: detalle.curso.creadoPor, destinos: (await this.destinosDe([id], actor))(id) };
+    if (!this.acceso.puedeVer(curso, actor)) throw new NotFoundException(CURSO_NO_ENCONTRADO);
+    const respuesta = CursoResponseDto.desde(detalle, this.acciones(curso, actor));
+    if (empleadosNuevos !== undefined) respuesta.empleadosNuevos = empleadosNuevos;
+    return respuesta;
   }
 
   // nace en borrador y con duracion 0; la duracion se recalcula al agregar videos
@@ -119,19 +137,20 @@ export class CursosService {
     return this.obtener(id, actor);
   }
 
+  //la respuesta dice a cuantos empleados les llego por primera vez
   async publicar(id: string, actor: UsuarioSesion): Promise<CursoResponseDto> {
-    const curso = await this.buscarVisible(id, actor);
+    const curso = await this.buscarConDestinos(id, actor);
     this.exigirPublicar(curso, actor);
     exigirEstado(curso, ESTADOS_CURSO.BORRADOR);
     await this.exigirContenido(id);
-    await this.cambiarEstado(curso, ESTADOS_CURSO.BORRADOR, ESTADOS_CURSO.PUBLICADO, actor);
-    return this.obtener(id, actor);
+    const nuevos = await this.cambiarEstado(curso, ESTADOS_CURSO.BORRADOR, ESTADOS_CURSO.PUBLICADO, actor);
+    return this.obtener(id, actor, nuevos);
   }
 
   //deja de estar pendiente para todos; quien lo completo conserva su certificado
   async archivar(id: string, actor: UsuarioSesion): Promise<CursoResponseDto> {
-    const curso = await this.buscarVisible(id, actor);
-    if (!this.acceso.puedeArchivar(curso, actor)) throw new ForbiddenException(CURSO_NO_EDITABLE);
+    const curso = await this.buscarConDestinos(id, actor);
+    if (!this.acceso.puedeArchivar(curso, actor)) throw this.sinPermiso(curso, actor, PERMISOS.CURSOS_PUBLICAR);
     exigirEstado(curso, ESTADOS_CURSO.PUBLICADO);
     await this.cambiarEstado(curso, ESTADOS_CURSO.PUBLICADO, ESTADOS_CURSO.ARCHIVADO, actor);
     return this.obtener(id, actor);
@@ -139,17 +158,18 @@ export class CursosService {
 
   //se valida el contenido otra vez: pudieron ocultar temas mientras estaba archivado
   async reactivar(id: string, actor: UsuarioSesion): Promise<CursoResponseDto> {
-    const curso = await this.buscarVisible(id, actor);
+    const curso = await this.buscarConDestinos(id, actor);
     this.exigirPublicar(curso, actor);
     exigirEstado(curso, ESTADOS_CURSO.ARCHIVADO);
     await this.exigirContenido(id);
-    await this.cambiarEstado(curso, ESTADOS_CURSO.ARCHIVADO, ESTADOS_CURSO.PUBLICADO, actor);
-    return this.obtener(id, actor);
+    const nuevos = await this.cambiarEstado(curso, ESTADOS_CURSO.ARCHIVADO, ESTADOS_CURSO.PUBLICADO, actor);
+    return this.obtener(id, actor, nuevos);
   }
 
   //los archivos se borran despues: si borrar el curso falla, siguen ahi
   async eliminar(id: string, actor: UsuarioSesion): Promise<void> {
-    const curso = await this.buscarEditable(id, actor);
+    const curso = await this.buscarConDestinos(id, actor);
+    if (!this.acceso.puedeEliminar(curso, actor)) throw this.sinPermiso(curso, actor, PERMISOS.CURSOS_GESTIONAR);
     if (curso.estado !== ESTADOS_CURSO.BORRADOR) throw new ConflictException(SOLO_BORRADOR);
     const archivoIds = await this.cursosRepository.archivosDeMateriales(id);
     if (!(await this.cursosRepository.eliminarBorrador(id))) throw new ConflictException(SOLO_BORRADOR);
@@ -157,32 +177,51 @@ export class CursosService {
     for (const archivoId of archivoIds) await this.archivosService.eliminar(archivoId);
   }
 
-  // Tambien la usan temas y materiales: el contenido se ve con el curso
+  // Tambien la usan temas, materiales y destinos: el contenido se ve con el curso
   async buscarVisible(id: string, actor: UsuarioSesion): Promise<Curso> {
-    const curso = await this.cursosRepository.buscarPorId(id);
-    if (!curso || !this.acceso.puedeVer(curso, actor)) throw new NotFoundException(CURSO_NO_ENCONTRADO);
-    return curso;
+    return this.buscarConDestinos(id, actor);
   }
 
   // 404 si no lo puede ver; 403 si lo ve pero no lo puede editar
   async buscarEditable(id: string, actor: UsuarioSesion): Promise<Curso> {
-    const curso = await this.buscarVisible(id, actor);
+    const curso = await this.buscarConDestinos(id, actor);
     if (!this.acceso.puedeEditar(curso, actor)) throw new ForbiddenException(CURSO_NO_EDITABLE);
     return curso;
   }
 
-  private acciones(curso: Curso, actor: UsuarioSesion): AccionesCurso {
+  private async buscarConDestinos(id: string, actor: UsuarioSesion): Promise<Curso & CursoConDestinos> {
+    const curso = await this.cursosRepository.buscarPorId(id);
+    if (!curso) throw new NotFoundException(CURSO_NO_ENCONTRADO);
+    const conDestinos = Object.assign(curso, { destinos: (await this.destinosDe([id], actor))(id) });
+    if (!this.acceso.puedeVer(conDestinos, actor)) throw new NotFoundException(CURSO_NO_ENCONTRADO);
+    return conDestinos;
+  }
+
+  //el superusuario no necesita los destinos para decidir
+  private async destinosDe(cursoIds: string[], actor: UsuarioSesion): Promise<(id: string) => DestinosDelCurso> {
+    if (actor.rol === ROLES.SUPERUSUARIO) return () => SIN_DESTINOS;
+    const porCurso = await this.cursosRepository.destinosDe(cursoIds, actor.alcance.sucursalIds);
+    return (id) => porCurso.get(id) ?? SIN_DESTINOS;
+  }
+
+  private acciones(curso: CursoConDestinos, actor: UsuarioSesion): AccionesCurso {
     return {
       puedeEditar: this.acceso.puedeEditar(curso, actor),
       puedePublicar: this.acceso.puedePublicar(curso, actor),
       puedeArchivar: this.acceso.puedeArchivar(curso, actor),
+      puedeEliminar: this.acceso.puedeEliminar(curso, actor),
     };
   }
 
-  private exigirPublicar(curso: Curso, actor: UsuarioSesion): void {
+  //le toca y tiene el permiso, pero algun destino no es de sus sucursales
+  private sinPermiso(curso: CursoConDestinos, actor: UsuarioSesion, permiso: Permiso): ForbiddenException {
+    return new ForbiddenException(this.acceso.leToca(curso, actor, permiso) ? FUERA_DE_ALCANCE : CURSO_NO_EDITABLE);
+  }
+
+  private exigirPublicar(curso: CursoConDestinos, actor: UsuarioSesion): void {
     if (this.acceso.puedePublicar(curso, actor)) return;
-    //el curso le toca, pero le falta un destino de sus sucursales
-    if (this.acceso.puedeArchivar(curso, actor)) {
+    //el curso le toca, pero no llega a ninguna de sus sucursales
+    if (this.acceso.leToca(curso, actor, PERMISOS.CURSOS_PUBLICAR)) {
       throw new UnprocessableEntityException({
         message: 'Para publicar el curso, primero debe llegar a alguna de tus sucursales.',
         code: 'CURSO_SIN_DESTINO',
@@ -210,10 +249,12 @@ export class CursosService {
 
   //el estado se revisa otra vez al guardar, por si alguien lo cambio mientras tanto.
   //al publicar o reactivar, quienes lo reciben obtienen su fecha de asignacion en la misma transaccion
-  private async cambiarEstado(curso: Curso, desde: EstadoCurso, hacia: EstadoCurso, actor: UsuarioSesion): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+  //devuelve a cuantos empleados les llego por primera vez
+  private async cambiarEstado(curso: Curso, desde: EstadoCurso, hacia: EstadoCurso, actor: UsuarioSesion): Promise<number> {
+    return this.dataSource.transaction(async (manager) => {
       if (!(await this.cursosRepository.cambiarEstado(curso.id, desde, hacia, actor.id, manager))) throw estadoInvalido(desde);
-      if (hacia === ESTADOS_CURSO.PUBLICADO) await this.asignacionesService.sincronizar({ cursoId: curso.id }, manager);
+      if (hacia !== ESTADOS_CURSO.PUBLICADO) return 0;
+      return (await this.asignacionesService.sincronizar({ cursoId: curso.id }, manager)).length;
     });
   }
 }

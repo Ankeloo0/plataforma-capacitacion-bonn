@@ -35,6 +35,8 @@ export class DestinoResponseDto {
   puedeRetirar: boolean;
   creadoEn: string;
   creadoPor: string;
+  //al agregarlo: a cuantos empleados les llego el curso por primera vez (0 si sigue en borrador)
+  empleadosNuevos?: number;
 
   static desde(d: DestinoDetalle, puedeRetirar: boolean): DestinoResponseDto {
     return {

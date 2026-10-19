@@ -8,6 +8,7 @@ import { rm } from 'node:fs/promises';
 import sharp from 'sharp';
 import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { AlmacenamientoService } from './almacenamiento.service.js';
 import { ArchivosRepository, CARPETA_MATERIALES } from './archivos.repository.js';
 import { ArchivoSubidoDto, type TipoArchivoMaterial } from './dto/archivo-subido.dto.js';
@@ -49,6 +50,7 @@ export class ArchivosService {
   constructor(
     private readonly archivosRepository: ArchivosRepository,
     private readonly almacenamiento: AlmacenamientoService,
+    private readonly asignacionesService: AsignacionesService,
     config: ConfigService,
   ) {
     // En produccion nginx envia el archivo; en desarrollo y en pruebas lo envia Node
@@ -276,13 +278,17 @@ export class ArchivosService {
 
   // La foto de un empleado la ven sus companeros de sucursal y los administradores de esa sucursal;
   // la de un administrador, solo el y el superusuario.
-  // La portada y los materiales de un curso, quien puede ver el curso: por ahora el superusuario y su
-  // creador. Con los destinos los veran tambien los administradores y empleados a los que llega.
+  // La portada y los materiales de un curso: el administrador que puede ver el curso (su creador o
+  // alguien a cuyas sucursales llega) y el empleado que lo recibe, sin lo oculto.
   private async puedeVer(archivoId: string, sesion: UsuarioSesion): Promise<boolean> {
     const uso = await this.archivosRepository.buscarUso(archivoId);
     if (!uso) return false;
     if (sesion.rol === ROLES.SUPERUSUARIO) return true;
-    if (uso.tipo !== 'FOTO') return uso.creadorDelCurso === sesion.id;
+    if (uso.tipo !== 'FOTO') {
+      if (sesion.rol === ROLES.EMPLEADO) return uso.visible && this.asignacionesService.empleadoTieneCurso(sesion.id, uso.cursoId);
+      if (uso.creadorDelCurso === sesion.id) return true;
+      return this.asignacionesService.llegaASucursales(uso.cursoId, sesion.alcance.sucursalIds);
+    }
     if (uso.duenoId === sesion.id) return true;
     if (!uso.sucursalDelDueno) return false;
     return uso.sucursalDelDueno === sesion.sucursalId || sesion.alcance.sucursalIds.includes(uso.sucursalDelDueno);

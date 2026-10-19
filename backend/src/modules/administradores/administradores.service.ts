@@ -14,7 +14,7 @@ import type {
 } from './dto/administrador.dto.js';
 import { AdministradorDetalleDto, AdministradorResumenDto } from './dto/administrador-response.dto.js';
 
-// Solo el superusuario crea administradores y decide sus permisos y sucursales
+//solo el superusuario crea administradores y decide sus permisos y sucursales
 @Injectable()
 export class AdministradoresService {
   constructor(

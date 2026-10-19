@@ -7,9 +7,14 @@ import type { CursosRepository } from './cursos.repository.js';
 import { CursosService } from './cursos.service.js';
 import type { DestinosRepository } from './destinos.repository.js';
 
-const admin = { id: 'a1', rol: 'ADMIN', permisos: ['CURSOS_GESTIONAR'] } as unknown as UsuarioSesion;
-const superusuario = { id: 's1', rol: 'SUPERUSUARIO', permisos: [] } as unknown as UsuarioSesion;
-const publicador = { id: 'a1', rol: 'ADMIN', permisos: ['CURSOS_PUBLICAR'] } as unknown as UsuarioSesion;
+const alcance = { sinLimite: false, sucursalIds: ['s1'] };
+const admin = { id: 'a1', rol: 'ADMIN', permisos: ['CURSOS_GESTIONAR'], alcance } as unknown as UsuarioSesion;
+const superusuario = { id: 's1', rol: 'SUPERUSUARIO', permisos: [], alcance: { sinLimite: true, sucursalIds: [] } } as unknown as UsuarioSesion;
+const publicador = { id: 'a1', rol: 'ADMIN', permisos: ['CURSOS_PUBLICAR'], alcance } as unknown as UsuarioSesion;
+const otroAdmin = { id: 'a2', rol: 'ADMIN', permisos: ['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR'], alcance } as unknown as UsuarioSesion;
+
+//total de destinos, cuantos son de sus sucursales y si alguno llega a ellas
+const destinos = (total: number, enAlcance: number, llegaAAlcance: boolean) => new Map([['c1', { total, enAlcance, llegaAAlcance }]]);
 
 function cursoDe(creadoPor: string, imagenArchivoId: string | null = null, estado = 'BORRADOR') {
   return {
@@ -42,10 +47,12 @@ function crear(curso = cursoDe('a1'), conDias = false) {
     temasVisiblesSinMateriales: vi.fn().mockResolvedValue([]),
     archivosDeMateriales: vi.fn().mockResolvedValue(['video', 'pdf']),
     eliminarBorrador: vi.fn().mockResolvedValue(true),
+    destinosDe: vi.fn().mockResolvedValue(new Map()),
+    listar: vi.fn().mockResolvedValue({ cursos: [], total: 0 }),
   };
   const archivos = { guardarPortada: vi.fn().mockResolvedValue({ id: 'nueva' }), eliminar: vi.fn() };
   const destinos = { hayConDias: vi.fn().mockResolvedValue(conDias) };
-  const asignaciones = { sincronizar: vi.fn() };
+  const asignaciones = { sincronizar: vi.fn().mockResolvedValue([]) };
   const manager = {};
   const dataSource = { transaction: vi.fn((trabajo: (m: object) => Promise<unknown>) => trabajo(manager)) };
   const servicio = new CursosService(
@@ -188,6 +195,54 @@ describe('CursosService', () => {
     it('la respuesta dice que acciones tiene quien consulta', async () => {
       expect(await crear().servicio.obtener('c1', publicador)).toMatchObject({ puedeEditar: false, puedePublicar: false, puedeArchivar: true });
       expect(await crear().servicio.obtener('c1', superusuario)).toMatchObject({ puedeEditar: true, puedePublicar: true, puedeArchivar: true });
+    });
+
+    it('publicar dice a cuantos empleados les llego por primera vez', async () => {
+      const { servicio, asignaciones } = crear();
+      asignaciones.sincronizar.mockResolvedValue([{ empleadoId: 'e1', cursoId: 'c1' }, { empleadoId: 'e2', cursoId: 'c1' }]);
+      expect(await servicio.publicar('c1', superusuario)).toMatchObject({ estado: 'BORRADOR', empleadosNuevos: 2 });
+    });
+  });
+
+  describe('alcance del administrador con destinos', () => {
+    it('ve un curso de otro que llega a sus sucursales; lo edita solo si todos los destinos son suyos', async () => {
+      const soloSuyos = crear(cursoDe('otro'));
+      soloSuyos.repo.destinosDe.mockResolvedValue(destinos(2, 2, true));
+      expect(await soloSuyos.servicio.obtener('c1', otroAdmin)).toMatchObject({ puedeEditar: true, puedePublicar: true, puedeEliminar: true });
+
+      const compartido = crear(cursoDe('otro'));
+      compartido.repo.destinosDe.mockResolvedValue(destinos(2, 1, true));
+      expect(await compartido.servicio.obtener('c1', otroAdmin)).toMatchObject({ puedeEditar: false, puedePublicar: false });
+      await expect(compartido.servicio.actualizar('c1', { titulo: 'X', actualizadoEn: '2026-10-07T10:00:00.000Z' }, otroAdmin)).rejects.toMatchObject({
+        response: { code: 'CURSO_NO_EDITABLE' },
+      });
+      expect(compartido.repo.destinosDe).toHaveBeenCalledWith(['c1'], ['s1']);
+    });
+
+    it('el listado del administrador filtra por lo que creo y lo que llega a sus sucursales', async () => {
+      const { servicio, repo } = crear();
+      await servicio.listar({ page: 1, limit: 20, offset: 0 } as never, otroAdmin);
+      expect(repo.listar).toHaveBeenCalledWith(expect.anything(), { actorId: 'a2', sucursalIds: ['s1'] });
+      await servicio.listar({ page: 1, limit: 20, offset: 0 } as never, superusuario);
+      expect(repo.listar).toHaveBeenLastCalledWith(expect.anything(), null);
+    });
+
+    it('el creador publica cuando el curso llega a sus sucursales', async () => {
+      const { servicio, repo } = crear();
+      repo.destinosDe.mockResolvedValue(destinos(1, 1, true));
+      await servicio.publicar('c1', publicador);
+      expect(repo.cambiarEstado).toHaveBeenCalledWith('c1', 'BORRADOR', 'PUBLICADO', 'a1', expect.anything());
+    });
+
+    it('con un destino fuera de sus sucursales ni el creador archiva ni elimina', async () => {
+      const publicado = crear(cursoDe('a1', null, 'PUBLICADO'));
+      publicado.repo.destinosDe.mockResolvedValue(destinos(2, 1, true));
+      await expect(publicado.servicio.archivar('c1', publicador)).rejects.toMatchObject({ response: { code: 'CURSO_FUERA_DE_ALCANCE' } });
+
+      const borrador = crear();
+      borrador.repo.destinosDe.mockResolvedValue(destinos(1, 0, false));
+      await expect(borrador.servicio.eliminar('c1', admin)).rejects.toMatchObject({ response: { code: 'CURSO_FUERA_DE_ALCANCE' } });
+      expect(borrador.repo.eliminarBorrador).not.toHaveBeenCalled();
     });
   });
 });

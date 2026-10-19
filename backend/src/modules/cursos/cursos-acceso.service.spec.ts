@@ -1,39 +1,63 @@
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
-import { CursosAccesoService } from './cursos-acceso.service.js';
+import { type CursoConDestinos, CursosAccesoService, SIN_DESTINOS } from './cursos-acceso.service.js';
 
 const acceso = new CursosAccesoService();
 const superusuario = { id: 's1', rol: 'SUPERUSUARIO', permisos: [] } as unknown as UsuarioSesion;
 const admin = (permisos: string[]) => ({ id: 'a1', rol: 'ADMIN', permisos }) as unknown as UsuarioSesion;
+const todos = ['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR'];
 
-describe('CursosAccesoService antes de los destinos', () => {
-  it('el superusuario ve y edita cualquier curso, y su listado no se filtra', () => {
-    expect(acceso.puedeVer({ creadoPor: 'otro' }, superusuario)).toBe(true);
-    expect(acceso.puedeEditar({ creadoPor: 'otro' }, superusuario)).toBe(true);
-    expect(acceso.creadorVisible(superusuario)).toBeNull();
+const curso = (creadoPor: string, total = 0, enAlcance = 0, llegaAAlcance = false): CursoConDestinos => ({
+  creadoPor,
+  destinos: { total, enAlcance, llegaAAlcance },
+});
+
+describe('CursosAccesoService', () => {
+  it('el superusuario ve, edita, publica, archiva y elimina cualquier curso', () => {
+    const ajeno = { creadoPor: 'otro', destinos: SIN_DESTINOS };
+    expect(acceso.puedeVer(ajeno, superusuario)).toBe(true);
+    expect(acceso.puedeEditar(ajeno, superusuario)).toBe(true);
+    expect(acceso.puedePublicar(ajeno, superusuario)).toBe(true);
+    expect(acceso.puedeArchivar(ajeno, superusuario)).toBe(true);
+    expect(acceso.puedeEliminar(ajeno, superusuario)).toBe(true);
   });
 
-  it('un administrador ve solo los cursos que creo', () => {
+  it('un administrador ve lo que creo y lo que llega a sus sucursales', () => {
+    const actor = admin(todos);
+    expect(acceso.puedeVer(curso('a1'), actor)).toBe(true);
+    expect(acceso.puedeVer(curso('otro', 1, 0, true), actor)).toBe(true);
+    expect(acceso.puedeVer(curso('otro', 1, 0, false), actor)).toBe(false);
+  });
+
+  it('el creador edita siempre, aunque el curso llegue fuera de sus sucursales', () => {
+    expect(acceso.puedeEditar(curso('a1', 2, 0, false), admin(['CURSOS_GESTIONAR']))).toBe(true);
+    expect(acceso.puedeEditar(curso('a1'), admin(['CURSOS_ASIGNAR']))).toBe(false);
+  });
+
+  it('otro administrador edita solo si todos los destinos son de sus sucursales', () => {
     const actor = admin(['CURSOS_GESTIONAR']);
-    expect(acceso.creadorVisible(actor)).toBe('a1');
-    expect(acceso.puedeVer({ creadoPor: 'a1' }, actor)).toBe(true);
-    expect(acceso.puedeVer({ creadoPor: 'otro' }, actor)).toBe(false);
+    expect(acceso.puedeEditar(curso('otro', 2, 2, true), actor)).toBe(true);
+    expect(acceso.puedeEditar(curso('otro', 2, 1, true), actor)).toBe(false);
+    //sin destinos no es de nadie mas que de su creador
+    expect(acceso.puedeEditar(curso('otro', 0, 0, false), actor)).toBe(false);
   });
 
-  it('para editar, el administrador necesita ademas "Gestionar cursos"', () => {
-    expect(acceso.puedeEditar({ creadoPor: 'a1' }, admin(['CURSOS_GESTIONAR']))).toBe(true);
-    expect(acceso.puedeEditar({ creadoPor: 'a1' }, admin(['CURSOS_ASIGNAR']))).toBe(false);
-    expect(acceso.puedeEditar({ creadoPor: 'otro' }, admin(['CURSOS_GESTIONAR']))).toBe(false);
+  it('publicar exige que el curso llegue a alguna de sus sucursales', () => {
+    const actor = admin(['CURSOS_PUBLICAR']);
+    expect(acceso.puedePublicar(curso('a1', 0, 0, false), actor)).toBe(false);
+    expect(acceso.leToca(curso('a1', 0, 0, false), actor, 'CURSOS_PUBLICAR')).toBe(true);
+    expect(acceso.puedePublicar(curso('a1', 1, 1, true), actor)).toBe(true);
+    //un destino de marca del superusuario que llega a su sucursal tambien cuenta
+    expect(acceso.puedePublicar(curso('a1', 1, 0, true), actor)).toBe(true);
+    expect(acceso.puedePublicar(curso('a1', 1, 1, true), admin(['CURSOS_GESTIONAR']))).toBe(false);
   });
 
-  it('publicar: por ahora solo el superusuario, porque el administrador necesita un destino', () => {
-    expect(acceso.puedePublicar({ creadoPor: 'otro' }, superusuario)).toBe(true);
-    expect(acceso.puedePublicar({ creadoPor: 'a1' }, admin(['CURSOS_PUBLICAR']))).toBe(false);
-  });
-
-  it('archivar: el creador con "Publicar cursos"', () => {
-    expect(acceso.puedeArchivar({ creadoPor: 'otro' }, superusuario)).toBe(true);
-    expect(acceso.puedeArchivar({ creadoPor: 'a1' }, admin(['CURSOS_PUBLICAR']))).toBe(true);
-    expect(acceso.puedeArchivar({ creadoPor: 'a1' }, admin(['CURSOS_GESTIONAR']))).toBe(false);
-    expect(acceso.puedeArchivar({ creadoPor: 'otro' }, admin(['CURSOS_PUBLICAR']))).toBe(false);
+  it('archivar y eliminar: con un destino fuera de sus sucursales, ni el creador', () => {
+    const actor = admin(todos);
+    expect(acceso.puedeArchivar(curso('a1', 1, 1, true), actor)).toBe(true);
+    expect(acceso.puedeArchivar(curso('a1', 2, 1, true), actor)).toBe(false);
+    expect(acceso.leToca(curso('a1', 2, 1, true), actor, 'CURSOS_PUBLICAR')).toBe(true);
+    expect(acceso.puedeEliminar(curso('a1'), actor)).toBe(true);
+    expect(acceso.puedeEliminar(curso('a1', 1, 0, true), actor)).toBe(false);
+    expect(acceso.puedeArchivar(curso('a1', 1, 1, true), admin(['CURSOS_GESTIONAR']))).toBe(false);
   });
 });

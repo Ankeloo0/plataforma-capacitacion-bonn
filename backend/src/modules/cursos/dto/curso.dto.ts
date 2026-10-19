@@ -8,6 +8,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -28,6 +29,15 @@ export class QueryCursosDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(Object.values(ESTADOS_CURSO), { message: 'El estado no es válido.' })
   estado?: EstadoCurso;
+
+  //cursos con algun destino que llega a esa marca o sucursal
+  @IsOptional()
+  @IsUUID('all', { message: 'La marca no es válida.' })
+  marcaId?: string;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'La sucursal no es válida.' })
+  sucursalId?: string;
 }
 
 // El estado no se envia: el curso nace en borrador y cambia con publicar y archivar.

@@ -67,7 +67,7 @@ export class DestinosService {
     }
 
     //un destino repetido lo rechaza el UNIQUE de la base con 409
-    const destino = await this.dataSource.transaction(async (manager) => {
+    const { destino, nuevos } = await this.dataSource.transaction(async (manager) => {
       const nuevo = await this.destinosRepository.crear(
         {
           cursoId,
@@ -83,11 +83,13 @@ export class DestinosService {
         },
         manager,
       );
-      await this.asignacionesService.sincronizar({ cursoId }, manager);
-      return nuevo;
+      const recibieron = await this.asignacionesService.sincronizar({ cursoId }, manager);
+      return { destino: nuevo, nuevos: recibieron.length };
     });
     const detalle = await this.destinosRepository.buscarDetalle(destino.id, actor.alcance);
-    return DestinoResponseDto.desde(detalle!, puedeRetirar(detalle!, actor));
+    const respuesta = DestinoResponseDto.desde(detalle!, puedeRetirar(detalle!, actor));
+    respuesta.empleadosNuevos = nuevos;
+    return respuesta;
   }
 
   // El avance y los certificados se conservan; solo se quita la fecha de quien ya no lo recibe

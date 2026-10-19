@@ -366,13 +366,16 @@ describe('Destinos y plazos', () => {
       await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: propio.empleadoId }, cookie).expect(201);
     });
 
-    it('no ve ni modifica los destinos de un curso que no puede ver (404)', async () => {
+    it('no ve los destinos de un curso que no llega a sus sucursales (404); cuando llega, lo ve', async () => {
       const { cookie, sucursalA } = await asignador();
       const ajeno = await crearCurso(e2e.dataSource);
       await http().get(`/api/v1/cursos/${ajeno.id}/destinos`).set('Cookie', cookie).expect(404);
       await agregar(ajeno.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }, cookie).expect(404);
       const destino = await agregar(ajeno.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201);
-      await http().delete(`/api/v1/destinos/${destino.body.id}`).set('Cookie', cookie).expect(404);
+      await http().get(`/api/v1/cursos/${ajeno.id}/destinos`).set('Cookie', cookie).expect(200);
+      expect((await http().delete(`/api/v1/destinos/${destino.body.id}`).set('Cookie', cookie).expect(403)).body.code).toBe(
+        'DESTINO_NO_RETIRABLE',
+      );
     });
 
     it('retira los destinos de sus sucursales que puso un administrador, pero no los del superusuario', async () => {

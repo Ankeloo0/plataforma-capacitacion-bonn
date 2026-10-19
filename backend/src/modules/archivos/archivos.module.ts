@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { MulterModule } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import path from 'node:path';
+import { AsignacionesModule } from '../asignaciones/asignaciones.module.js';
 import { AlmacenamientoService } from './almacenamiento.service.js';
 import { ArchivosController } from './archivos.controller.js';
 import { ArchivosRepository } from './archivos.repository.js';
@@ -14,6 +15,7 @@ import { MediosService } from './medios.service.js';
 @Module({
   imports: [
     TypeOrmModule.forFeature([Archivo]),
+    AsignacionesModule,
     // Solo afecta a ArchivosController: los archivos de materiales se escriben en <storage>/tmp.
     // Las fotos y portadas de otros modulos siguen en memoria.
     MulterModule.registerAsync({

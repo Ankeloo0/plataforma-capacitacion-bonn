@@ -6,12 +6,14 @@ import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.j
 import {
   type AsignacionNueva,
   AsignacionesRepository,
+  type CursoDelEmpleado,
   type EmpleadoAsignado,
   type FiltroAsignaciones,
+  type FiltroCursosDelEmpleado,
 } from './asignaciones.repository.js';
 
-// Quien recibe un curso lo deciden sus destinos (v_cursos_asignados); aqui solo se guarda desde
-// cuando lo tiene cada empleado y hasta cuando debe completarlo (cursos_asignaciones).
+//quien recibe un curso lo deciden sus destinos (v_cursos_asignados); aqui solo se guarda desde
+//cuando lo tiene cada empleado y hasta cuando debe completarlo (cursos_asignaciones).
 @Injectable()
 export class AsignacionesService {
   private readonly logger = new Logger(AsignacionesService.name);
@@ -24,8 +26,8 @@ export class AsignacionesService {
     this.zonaHoraria = config.get<string>('zonaHoraria', 'America/Mexico_City');
   }
 
-  // Se llama en la transaccion de cada cambio que altera a quien llega un curso.
-  // Devuelve a quienes lo reciben por primera vez.
+  //se llama en la transaccion de cada cambio que altera a quien llega un curso.
+  //devuelve a quienes lo reciben por primera vez.
   sincronizar(filtro: FiltroAsignaciones, manager?: EntityManager): Promise<AsignacionNueva[]> {
     return this.asignacionesRepository.sincronizar(filtro, this.zonaHoraria, manager);
   }
@@ -43,5 +45,18 @@ export class AsignacionesService {
     alcance: Alcance,
   ): Promise<{ asignados: EmpleadoAsignado[]; total: number }> {
     return this.asignacionesRepository.listarAsignados(cursoId, filtros, alcance);
+  }
+
+  //la unica forma de saber que cursos recibe un empleado: la vista
+  cursosDeEmpleado(usuarioId: string, filtros: FiltroCursosDelEmpleado): Promise<{ cursos: CursoDelEmpleado[]; total: number }> {
+    return this.asignacionesRepository.cursosDeEmpleado(usuarioId, filtros, this.zonaHoraria);
+  }
+
+  empleadoTieneCurso(usuarioId: string, cursoId: string): Promise<boolean> {
+    return this.asignacionesRepository.empleadoTieneCurso(usuarioId, cursoId);
+  }
+
+  llegaASucursales(cursoId: string, sucursalIds: string[]): Promise<boolean> {
+    return this.asignacionesRepository.llegaASucursales(cursoId, sucursalIds);
   }
 }

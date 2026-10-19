@@ -37,7 +37,9 @@ export class CursosController {
 
   @ApiOperation({
     summary: 'Listar cursos',
-    description: 'Búsqueda por título y filtro de estado. El administrador ve los cursos que creó; cada uno indica si puede editarlo.',
+    description:
+      'Búsqueda por título y filtros de estado, marca y sucursal (cursos con algún destino que llega a ellas). ' +
+      'El administrador ve los que creó y los que llegan a alguna de sus sucursales; cada uno indica qué puede hacer con él.',
   })
   @RequierePermiso(PERMISOS.CURSOS_GESTIONAR, PERMISOS.CURSOS_PUBLICAR, PERMISOS.CURSOS_ASIGNAR)
   @Get()
@@ -101,7 +103,8 @@ export class CursosController {
     summary: 'Publicar un curso',
     description:
       'Solo desde borrador. Exige al menos un tema visible y un material visible en cada tema visible (422 CURSO_INCOMPLETO), y la evaluación final completa. ' +
-      'Un administrador necesita un destino de sus sucursales (422 CURSO_SIN_DESTINO); mientras no tenga destinos, solo publica el superusuario. Publicar da la fecha de asignación a quienes lo reciben.',
+      'Un administrador publica si lo creó o si todos sus destinos son de sus sucursales, y además el curso debe llegar a alguna de ellas (422 CURSO_SIN_DESTINO). ' +
+      'Publicar da la fecha de asignación a quienes lo reciben; empleadosNuevos dice a cuántos les llegó por primera vez.',
   })
   @RequierePermiso(PERMISOS.CURSOS_PUBLICAR)
   @HttpCode(HttpStatus.OK)
@@ -112,7 +115,9 @@ export class CursosController {
 
   @ApiOperation({
     summary: 'Archivar un curso',
-    description: 'Solo un curso publicado (409 CURSO_ESTADO_INVALIDO). Deja de estar pendiente; los certificados se conservan.',
+    description:
+      'Solo un curso publicado (409 CURSO_ESTADO_INVALIDO). Deja de estar pendiente; los certificados se conservan. ' +
+      'Si llega a sucursales fuera de las del administrador, solo lo archiva el superusuario, aunque el administrador lo haya creado (403 CURSO_FUERA_DE_ALCANCE).',
   })
   @RequierePermiso(PERMISOS.CURSOS_PUBLICAR)
   @HttpCode(HttpStatus.OK)
@@ -123,7 +128,8 @@ export class CursosController {
 
   @ApiOperation({
     summary: 'Reactivar un curso',
-    description: 'Solo un curso archivado. Vuelve a publicado con las mismas validaciones de publicar; quien ya lo tenía conserva su fecha.',
+    description:
+      'Solo un curso archivado. Vuelve a publicado con las mismas validaciones de publicar; quien ya lo tenía conserva su fecha. Trae empleadosNuevos.',
   })
   @RequierePermiso(PERMISOS.CURSOS_PUBLICAR)
   @HttpCode(HttpStatus.OK)
@@ -134,7 +140,9 @@ export class CursosController {
 
   @ApiOperation({
     summary: 'Eliminar un borrador',
-    description: 'Con sus temas, materiales, archivos y portada. Uno publicado o archivado responde 409 CURSO_NO_ES_BORRADOR.',
+    description:
+      'Con sus temas, materiales, archivos y portada. Uno publicado o archivado responde 409 CURSO_NO_ES_BORRADOR. ' +
+      'Con un destino fuera de las sucursales del administrador, solo lo elimina el superusuario (403 CURSO_FUERA_DE_ALCANCE).',
   })
   @RequierePermiso(PERMISOS.CURSOS_GESTIONAR)
   @HttpCode(HttpStatus.NO_CONTENT)
