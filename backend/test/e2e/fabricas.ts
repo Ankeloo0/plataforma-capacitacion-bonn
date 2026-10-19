@@ -199,6 +199,20 @@ export async function crearCurso(
   return curso;
 }
 
+// Un tema con un enlace: lo minimo para que el curso se pueda publicar
+export async function crearContenidoMinimo(ds: DataSource, cursoId: string): Promise<void> {
+  const superusuario = await obtenerSuperusuario(ds);
+  const [tema] = await ds.query(`INSERT INTO temas (curso_id, titulo, orden, creado_por) VALUES ($1, 'Tema', 1, $2) RETURNING id`, [
+    cursoId,
+    superusuario.id,
+  ]);
+  await ds.query(
+    `INSERT INTO materiales (tema_id, titulo, tipo, orden, url_externa, creado_por)
+     VALUES ($1, 'Enlace', 'ENLACE', 1, 'https://example.com', $2)`,
+    [tema.id, superusuario.id],
+  );
+}
+
 export interface EmpleadoCreado extends UsuarioCreado {
   empleadoId: string;
   puestoId: string;

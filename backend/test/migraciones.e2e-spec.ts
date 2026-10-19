@@ -25,7 +25,7 @@ async function codigoDeError(consulta: Promise<unknown>): Promise<string | undef
 }
 
 // Las reglas criticas las protege la base aunque el codigo fallara
-describe('Migraciones 1 a 7: restricciones de la base', () => {
+describe('Migraciones 1 a 8: restricciones de la base', () => {
   let ds: DataSource;
 
   beforeAll(async () => {
@@ -356,7 +356,8 @@ describe('Migraciones 1 a 7: restricciones de la base', () => {
 
   it('la migración 2 conserva los datos de la 1: prefijo provisional para las empresas y administradores sin empresa', async () => {
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte de la 7 a la 2 para volver al esquema de la migracion 1
+    // Revierte de la 8 a la 2 para volver al esquema de la migracion 1
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
@@ -387,7 +388,8 @@ describe('Migraciones 1 a 7: restricciones de la base', () => {
     const { sucursalA, empresaA } = await crearDosSucursales(ds);
     const puesto = await crearPuesto(ds);
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte la 7 y la 6
+    // Revierte la 8, la 7 y la 6
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
     let empleadoId = '';
@@ -411,5 +413,156 @@ describe('Migraciones 1 a 7: restricciones de la base', () => {
     expect(empleado).toEqual({ empresa_id: empresaA.id, numero_empleado: 'VW-9' });
     const sinNumero = await ds.query(`SELECT rol FROM usuarios WHERE numero_empleado IS NULL ORDER BY rol`);
     expect(sinNumero.map((u: { rol: string }) => u.rol)).toEqual(['ADMIN', 'ADMIN', 'SUPERUSUARIO']);
+  });
+
+  describe('Migración 8: destinos, asignaciones y la vista v_cursos_asignados', () => {
+    async function destino(cursoId: string, datos: Record<string, string | number | null>): Promise<string | undefined> {
+      const superusuario = await obtenerSuperusuario(ds);
+      const columnas = Object.keys(datos);
+      return codigoDeError(
+        ds.query(
+          `INSERT INTO cursos_destinos (curso_id, creado_por, ${columnas.join(', ')})
+           VALUES ($1, $2, ${columnas.map((_, i) => `$${i + 3}`).join(', ')})`,
+          [cursoId, superusuario.id, ...Object.values(datos)],
+        ),
+      );
+    }
+
+    it('cada tipo lleva solo su columna, área o puesto pero no los dos, y nunca filtro en un empleado', async () => {
+      const { empresaA, marca, sucursalA } = await crearDosSucursales(ds);
+      const puesto = await crearPuesto(ds);
+      const empleado = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+      const curso = await crearCurso(ds);
+
+      expect(await destino(curso.id, { tipo: 'TODOS' })).toBeUndefined();
+      expect(await destino(curso.id, { tipo: 'EMPRESA', empresa_id: empresaA.id })).toBeUndefined();
+      expect(await destino(curso.id, { tipo: 'MARCA', marca_id: marca.id, puesto_id: puesto.id })).toBeUndefined();
+      expect(await destino(curso.id, { tipo: 'SUCURSAL', sucursal_id: sucursalA.id, area_id: puesto.areaId })).toBeUndefined();
+      expect(await destino(curso.id, { tipo: 'EMPLEADO', empleado_id: empleado.empleadoId })).toBeUndefined();
+
+      expect(await destino(curso.id, { tipo: 'EMPRESA' })).toBe('23514');
+      expect(await destino(curso.id, { tipo: 'TODOS', marca_id: marca.id })).toBe('23514');
+      expect(await destino(curso.id, { tipo: 'MARCA', marca_id: marca.id, sucursal_id: sucursalA.id })).toBe('23514');
+      expect(await destino(curso.id, { tipo: 'MARCA', marca_id: marca.id, area_id: puesto.areaId, puesto_id: puesto.id })).toBe('23514');
+      expect(await destino(curso.id, { tipo: 'EMPLEADO', empleado_id: empleado.empleadoId, puesto_id: puesto.id })).toBe('23514');
+      expect(await destino(curso.id, { tipo: 'OTRO' })).toBe('23514');
+      expect(await destino(curso.id, { tipo: 'SUCURSAL', sucursal_id: sucursalA.id, dias_para_completar: 0 })).toBe('23514');
+    });
+
+    it('el mismo destino no se repite en un curso aunque sus columnas vacías sean NULL, ni con otros días', async () => {
+      const { marca } = await crearDosSucursales(ds);
+      const curso = await crearCurso(ds);
+      const otro = await crearCurso(ds);
+
+      expect(await destino(curso.id, { tipo: 'TODOS' })).toBeUndefined();
+      expect(await destino(curso.id, { tipo: 'TODOS' })).toBe('23505');
+      expect(await destino(curso.id, { tipo: 'MARCA', marca_id: marca.id, dias_para_completar: 30 })).toBeUndefined();
+      expect(await destino(curso.id, { tipo: 'MARCA', marca_id: marca.id, dias_para_completar: 15 })).toBe('23505');
+      expect(await destino(otro.id, { tipo: 'TODOS' })).toBeUndefined();
+    });
+
+    it('un empleado tiene una sola asignación por curso, y destinos y asignaciones se van con el curso', async () => {
+      const { sucursalA } = await crearDosSucursales(ds);
+      const empleado = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+      const curso = await crearCurso(ds);
+      await destino(curso.id, { tipo: 'TODOS' });
+      const asignar = () =>
+        codigoDeError(
+          ds.query(`INSERT INTO cursos_asignaciones (empleado_id, curso_id, asignado_en) VALUES ($1, $2, now())`, [
+            empleado.empleadoId,
+            curso.id,
+          ]),
+        );
+      expect(await asignar()).toBeUndefined();
+      expect(await asignar()).toBe('23505');
+
+      await ds.query(`DELETE FROM cursos WHERE id = $1`, [curso.id]);
+      const [{ total }] = await ds.query(
+        `SELECT (SELECT count(*) FROM cursos_destinos) + (SELECT count(*) FROM cursos_asignaciones) AS total`,
+      );
+      expect(Number(total)).toBe(0);
+    });
+
+    it('la vista cruza a cada empleado con cada tipo de destino y su área o puesto', async () => {
+      const { empresaA, marca, sucursalA, sucursalB } = await crearDosSucursales(ds);
+      const otraMarca = await crearMarca(ds);
+      const sucursalC = await crearSucursal(ds, { empresaId: empresaA.id, marcaId: otraMarca.id });
+      const asesor = await crearPuesto(ds, { nombre: 'Asesor de servicio' });
+      const vendedor = await crearPuesto(ds, { nombre: 'Vendedor' });
+      const asesorA = await crearEmpleado(ds, { sucursalId: sucursalA.id, puestoId: asesor.id });
+      const asesorB = await crearEmpleado(ds, { sucursalId: sucursalB.id, puestoId: asesor.id });
+      const vendedorA = await crearEmpleado(ds, { sucursalId: sucursalA.id, puestoId: vendedor.id });
+      const asesorC = await crearEmpleado(ds, { sucursalId: sucursalC.id, puestoId: asesor.id });
+
+      const quienes = async (datos: Record<string, string>) => {
+        const curso = await crearCurso(ds, { estado: 'PUBLICADO' });
+        await destino(curso.id, datos);
+        const filas: { empleado_id: string }[] = await ds.query(`SELECT empleado_id FROM v_cursos_asignados WHERE curso_id = $1`, [
+          curso.id,
+        ]);
+        return filas.map((f) => f.empleado_id).sort();
+      };
+      const ids = (...empleados: { empleadoId: string }[]) => empleados.map((e) => e.empleadoId).sort();
+
+      expect(await quienes({ tipo: 'TODOS' })).toEqual(ids(asesorA, asesorB, vendedorA, asesorC));
+      expect(await quienes({ tipo: 'EMPRESA', empresa_id: empresaA.id })).toEqual(ids(asesorA, vendedorA, asesorC));
+      expect(await quienes({ tipo: 'MARCA', marca_id: marca.id, puesto_id: asesor.id })).toEqual(ids(asesorA, asesorB));
+      expect(await quienes({ tipo: 'SUCURSAL', sucursal_id: sucursalA.id })).toEqual(ids(asesorA, vendedorA));
+      expect(await quienes({ tipo: 'SUCURSAL', sucursal_id: sucursalA.id, area_id: vendedor.areaId })).toEqual(ids(vendedorA));
+      expect(await quienes({ tipo: 'EMPLEADO', empleado_id: asesorC.empleadoId })).toEqual(ids(asesorC));
+    });
+
+    it('la vista cuenta una vez el curso que llega por varios destinos y excluye borradores, bajas y sucursales o empresas inactivas', async () => {
+      const { empresaB, marca, sucursalA, sucursalB } = await crearDosSucursales(ds);
+      const empleadoA = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+      const empleadoB = await crearEmpleado(ds, { sucursalId: sucursalB.id });
+      const deBaja = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+      await ds.query(`UPDATE usuarios SET activo = false WHERE id = $1`, [deBaja.id]);
+      const publicado = await crearCurso(ds, { estado: 'PUBLICADO' });
+      const borrador = await crearCurso(ds);
+      await destino(publicado.id, { tipo: 'TODOS' });
+      await destino(publicado.id, { tipo: 'MARCA', marca_id: marca.id });
+      await destino(publicado.id, { tipo: 'EMPLEADO', empleado_id: empleadoA.empleadoId });
+      await destino(borrador.id, { tipo: 'TODOS' });
+
+      const filas = async () =>
+        (await ds.query(`SELECT empleado_id, curso_id FROM v_cursos_asignados`)) as { empleado_id: string; curso_id: string }[];
+      const iniciales = await filas();
+      expect(iniciales.map((f) => f.empleado_id).sort()).toEqual([empleadoA.empleadoId, empleadoB.empleadoId].sort());
+      expect(iniciales.every((f) => f.curso_id === publicado.id)).toBe(true);
+
+      await ds.query(`UPDATE empresas SET activo = false WHERE id = $1`, [empresaB.id]);
+      expect((await filas()).map((f) => f.empleado_id)).toEqual([empleadoA.empleadoId]);
+      await ds.query(`UPDATE sucursales SET activo = false WHERE id = $1`, [sucursalA.id]);
+      expect(await filas()).toEqual([]);
+    });
+
+    it('la vista trae la fecha de asignación y la fecha límite que vale: la fija del curso o la de la asignación', async () => {
+      const { sucursalA } = await crearDosSucursales(ds);
+      const empleado = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+      const conDias = await crearCurso(ds, { estado: 'PUBLICADO' });
+      const fijo = await crearCurso(ds, { estado: 'PUBLICADO' });
+      const sinFila = await crearCurso(ds, { estado: 'PUBLICADO' });
+      await ds.query(`UPDATE cursos SET fecha_limite = '2026-12-31' WHERE id = $1`, [fijo.id]);
+      for (const curso of [conDias, fijo, sinFila]) await destino(curso.id, { tipo: 'TODOS' });
+      await ds.query(
+        `INSERT INTO cursos_asignaciones (empleado_id, curso_id, asignado_en, fecha_limite)
+         VALUES ($1, $2, '2026-10-01T12:00:00Z', '2026-10-31'), ($1, $3, '2026-10-01T12:00:00Z', NULL)`,
+        [empleado.empleadoId, conDias.id, fijo.id],
+      );
+
+      const fila = async (cursoId: string) => {
+        const [f] = await ds.query(
+          `SELECT asignado_en IS NOT NULL AS con_fecha, to_char(fecha_limite, 'YYYY-MM-DD') AS fecha_limite
+           FROM v_cursos_asignados WHERE curso_id = $1`,
+          [cursoId],
+        );
+        return f;
+      };
+      expect(await fila(conDias.id)).toEqual({ con_fecha: true, fecha_limite: '2026-10-31' });
+      expect(await fila(fijo.id)).toEqual({ con_fecha: true, fecha_limite: '2026-12-31' });
+      //sin asignacion el curso se sigue viendo, solo sin fecha
+      expect(await fila(sinFila.id)).toEqual({ con_fecha: false, fecha_limite: null });
+    });
   });
 });
