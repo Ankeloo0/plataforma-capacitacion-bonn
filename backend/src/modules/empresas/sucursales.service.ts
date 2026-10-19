@@ -1,5 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { MarcasService } from '../marcas/marcas.service.js';
 import type { ActualizarSucursalDto, CrearSucursalDto } from './dto/sucursal.dto.js';
 import { SucursalResponseDto } from './dto/sucursal-response.dto.js';
@@ -16,6 +19,8 @@ export class SucursalesService {
     private readonly sucursalesRepository: SucursalesRepository,
     private readonly empresasService: EmpresasService,
     private readonly marcasService: MarcasService,
+    private readonly asignacionesService: AsignacionesService,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async listarDeEmpresa(empresaId: string): Promise<SucursalResponseDto[]> {
@@ -50,14 +55,18 @@ export class SucursalesService {
   // Cambiar la marca es excepcional: cambia los cursos de marca de sus empleados
   async actualizar(id: string, datos: ActualizarSucursalDto, actorId: string): Promise<SucursalResponseDto> {
     const sucursal = await this.buscar(id);
-    if (datos.marcaId !== undefined && datos.marcaId !== sucursal.marcaId) {
-      await this.marcasService.exigirActiva(datos.marcaId);
-      sucursal.marcaId = datos.marcaId;
+    const cambiaMarca = datos.marcaId !== undefined && datos.marcaId !== sucursal.marcaId;
+    if (cambiaMarca) {
+      await this.marcasService.exigirActiva(datos.marcaId!);
+      sucursal.marcaId = datos.marcaId!;
     }
     if (datos.nombre !== undefined) sucursal.nombre = datos.nombre;
     if (datos.direccion !== undefined) sucursal.direccion = datos.direccion;
     sucursal.actualizadoPor = actorId;
-    await this.sucursalesRepository.guardar(sucursal);
+    await this.dataSource.transaction(async (manager) => {
+      await this.sucursalesRepository.guardar(sucursal, manager);
+      if (cambiaMarca) await this.asignacionesService.sincronizar({ sucursalId: id }, manager);
+    });
     return this.obtener(id);
   }
 
@@ -67,7 +76,11 @@ export class SucursalesService {
     if (sucursal.activo !== activo) {
       sucursal.activo = activo;
       sucursal.actualizadoPor = actorId;
-      await this.sucursalesRepository.guardar(sucursal);
+      //al reactivarla, sus empleados reciben lo que se publico mientras estuvo inactiva
+      await this.dataSource.transaction(async (manager) => {
+        await this.sucursalesRepository.guardar(sucursal, manager);
+        if (activo) await this.asignacionesService.sincronizar({ sucursalId: id }, manager);
+      });
     }
     return this.obtener(id);
   }

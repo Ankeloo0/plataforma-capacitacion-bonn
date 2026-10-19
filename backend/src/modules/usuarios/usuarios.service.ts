@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
-import type { EntityManager } from 'typeorm';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import bcrypt from 'bcrypt';
 import { ROLES, type Rol } from '../../common/constants/roles.js';
 import { BCRYPT_COSTO } from '../../common/constants/seguridad.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { alcanceIncluye, AlcanceService } from './alcance.service.js';
 import type { ActualizarCuentaDto, CrearCuentaDto } from './dto/datos-cuenta.dto.js';
 import { PerfilResponseDto } from './dto/perfil-response.dto.js';
@@ -30,6 +32,8 @@ export class UsuariosService {
     private readonly usuariosRepository: UsuariosRepository,
     private readonly alcanceService: AlcanceService,
     private readonly archivosService: ArchivosService,
+    private readonly asignacionesService: AsignacionesService,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async crear(datos: DatosNuevoUsuario, creadoPor: string, manager?: EntityManager): Promise<Usuario> {
@@ -160,7 +164,12 @@ export class UsuariosService {
     if (usuario.activo) return usuario;
     usuario.activo = true;
     usuario.actualizadoPor = actor.id;
-    return this.usuariosRepository.guardar(usuario);
+    //un empleado reactivado conserva la fecha de los cursos que ya tenia y recibe los nuevos
+    return this.dataSource.transaction(async (manager) => {
+      const guardado = await this.usuariosRepository.guardar(usuario, manager);
+      if (usuario.rol === ROLES.EMPLEADO) await this.asignacionesService.sincronizar({ usuarioId: usuario.id }, manager);
+      return guardado;
+    });
   }
 
   // Ya no se exige un administrador activo por empresa

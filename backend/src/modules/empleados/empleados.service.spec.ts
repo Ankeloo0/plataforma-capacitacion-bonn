@@ -1,6 +1,7 @@
 import { NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import type { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { CatalogoService } from '../catalogo/catalogo.service.js';
 import type { AlcanceService } from '../usuarios/alcance.service.js';
 import type { Usuario } from '../usuarios/entities/usuario.entity.js';
@@ -44,16 +45,18 @@ function crear(empleado: Partial<Empleado> | null = { id: 'e1', usuarioId: 'u1',
   };
   const alcance = { exigirSucursal: vi.fn().mockResolvedValue({ id: 'A', empresaId: 'E1' }) };
   const catalogo = { exigirPuestoActivo: vi.fn().mockResolvedValue({ id: 'p1' }) };
+  const asignaciones = { sincronizar: vi.fn() };
   const dataSource = { transaction: vi.fn((trabajo: (m: object) => Promise<unknown>) => trabajo(manager)) };
   const servicio = new EmpleadosService(
     repo as unknown as EmpleadosRepository,
     usuarios as unknown as UsuariosService,
     alcance as unknown as AlcanceService,
     catalogo as unknown as CatalogoService,
+    asignaciones as unknown as AsignacionesService,
     dataSource as unknown as DataSource,
   );
   vi.spyOn(servicio, 'obtener').mockResolvedValue({} as never);
-  return { servicio, repo, usuarios, alcance, catalogo, manager };
+  return { servicio, repo, usuarios, alcance, catalogo, asignaciones, manager };
 }
 
 describe('EmpleadosService', () => {
@@ -77,6 +80,12 @@ describe('EmpleadosService', () => {
         expect.objectContaining({ usuarioId: 'u1', puestoId: 'p1', creadoPor: 'a1' }),
         manager,
       );
+    });
+
+    it('le da en la misma transacción la fecha de los cursos que ya le llegan', async () => {
+      const { servicio, asignaciones, manager } = crear();
+      await servicio.crear(datosAlta, adminA);
+      expect(asignaciones.sincronizar).toHaveBeenCalledWith({ empleadoId: 'e1' }, manager);
     });
 
     it('valida la sucursal en el alcance y el puesto antes de escribir', async () => {
@@ -114,6 +123,15 @@ describe('EmpleadosService', () => {
         expect.anything(),
       );
       expect(repo.guardar).toHaveBeenCalledWith(expect.objectContaining({ puestoId: 'p2', actualizadoPor: 'a1' }), expect.anything());
+    });
+
+    it('revisa sus cursos solo si cambia de sucursal o de puesto', async () => {
+      const { servicio, asignaciones, manager } = crear();
+      await servicio.actualizar('e1', { nombres: 'Luis' }, adminA);
+      expect(asignaciones.sincronizar).not.toHaveBeenCalled();
+
+      await servicio.actualizar('e1', { puestoId: 'p2' }, adminA);
+      expect(asignaciones.sincronizar).toHaveBeenCalledWith({ empleadoId: 'e1' }, manager);
     });
   });
 

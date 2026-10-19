@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Repository, SelectQueryBuilder } from 'typeorm';
+import type { EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import { Sucursal } from './entities/sucursal.entity.js';
 
@@ -45,8 +45,8 @@ export class SucursalesRepository {
     return this.repo.save(this.repo.create(datos));
   }
 
-  guardar(sucursal: Sucursal): Promise<Sucursal> {
-    return this.repo.save(sucursal);
+  guardar(sucursal: Sucursal, manager?: EntityManager): Promise<Sucursal> {
+    return (manager ?? this.repo.manager).save(Sucursal, sucursal);
   }
 
   private conResumen(consulta: SelectQueryBuilder<Sucursal>): SelectQueryBuilder<Sucursal> {

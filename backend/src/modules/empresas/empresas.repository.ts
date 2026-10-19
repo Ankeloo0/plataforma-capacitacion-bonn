@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Repository, SelectQueryBuilder } from 'typeorm';
+import type { EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
 import type { QueryEmpresasDto } from './dto/empresa.dto.js';
 import { Empresa } from './entities/empresa.entity.js';
@@ -61,8 +61,8 @@ export class EmpresasRepository {
     return this.repo.findOneBy({ id });
   }
 
-  guardar(empresa: Empresa): Promise<Empresa> {
-    return this.repo.save(empresa);
+  guardar(empresa: Empresa, manager?: EntityManager): Promise<Empresa> {
+    return (manager ?? this.repo.manager).save(Empresa, empresa);
   }
 
   crear(datos: Partial<Empresa>): Promise<Empresa> {

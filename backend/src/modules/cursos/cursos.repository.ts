@@ -64,8 +64,8 @@ export class CursosRepository {
   }
 
   //solo cambia si sigue en el estado esperado; false si alguien lo cambio antes
-  async cambiarEstado(id: string, desde: EstadoCurso, hacia: EstadoCurso, actorId: string): Promise<boolean> {
-    const resultado = await this.repo
+  async cambiarEstado(id: string, desde: EstadoCurso, hacia: EstadoCurso, actorId: string, manager: EntityManager): Promise<boolean> {
+    const resultado = await manager
       .createQueryBuilder()
       .update(Curso)
       .set({

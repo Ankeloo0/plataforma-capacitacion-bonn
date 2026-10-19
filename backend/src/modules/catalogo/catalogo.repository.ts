@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import type { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import type { DataSource, EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
 import type { QueryAreasDto, QueryPuestosDto } from './dto/catalogo.dto.js';
 import { Area } from './entities/area.entity.js';
@@ -110,8 +110,13 @@ export class CatalogoRepository {
     return this.puestos.save(this.puestos.create(datos));
   }
 
-  guardarPuesto(puesto: Puesto): Promise<Puesto> {
-    return this.puestos.save(puesto);
+  guardarPuesto(puesto: Puesto, manager?: EntityManager): Promise<Puesto> {
+    return (manager ?? this.puestos.manager).save(Puesto, puesto);
+  }
+
+  async tieneDestinos(puestoId: string): Promise<boolean> {
+    const filas: unknown[] = await this.puestos.query(`SELECT 1 FROM cursos_destinos WHERE puesto_id = $1 LIMIT 1`, [puestoId]);
+    return filas.length > 0;
   }
 
   async contarEmpleadosActivosDePuesto(puestoId: string): Promise<number> {

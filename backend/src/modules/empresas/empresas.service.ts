@@ -1,6 +1,9 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { ReferenciaDto } from '../../common/dto/referencia.dto.js';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { ActualizarEmpresaDto, CrearEmpresaDto, QueryEmpresasDto } from './dto/empresa.dto.js';
 import { EmpresaResponseDto } from './dto/empresa-response.dto.js';
 import type { Empresa } from './entities/empresa.entity.js';
@@ -10,7 +13,11 @@ export const EMPRESA_NO_ENCONTRADA = { message: 'La empresa no existe.', code: '
 
 @Injectable()
 export class EmpresasService {
-  constructor(private readonly empresasRepository: EmpresasRepository) {}
+  constructor(
+    private readonly empresasRepository: EmpresasRepository,
+    private readonly asignacionesService: AsignacionesService,
+    @InjectDataSource() private readonly dataSource: DataSource,
+  ) {}
 
   async listar(filtros: QueryEmpresasDto): Promise<PaginatedResponseDto<EmpresaResponseDto>> {
     const { empresas, total } = await this.empresasRepository.listar(filtros);
@@ -65,7 +72,10 @@ export class EmpresasService {
     if (empresa.activo !== activo) {
       empresa.activo = activo;
       empresa.actualizadoPor = actorId;
-      await this.empresasRepository.guardar(empresa);
+      await this.dataSource.transaction(async (manager) => {
+        await this.empresasRepository.guardar(empresa, manager);
+        if (activo) await this.asignacionesService.sincronizar({ empresaId: id }, manager);
+      });
     }
     return this.obtener(id);
   }

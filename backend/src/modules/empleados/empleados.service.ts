@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import { AlcanceService } from '../usuarios/alcance.service.js';
 import { UsuariosService } from '../usuarios/usuarios.service.js';
@@ -23,6 +24,7 @@ export class EmpleadosService {
     private readonly usuariosService: UsuariosService,
     private readonly alcanceService: AlcanceService,
     private readonly catalogoService: CatalogoService,
+    private readonly asignacionesService: AsignacionesService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
@@ -42,6 +44,7 @@ export class EmpleadosService {
 
   // la cuenta y los datos laborales se guardan juntos o no se guarda nada.
   // Si el numero ya existe en la empresa, el UNIQUE de la base responde 409.
+  // Recibe en ese momento los cursos de su sucursal y su puesto, con su plazo completo.
   async crear(datos: CrearEmpleadoDto, actor: UsuarioSesion): Promise<EmpleadoResponseDto> {
     const sucursal = await this.alcanceService.exigirSucursal(actor.alcance, datos.sucursalId);
     await this.catalogoService.exigirPuestoActivo(datos.puestoId);
@@ -70,6 +73,7 @@ export class EmpleadosService {
         },
         manager,
       );
+      await this.asignacionesService.sincronizar({ empleadoId: empleado.id }, manager);
       return empleado.id;
     });
     return this.obtener(empleadoId, actor);
@@ -80,6 +84,8 @@ export class EmpleadosService {
   async actualizar(id: string, datos: ActualizarEmpleadoDto, actor: UsuarioSesion): Promise<EmpleadoResponseDto> {
     const empleado = await this.buscarEnAlcance(id, actor);
     const usuario = await this.usuariosService.obtenerGestionable(empleado.usuarioId, actor);
+    //otra sucursal u otro puesto cambian sus cursos
+    let cambiaSusCursos = false;
 
     if (datos.sucursalId !== undefined && datos.sucursalId !== usuario.sucursalId) {
       const nueva = await this.alcanceService.exigirSucursal(actor.alcance, datos.sucursalId);
@@ -90,10 +96,12 @@ export class EmpleadosService {
         });
       }
       usuario.sucursalId = nueva.id;
+      cambiaSusCursos = true;
     }
     if (datos.puestoId !== undefined && datos.puestoId !== empleado.puestoId) {
       await this.catalogoService.exigirPuestoActivo(datos.puestoId);
       empleado.puestoId = datos.puestoId;
+      cambiaSusCursos = true;
     }
     if (datos.numeroEmpleado !== undefined) usuario.numeroEmpleado = datos.numeroEmpleado;
     if (datos.fechaIngreso !== undefined) empleado.fechaIngreso = datos.fechaIngreso;
@@ -107,6 +115,7 @@ export class EmpleadosService {
     await this.dataSource.transaction(async (manager) => {
       await this.usuariosService.guardar(usuario, manager);
       await this.empleadosRepository.guardar(empleado, manager);
+      if (cambiaSusCursos) await this.asignacionesService.sincronizar({ empleadoId: id }, manager);
     });
     return this.obtener(id, actor);
   }

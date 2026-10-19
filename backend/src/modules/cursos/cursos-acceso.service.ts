@@ -5,8 +5,8 @@ import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.inter
 import type { Curso } from './entities/curso.entity.js';
 
 // Quien ve y quien edita un curso.
-// Mientras no existen los destinos, un administrador solo ve y edita los cursos que creo.
-// Despues se agregan los cursos que llegan a sus sucursales y los editables por sus destinos.
+// Por ahora un administrador solo ve y edita los cursos que creo. Falta sumar los que llegan
+// a sus sucursales y los editables por sus destinos.
 @Injectable()
 export class CursosAccesoService {
   // Para filtrar el listado: null = todos los cursos

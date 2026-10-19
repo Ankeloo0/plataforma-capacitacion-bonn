@@ -101,7 +101,7 @@ export class CursosController {
     summary: 'Publicar un curso',
     description:
       'Solo desde borrador. Exige al menos un tema visible y un material visible en cada tema visible (422 CURSO_INCOMPLETO), y la evaluación final completa. ' +
-      'Un administrador necesita un destino de sus sucursales (422 CURSO_SIN_DESTINO); mientras no existan los destinos, solo publica el superusuario.',
+      'Un administrador necesita un destino de sus sucursales (422 CURSO_SIN_DESTINO); mientras no tenga destinos, solo publica el superusuario. Publicar da la fecha de asignación a quienes lo reciben.',
   })
   @RequierePermiso(PERMISOS.CURSOS_PUBLICAR)
   @HttpCode(HttpStatus.OK)
@@ -123,7 +123,7 @@ export class CursosController {
 
   @ApiOperation({
     summary: 'Reactivar un curso',
-    description: 'Solo un curso archivado. Vuelve a publicado con las mismas validaciones de publicar.',
+    description: 'Solo un curso archivado. Vuelve a publicado con las mismas validaciones de publicar; quien ya lo tenía conserva su fecha.',
   })
   @RequierePermiso(PERMISOS.CURSOS_PUBLICAR)
   @HttpCode(HttpStatus.OK)

@@ -1,9 +1,13 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { CursosAccesoService } from './cursos-acceso.service.js';
 import { CursosRepository } from './cursos.repository.js';
+import { DestinosRepository } from './destinos.repository.js';
 import type { ActualizarCursoDto, CrearCursoDto, QueryCursosDto } from './dto/curso.dto.js';
 import { type AccionesCurso, CursoResponseDto } from './dto/curso-response.dto.js';
 import { type Curso, ESTADOS_CURSO, type EstadoCurso } from './entities/curso.entity.js';
@@ -25,6 +29,9 @@ export class CursosService {
     private readonly cursosRepository: CursosRepository,
     private readonly acceso: CursosAccesoService,
     private readonly archivosService: ArchivosService,
+    private readonly destinosRepository: DestinosRepository,
+    private readonly asignacionesService: AsignacionesService,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async listar(filtros: QueryCursosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<CursoResponseDto>> {
@@ -56,6 +63,13 @@ export class CursosService {
   // si alguien guardo despues de que se leyo el curso, no se sobrescribe nada
   async actualizar(id: string, datos: ActualizarCursoDto, actor: UsuarioSesion): Promise<CursoResponseDto> {
     await this.buscarEditable(id, actor);
+    //fecha fija o dias por destino, nunca las dos
+    if (datos.fechaLimite && (await this.destinosRepository.hayConDias(id))) {
+      throw new UnprocessableEntityException({
+        message: 'Los destinos de este curso dan días para completarlo. Quita esos días antes de poner una fecha límite fija.',
+        code: 'CURSO_FECHA_LIMITE_CON_DIAS',
+      });
+    }
 
     const actualizado = await this.cursosRepository.actualizarSiNoCambio(id, new Date(datos.actualizadoEn), {
       ...(datos.titulo !== undefined && { titulo: datos.titulo }),
@@ -194,9 +208,13 @@ export class CursosService {
     }
   }
 
-  //el estado se revisa otra vez al guardar, por si alguien lo cambio mientras tanto
+  //el estado se revisa otra vez al guardar, por si alguien lo cambio mientras tanto.
+  //al publicar o reactivar, quienes lo reciben obtienen su fecha de asignacion en la misma transaccion
   private async cambiarEstado(curso: Curso, desde: EstadoCurso, hacia: EstadoCurso, actor: UsuarioSesion): Promise<void> {
-    if (!(await this.cursosRepository.cambiarEstado(curso.id, desde, hacia, actor.id))) throw estadoInvalido(desde);
+    await this.dataSource.transaction(async (manager) => {
+      if (!(await this.cursosRepository.cambiarEstado(curso.id, desde, hacia, actor.id, manager))) throw estadoInvalido(desde);
+      if (hacia === ESTADOS_CURSO.PUBLICADO) await this.asignacionesService.sincronizar({ cursoId: curso.id }, manager);
+    });
   }
 }
 

@@ -1,0 +1,145 @@
+import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import type { DataSource, EntityManager } from 'typeorm';
+import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
+import { patronBusqueda } from '../../common/utils/busqueda.js';
+import { DESTINO_COINCIDE } from './destino-coincide.js';
+
+// A quienes revisar; sin ningun campo, a todos
+export interface FiltroAsignaciones {
+  cursoId?: string;
+  empleadoId?: string;
+  usuarioId?: string;
+  sucursalId?: string;
+  empresaId?: string;
+  puestoId?: string;
+}
+
+export interface AsignacionNueva {
+  empleadoId: string;
+  cursoId: string;
+}
+
+export interface EmpleadoAsignado {
+  empleadoId: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  numeroEmpleado: string;
+  sucursal: string;
+  empresa: string;
+  puesto: string;
+  area: string;
+  asignadoEn: Date | null;
+  fechaLimite: string | null;
+  destinoIds: string[];
+}
+
+@Injectable()
+export class AsignacionesRepository {
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  // Primero borra a quien ya no coincide con ningun destino y despues agrega a quien recibe el curso
+  // y no tiene fila. Una fila que ya existe no cambia: a nadie se le recorta el plazo.
+  async sincronizar(filtro: FiltroAsignaciones, zonaHoraria: string, manager?: EntityManager): Promise<AsignacionNueva[]> {
+    const m = manager ?? this.dataSource.manager;
+
+    //para borrar no se mira si el curso esta publicado ni si el empleado esta activo:
+    //archivar y reactivar conserva la fecha
+    const borrar = condiciones(filtro, 'a.curso_id', 1);
+    await m.query(
+      `DELETE FROM cursos_asignaciones a
+       USING empleados e
+       JOIN usuarios u ON u.id = e.usuario_id
+       JOIN sucursales s ON s.id = u.sucursal_id
+       JOIN puestos p ON p.id = e.puesto_id
+       WHERE e.id = a.empleado_id ${borrar.sql}
+         AND NOT EXISTS (SELECT 1 FROM cursos_destinos d WHERE d.curso_id = a.curso_id AND ${DESTINO_COINCIDE})`,
+      borrar.params,
+    );
+
+    //con varios destinos con dias vale el plazo mas corto; con fecha fija del curso no se guarda plazo
+    const agregar = condiciones(filtro, 'v.curso_id', 2);
+    const filas: AsignacionNueva[] = await m.query(
+      `INSERT INTO cursos_asignaciones (empleado_id, curso_id, asignado_en, fecha_limite)
+       SELECT v.empleado_id, v.curso_id, now(),
+              CASE WHEN c.fecha_limite IS NULL
+                   THEN (now() AT TIME ZONE $1)::date + min(d.dias_para_completar)::int
+              END
+       FROM v_cursos_asignados v
+       JOIN cursos c ON c.id = v.curso_id
+       JOIN empleados e ON e.id = v.empleado_id
+       JOIN sucursales s ON s.id = v.sucursal_id
+       JOIN puestos p ON p.id = e.puesto_id
+       JOIN cursos_destinos d ON d.curso_id = v.curso_id AND ${DESTINO_COINCIDE}
+       WHERE v.asignado_en IS NULL ${agregar.sql}
+       GROUP BY v.empleado_id, v.curso_id, c.fecha_limite
+       ON CONFLICT (empleado_id, curso_id) DO NOTHING
+       RETURNING empleado_id AS "empleadoId", curso_id AS "cursoId"`,
+      [zonaHoraria, ...agregar.params],
+    );
+    return filas;
+  }
+
+  // Quienes reciben el curso y por que destinos; el administrador solo ve los de sus sucursales
+  async listarAsignados(
+    cursoId: string,
+    filtros: { search?: string; offset: number; limit: number },
+    alcance: Alcance,
+  ): Promise<{ asignados: EmpleadoAsignado[]; total: number }> {
+    const params: unknown[] = [cursoId];
+    let donde = 'v.curso_id = $1';
+    if (!alcance.sinLimite) {
+      params.push(alcance.sucursalIds);
+      donde += ` AND v.sucursal_id = ANY($${params.length})`;
+    }
+    if (filtros.search) {
+      params.push(patronBusqueda(filtros.search));
+      donde += ` AND (concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno) ILIKE $${params.length}
+                      OR u.numero_empleado ILIKE $${params.length})`;
+    }
+    const desde = `FROM v_cursos_asignados v
+       JOIN empleados e ON e.id = v.empleado_id
+       JOIN usuarios u ON u.id = e.usuario_id
+       JOIN sucursales s ON s.id = v.sucursal_id
+       JOIN empresas em ON em.id = v.empresa_id
+       JOIN puestos p ON p.id = e.puesto_id
+       JOIN areas ar ON ar.id = p.area_id
+       WHERE ${donde}`;
+
+    const [{ total }] = await this.dataSource.query(`SELECT count(*)::int AS total ${desde}`, params);
+    const asignados: EmpleadoAsignado[] = await this.dataSource.query(
+      `SELECT e.id AS "empleadoId", u.nombres, u.apellido_paterno AS "apellidoPaterno", u.apellido_materno AS "apellidoMaterno",
+              u.numero_empleado AS "numeroEmpleado", s.nombre AS sucursal, em.nombre AS empresa, p.nombre AS puesto,
+              ar.nombre AS area, v.asignado_en AS "asignadoEn", to_char(v.fecha_limite, 'YYYY-MM-DD') AS "fechaLimite",
+              ARRAY(SELECT d.id FROM cursos_destinos d
+                    WHERE d.curso_id = v.curso_id AND ${DESTINO_COINCIDE}
+                    ORDER BY d.creado_en) AS "destinoIds"
+       ${desde}
+       ORDER BY u.apellido_paterno, u.nombres, e.id
+       OFFSET $${params.length + 1} LIMIT $${params.length + 2}`,
+      [...params, filtros.offset, filtros.limit],
+    );
+    return { asignados, total };
+  }
+}
+
+// Condiciones del filtro con sus parametros, numerados desde `desde`
+function condiciones(filtro: FiltroAsignaciones, columnaCurso: string, desde: number): { sql: string; params: string[] } {
+  const columnas: [string | undefined, string][] = [
+    [filtro.cursoId, columnaCurso],
+    [filtro.empleadoId, 'e.id'],
+    [filtro.usuarioId, 'e.usuario_id'],
+    [filtro.sucursalId, 's.id'],
+    [filtro.empresaId, 's.empresa_id'],
+    [filtro.puestoId, 'p.id'],
+  ];
+  const params: string[] = [];
+  let sql = '';
+  for (const [valor, columna] of columnas) {
+    if (valor === undefined) continue;
+    params.push(valor);
+    sql += ` AND ${columna} = $${desde + params.length - 1}`;
+  }
+  return { sql, params };
+}

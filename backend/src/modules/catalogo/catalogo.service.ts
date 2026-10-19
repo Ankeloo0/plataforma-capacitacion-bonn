@@ -1,4 +1,7 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { CatalogoRepository } from './catalogo.repository.js';
 import type {
   ActualizarAreaDto,
@@ -19,7 +22,11 @@ const PUESTO_NO_ENCONTRADO = { message: 'El puesto no existe.', code: 'PUESTO_NO
 // Invariante: un puesto activo siempre esta en un area activa (y la regla al activar un puesto).
 @Injectable()
 export class CatalogoService {
-  constructor(private readonly catalogoRepository: CatalogoRepository) {}
+  constructor(
+    private readonly catalogoRepository: CatalogoRepository,
+    private readonly asignacionesService: AsignacionesService,
+    @InjectDataSource() private readonly dataSource: DataSource,
+  ) {}
 
   async listarAreas(filtros: QueryAreasDto): Promise<AreaResponseDto[]> {
     return (await this.catalogoRepository.listarAreas(filtros)).map((a) => AreaResponseDto.desde(a));
@@ -89,18 +96,23 @@ export class CatalogoService {
 
   async actualizarPuesto(id: string, datos: ActualizarPuestoDto, actorId: string): Promise<PuestoResponseDto> {
     const puesto = await this.buscarPuesto(id);
-    if (datos.areaId !== undefined && datos.areaId !== puesto.areaId) {
-      await this.exigirAreaActiva(datos.areaId);
-      puesto.areaId = datos.areaId;
+    //sus empleados pueden dejar de coincidir con destinos por area, o empezar a coincidir
+    const cambiaArea = datos.areaId !== undefined && datos.areaId !== puesto.areaId;
+    if (cambiaArea) {
+      await this.exigirAreaActiva(datos.areaId!);
+      puesto.areaId = datos.areaId!;
     }
     if (datos.nombre !== undefined) puesto.nombre = datos.nombre;
     if (datos.descripcion !== undefined) puesto.descripcion = datos.descripcion;
     puesto.actualizadoPor = actorId;
-    await this.catalogoRepository.guardarPuesto(puesto);
+    await this.dataSource.transaction(async (manager) => {
+      await this.catalogoRepository.guardarPuesto(puesto, manager);
+      if (cambiaArea) await this.asignacionesService.sincronizar({ puestoId: id }, manager);
+    });
     return this.obtenerPuesto(id);
   }
 
-  // no se desactiva un puesto con empleados activos.
+  // no se desactiva un puesto con empleados activos ni con destinos de cursos
   async cambiarEstadoPuesto(id: string, activo: boolean, actorId: string): Promise<PuestoResponseDto> {
     const puesto = await this.buscarPuesto(id);
     if (puesto.activo === activo) return this.obtenerPuesto(id);
@@ -111,6 +123,11 @@ export class CatalogoService {
       throw new ConflictException({
         message: 'El puesto tiene empleados activos. Cámbialos de puesto antes de desactivarlo.',
         code: 'PUESTO_CON_EMPLEADOS',
+      });
+    } else if (await this.catalogoRepository.tieneDestinos(id)) {
+      throw new ConflictException({
+        message: 'Hay cursos dirigidos a este puesto. Retira esos destinos antes de desactivarlo.',
+        code: 'PUESTO_CON_DESTINOS',
       });
     }
     puesto.activo = activo;
@@ -131,7 +148,7 @@ export class CatalogoService {
     return puesto;
   }
 
-  private async exigirAreaActiva(id: string): Promise<Area> {
+  async exigirAreaActiva(id: string): Promise<Area> {
     const area = await this.catalogoRepository.buscarArea(id);
     if (!area || !area.activo) {
       throw new UnprocessableEntityException({

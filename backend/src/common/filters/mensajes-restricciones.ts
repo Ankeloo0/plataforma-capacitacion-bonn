@@ -42,6 +42,12 @@ export const MENSAJES_RESTRICCIONES: Record<string, { code: string; message: str
     message: 'Una de las imágenes ya se usa en otra página. Súbela de nuevo.',
   },
 
+  // Migracion 8: destinos de los cursos
+  uq_cursos_destinos: {
+    code: 'DESTINO_DUPLICADO',
+    message: 'El curso ya tiene ese destino.',
+  },
+
   // Migracion 6: numero de empleado en usuarios
   uq_usuarios_empresa_numero_ci: {
     code: 'EMPLEADO_NUMERO_DUPLICADO',

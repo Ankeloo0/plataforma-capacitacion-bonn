@@ -1,7 +1,9 @@
 import { NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import bcrypt from 'bcrypt';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import type { DataSource } from 'typeorm';
 import type { ArchivosService } from '../archivos/archivos.service.js';
+import type { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { AlcanceService } from './alcance.service.js';
 import type { Usuario } from './entities/usuario.entity.js';
 import type { UsuariosRepository } from './usuarios.repository.js';
@@ -45,10 +47,14 @@ function crear(encontrado: Usuario | null) {
   };
   const alcance = { cargar: vi.fn(), sucursalesDe: vi.fn() };
   const archivos = { guardarFoto: vi.fn().mockResolvedValue({ id: 'nueva' }), eliminar: vi.fn() };
+  const asignaciones = { sincronizar: vi.fn() };
+  const dataSource = { transaction: vi.fn((trabajo: (m: object) => Promise<unknown>) => trabajo({})) };
   const servicio = new UsuariosService(
     repo as unknown as UsuariosRepository,
     alcance as unknown as AlcanceService,
     archivos as unknown as ArchivosService,
+    asignaciones as unknown as AsignacionesService,
+    dataSource as unknown as DataSource,
   );
   return { servicio, repo, archivos };
 }

@@ -1,8 +1,11 @@
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import type { DataSource } from 'typeorm';
 import type { ArchivosService } from '../archivos/archivos.service.js';
+import type { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { CursosAccesoService } from './cursos-acceso.service.js';
 import type { CursosRepository } from './cursos.repository.js';
 import { CursosService } from './cursos.service.js';
+import type { DestinosRepository } from './destinos.repository.js';
 
 const admin = { id: 'a1', rol: 'ADMIN', permisos: ['CURSOS_GESTIONAR'] } as unknown as UsuarioSesion;
 const superusuario = { id: 's1', rol: 'SUPERUSUARIO', permisos: [] } as unknown as UsuarioSesion;
@@ -27,7 +30,7 @@ function cursoDe(creadoPor: string, imagenArchivoId: string | null = null, estad
   };
 }
 
-function crear(curso = cursoDe('a1')) {
+function crear(curso = cursoDe('a1'), conDias = false) {
   const repo = {
     buscarPorId: vi.fn().mockResolvedValue(curso),
     buscarDetalle: vi.fn().mockResolvedValue({ curso, creadoPorNombre: 'admin', actualizadoPorNombre: null }),
@@ -41,12 +44,19 @@ function crear(curso = cursoDe('a1')) {
     eliminarBorrador: vi.fn().mockResolvedValue(true),
   };
   const archivos = { guardarPortada: vi.fn().mockResolvedValue({ id: 'nueva' }), eliminar: vi.fn() };
+  const destinos = { hayConDias: vi.fn().mockResolvedValue(conDias) };
+  const asignaciones = { sincronizar: vi.fn() };
+  const manager = {};
+  const dataSource = { transaction: vi.fn((trabajo: (m: object) => Promise<unknown>) => trabajo(manager)) };
   const servicio = new CursosService(
     repo as unknown as CursosRepository,
     new CursosAccesoService(),
     archivos as unknown as ArchivosService,
+    destinos as unknown as DestinosRepository,
+    asignaciones as unknown as AsignacionesService,
+    dataSource as unknown as DataSource,
   );
-  return { servicio, repo, archivos };
+  return { servicio, repo, archivos, asignaciones, manager };
 }
 
 describe('CursosService', () => {
@@ -105,7 +115,7 @@ describe('CursosService', () => {
     it('el superusuario publica un borrador completo', async () => {
       const { servicio, repo } = crear();
       await servicio.publicar('c1', superusuario);
-      expect(repo.cambiarEstado).toHaveBeenCalledWith('c1', 'BORRADOR', 'PUBLICADO', 's1');
+      expect(repo.cambiarEstado).toHaveBeenCalledWith('c1', 'BORRADOR', 'PUBLICADO', 's1', expect.anything());
     });
 
     it('sin temas visibles, o con un tema visible sin materiales, no se publica', async () => {
@@ -147,7 +157,7 @@ describe('CursosService', () => {
     it('el creador con "Publicar cursos" archiva; sin el permiso, 403', async () => {
       const { servicio, repo } = crear(cursoDe('a1', null, 'PUBLICADO'));
       await servicio.archivar('c1', publicador);
-      expect(repo.cambiarEstado).toHaveBeenCalledWith('c1', 'PUBLICADO', 'ARCHIVADO', 'a1');
+      expect(repo.cambiarEstado).toHaveBeenCalledWith('c1', 'PUBLICADO', 'ARCHIVADO', 'a1', expect.anything());
       await expect(servicio.archivar('c1', admin)).rejects.toMatchObject({ response: { code: 'CURSO_NO_EDITABLE' } });
     });
 
@@ -158,7 +168,7 @@ describe('CursosService', () => {
 
       repo.contarTemasVisibles.mockResolvedValue(1);
       await servicio.reactivar('c1', superusuario);
-      expect(repo.cambiarEstado).toHaveBeenCalledWith('c1', 'ARCHIVADO', 'PUBLICADO', 's1');
+      expect(repo.cambiarEstado).toHaveBeenCalledWith('c1', 'ARCHIVADO', 'PUBLICADO', 's1', expect.anything());
     });
 
     it('al eliminar un borrador borra los archivos de sus materiales y su portada despues del curso', async () => {
