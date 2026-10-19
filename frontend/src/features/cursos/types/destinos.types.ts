@@ -22,6 +22,8 @@ export interface Destino {
   puedeRetirar: boolean;
   creadoEn: string;
   creadoPor: string;
+  //solo al agregarlo: a cuantos empleados les llego el curso por primera vez
+  empleadosNuevos?: number;
 }
 
 export interface DatosDestino {

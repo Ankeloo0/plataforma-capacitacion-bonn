@@ -19,6 +19,7 @@ const curso = (datos: Partial<Curso> = {}): Curso => ({
   puedeEditar: true,
   puedePublicar: false,
   puedeArchivar: false,
+  puedeEliminar: true,
   creadoEn: '2026-10-07T20:00:00Z',
   creadoPor: 'jperez Juan Pérez',
   actualizadoEn: '2026-10-07T20:00:00.123Z',

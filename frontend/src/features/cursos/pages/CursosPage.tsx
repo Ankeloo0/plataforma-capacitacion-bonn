@@ -9,11 +9,13 @@ import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Paginacion } from '../../../components/ui/Paginacion';
 import { PanelLateral } from '../../../components/ui/PanelLateral';
+import { Select } from '../../../components/ui/Select';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
 import { puede } from '../../../utils/permisos';
 import { useAuthStore } from '../../auth/stores/auth.store';
+import { sucursalesService } from '../../empresas/services/sucursales.service';
 import { FormularioCurso, type CambiosCurso } from '../components/FormularioCurso';
 import { TarjetaCurso } from '../components/TarjetaCurso';
 import { cursosService } from '../services/cursos.service';
@@ -37,6 +39,8 @@ function leerFiltros(params: URLSearchParams): FiltrosCursos {
     limit: Number(params.get('limit')) || 20,
     search: params.get('search') ?? '',
     estado: ESTADOS.includes(estado) ? (estado as FiltrosCursos['estado']) : 'todos',
+    marcaId: params.get('marcaId') ?? '',
+    sucursalId: params.get('sucursalId') ?? '',
   };
 }
 
@@ -45,11 +49,16 @@ export function CursosPage() {
   const usuario = useAuthStore((s) => s.usuario);
   const [params, setParams] = useSearchParams();
   const filtros = useMemo(() => leerFiltros(params), [params]);
-  const hayFiltros = filtros.search !== '' || filtros.estado !== 'todos';
+  const hayFiltros = filtros.search !== '' || filtros.estado !== 'todos' || filtros.marcaId !== '' || filtros.sucursalId !== '';
   const navegar = useNavigate();
   const [nuevo, setNuevo] = useState(false);
 
   const consulta = useConsulta(useCallback(() => cursosService.listar(filtros), [filtros]));
+  //las del alcance: todas para el superusuario; las marcas salen de ellas
+  const sucursales = useConsulta(useCallback(() => sucursalesService.listarEnAlcance(), []));
+  const marcas = [...new Map((sucursales.datos ?? []).map((s) => [s.marca.id, s.marca])).values()].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, 'es'),
+  );
   const gestionar = puede(usuario, 'CURSOS_GESTIONAR');
 
   const cambiarFiltros = useCallback(
@@ -60,6 +69,8 @@ export function CursosPage() {
       if (siguientes.limit !== 20) nuevos.set('limit', String(siguientes.limit));
       if (siguientes.search) nuevos.set('search', siguientes.search);
       if (siguientes.estado !== 'todos') nuevos.set('estado', siguientes.estado);
+      if (siguientes.marcaId) nuevos.set('marcaId', siguientes.marcaId);
+      if (siguientes.sucursalId) nuevos.set('sucursalId', siguientes.sucursalId);
       setParams(nuevos, { replace: true });
     },
     [filtros, setParams],
@@ -90,6 +101,26 @@ export function CursosPage() {
 
       <div className={pagina.herramientas}>
         <CampoBusqueda etiqueta="Buscar cursos" placeholder="Buscar por título" valor={filtros.search} alBuscar={buscar} />
+        {marcas.length > 1 && (
+          <Select
+            etiqueta="Marca"
+            className={pagina.filtroLista}
+            textoVacio="Todas las marcas"
+            opciones={marcas.map((m) => ({ valor: m.id, etiqueta: m.nombre }))}
+            value={filtros.marcaId}
+            onChange={(e) => cambiarFiltros({ marcaId: e.target.value })}
+          />
+        )}
+        {sucursales.datos && sucursales.datos.length > 1 && (
+          <Select
+            etiqueta="Sucursal"
+            className={pagina.filtroLista}
+            textoVacio="Todas las sucursales"
+            opciones={sucursales.datos.map((s) => ({ valor: s.id, etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
+            value={filtros.sucursalId}
+            onChange={(e) => cambiarFiltros({ sucursalId: e.target.value })}
+          />
+        )}
         <ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={filtros.estado} alCambiar={(estado) => cambiarFiltros({ estado })} />
       </div>
 
@@ -115,7 +146,7 @@ export function CursosPage() {
           <p>
             {gestionar
               ? 'Crea el primer curso con su portada y calificación mínima. Nace en borrador: después le agregas temas y materiales, y su duración se calcula con los videos.'
-              : 'Aquí verás los cursos que puedes consultar.'}
+              : 'Aquí verás los cursos que creas y los que llegan a tus sucursales.'}
           </p>
         </EstadoVacio>
       )}
@@ -130,7 +161,7 @@ export function CursosPage() {
             </Button>
           }
         >
-          <p>Revisa el texto o cambia el estado.</p>
+          <p>Revisa el texto o cambia el estado, la marca o la sucursal.</p>
         </EstadoVacio>
       )}
 

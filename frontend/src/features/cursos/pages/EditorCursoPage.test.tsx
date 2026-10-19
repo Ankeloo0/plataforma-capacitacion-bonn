@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { useToastStore } from '../../../components/ui/toast.store';
 import { conSesion } from '../../../test/sesion';
 import { contenidoService } from '../services/contenido.service';
 import { catalogoService } from '../../catalogo/services/catalogo.service';
@@ -25,6 +26,7 @@ const curso = (datos: Partial<Curso> = {}): Curso => ({
   puedeEditar: true,
   puedePublicar: false,
   puedeArchivar: false,
+  puedeEliminar: true,
   creadoEn: '2026-10-08T15:00:00Z',
   creadoPor: 'jperez Juan Pérez',
   actualizadoEn: '2026-10-08T15:00:00.123Z',
@@ -403,6 +405,17 @@ describe('Editor de contenido del curso', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Publicar' }));
       expect(publicar).toHaveBeenCalledWith('c1');
       await waitFor(() => expect(obtener).toHaveBeenCalledTimes(2));
+    });
+
+    it('al publicar avisa a cuántos empleados les llegó por primera vez', async () => {
+      conSesion({ rol: 'SUPERUSUARIO' });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ puedePublicar: true }));
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(cursosService, 'publicar').mockResolvedValue(curso({ estado: 'PUBLICADO', empleadosNuevos: 12 }));
+      abrir();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Publicar' }));
+      await waitFor(() => expect(useToastStore.getState().toasts.map((t) => t.texto)).toContain('Curso publicado: llegó a 12 empleados nuevos'));
     });
 
     it('si falta contenido muestra el motivo de la API', async () => {

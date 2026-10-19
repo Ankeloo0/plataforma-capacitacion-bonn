@@ -15,6 +15,7 @@ import { fechaDia } from '../../../utils/formato';
 import { destinosService } from '../services/destinos.service';
 import type { Curso } from '../types/cursos.types';
 import type { DatosDestino, Destino } from '../types/destinos.types';
+import { conEmpleadosNuevos } from '../utils/curso';
 import { describirDestino, plazo } from '../utils/destino';
 import { FormularioDestino } from './FormularioDestino';
 import styles from './DestinosCurso.module.css';
@@ -38,10 +39,10 @@ export function DestinosCurso({
   const [errorRetiro, setErrorRetiro] = useState<string | null>(null);
 
   async function agregar(datos: DatosDestino) {
-    await destinosService.agregar(curso.id, datos);
+    const { empleadosNuevos } = await destinosService.agregar(curso.id, datos);
     setAgregando(false);
     alCambiar();
-    mostrarToast(curso.estado === 'PUBLICADO' ? 'Destino agregado: el curso ya les llega' : 'Destino agregado');
+    mostrarToast(conEmpleadosNuevos('Destino agregado', empleadosNuevos));
   }
 
   async function confirmarRetiro() {

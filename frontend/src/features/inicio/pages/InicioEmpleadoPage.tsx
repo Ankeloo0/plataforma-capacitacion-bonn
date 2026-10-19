@@ -1,14 +1,71 @@
-import { BookOpen } from 'lucide-react';
+import { BookOpen, RotateCw, SearchX } from 'lucide-react';
+import { useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router';
+import { Alerta } from '../../../components/ui/Alerta';
+import { Button } from '../../../components/ui/Button';
+import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
+import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
+import pagina from '../../../components/ui/Pagina.module.css';
+import { Paginacion } from '../../../components/ui/Paginacion';
+import { Skeleton } from '../../../components/ui/Skeleton';
+import { useConsulta } from '../../../hooks/useConsulta';
+import { fechaDia } from '../../../utils/formato';
+import { TarjetaMiCurso } from '../../aprendizaje/components/TarjetaMiCurso';
+import { aprendizajeService } from '../../aprendizaje/services/aprendizaje.service';
+import type { FiltrosMisCursos, MiCurso } from '../../aprendizaje/types/aprendizaje.types';
 import { useAuthStore } from '../../auth/stores/auth.store';
-import styles from './InicioAdminPage.module.css';
+import styles from './InicioEmpleadoPage.module.css';
 
-// Inicio del empleado. Sus cursos, avance y certificados llegan despues.
+const OPCIONES_FILTRO: { valor: FiltrosMisCursos['filtro']; etiqueta: string }[] = [
+  { valor: 'todos', etiqueta: 'Todos' },
+  { valor: 'obligatorios', etiqueta: 'Obligatorios' },
+  { valor: 'porVencer', etiqueta: 'Por vencer' },
+];
+
+const FILTROS = ['obligatorios', 'porVencer'];
+
+function leerFiltros(params: URLSearchParams): FiltrosMisCursos {
+  const filtro = params.get('filtro') ?? '';
+  return {
+    page: Number(params.get('page')) || 1,
+    limit: Number(params.get('limit')) || 20,
+    search: params.get('search') ?? '',
+    filtro: FILTROS.includes(filtro) ? (filtro as FiltrosMisCursos['filtro']) : 'todos',
+  };
+}
+
+const OBLIGATORIOS: FiltrosMisCursos = { page: 1, limit: 1, search: '', filtro: 'obligatorios' };
+
+// Inicio del empleado: su saludo, lo obligatorio pendiente y sus cursos en tarjetas.
+// Obligatorios y proximos a vencer primero; los filtros viven en la URL.
 export function InicioEmpleadoPage() {
   const usuario = useAuthStore((s) => s.usuario);
-  if (!usuario) return null;
+  const [params, setParams] = useSearchParams();
+  const filtros = useMemo(() => leerFiltros(params), [params]);
+  const hayFiltros = filtros.search !== '' || filtros.filtro !== 'todos';
 
+  const consulta = useConsulta(useCallback(() => aprendizajeService.listar(filtros), [filtros]));
+  //el primero es el obligatorio que vence antes
+  const obligatorios = useConsulta(useCallback(() => aprendizajeService.listar(OBLIGATORIOS), []));
+
+  const cambiarFiltros = useCallback(
+    (cambios: Partial<FiltrosMisCursos>) => {
+      const siguientes = { ...filtros, page: 1, ...cambios };
+      const nuevos = new URLSearchParams();
+      if (siguientes.page > 1) nuevos.set('page', String(siguientes.page));
+      if (siguientes.limit !== 20) nuevos.set('limit', String(siguientes.limit));
+      if (siguientes.search) nuevos.set('search', siguientes.search);
+      if (siguientes.filtro !== 'todos') nuevos.set('filtro', siguientes.filtro);
+      setParams(nuevos, { replace: true });
+    },
+    [filtros, setParams],
+  );
+  const buscar = useCallback((search: string) => cambiarFiltros({ search }), [cambiarFiltros]);
+
+  if (!usuario) return null;
   const { sucursal, empleado } = usuario;
+  const resultado = consulta.datos;
 
   return (
     <>
@@ -20,11 +77,85 @@ export function InicioEmpleadoPage() {
             {sucursal.nombre} · {sucursal.empresa.nombre}
           </p>
         )}
+        {obligatorios.datos && (
+          <p className={styles.resumen}>{resumenObligatorios(obligatorios.datos.meta.total, obligatorios.datos.data[0])}</p>
+        )}
       </header>
 
-      <EstadoVacio icono={BookOpen} titulo="Aún no tienes cursos asignados">
-        <p>Cuando tu empresa te asigne un curso, aparecerá aquí con tu avance y la fecha límite para terminarlo.</p>
-      </EstadoVacio>
+      <section aria-labelledby="mis-cursos">
+        <h2 id="mis-cursos" className={styles.tituloSeccion}>
+          Mis cursos
+        </h2>
+
+        <div className={pagina.herramientas}>
+          <CampoBusqueda etiqueta="Buscar en mis cursos" placeholder="Buscar por título" valor={filtros.search} alBuscar={buscar} />
+          <ChipsFiltro etiqueta="Mostrar" opciones={OPCIONES_FILTRO} valor={filtros.filtro} alCambiar={(filtro) => cambiarFiltros({ filtro })} />
+        </div>
+
+        {consulta.estado === 'error' && (
+          <div className={pagina.errorCarga}>
+            <Alerta>{consulta.error.message}</Alerta>
+            <Button variante="secundario" icono={RotateCw} onClick={consulta.recargar}>
+              Reintentar
+            </Button>
+          </div>
+        )}
+
+        {!resultado && consulta.estado === 'cargando' && (
+          <div className={styles.cuadricula} aria-busy="true" aria-label="Cargando mis cursos">
+            {[1, 2, 3].map((n) => (
+              <Skeleton key={n} alto={340} />
+            ))}
+          </div>
+        )}
+
+        {resultado && resultado.meta.total === 0 && !hayFiltros && (
+          <EstadoVacio icono={BookOpen} titulo="Aún no tienes cursos asignados">
+            <p>Cuando tu empresa te asigne un curso, aparecerá aquí con la fecha límite para terminarlo.</p>
+          </EstadoVacio>
+        )}
+
+        {resultado && resultado.meta.total === 0 && hayFiltros && (
+          <EstadoVacio
+            icono={SearchX}
+            titulo={filtros.filtro === 'porVencer' && !filtros.search ? 'No tienes cursos por vencer' : 'Ningún curso coincide con la búsqueda'}
+            accion={
+              <Button variante="secundario" onClick={() => setParams({}, { replace: true })}>
+                Ver todos mis cursos
+              </Button>
+            }
+          >
+            <p>Revisa el texto o elige otro filtro.</p>
+          </EstadoVacio>
+        )}
+
+        {resultado && resultado.meta.total > 0 && (
+          <div aria-busy={consulta.estado === 'cargando'}>
+            <ul className={styles.cuadricula} aria-label="Mis cursos">
+              {resultado.data.map((curso) => (
+                <li key={curso.id}>
+                  <TarjetaMiCurso curso={curso} />
+                </li>
+              ))}
+            </ul>
+            <Paginacion
+              meta={resultado.meta}
+              nombre="cursos"
+              alCambiarPagina={(page) => cambiarFiltros({ page })}
+              alCambiarLimite={(limit) => cambiarFiltros({ limit })}
+            />
+          </div>
+        )}
+      </section>
     </>
   );
+}
+
+//"Tienes 2 cursos obligatorios pendientes. El más próximo vence el 12 oct 2026."
+function resumenObligatorios(total: number, primero: MiCurso | undefined): string {
+  if (total === 0) return 'No tienes cursos obligatorios pendientes.';
+  const cuantos = total === 1 ? 'Tienes 1 curso obligatorio pendiente.' : `Tienes ${total} cursos obligatorios pendientes.`;
+  if (!primero?.fechaLimite) return cuantos;
+  if (primero.estado === 'VENCIDO') return `${cuantos} Uno venció el ${fechaDia(primero.fechaLimite)}.`;
+  return `${cuantos} ${total === 1 ? 'Vence' : 'El más próximo vence'} el ${fechaDia(primero.fechaLimite)}.`;
 }

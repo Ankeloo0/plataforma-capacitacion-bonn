@@ -11,6 +11,12 @@ export const ESTADO_CURSO: Record<EstadoCurso, { etiqueta: string; tono: TonoChi
   ARCHIVADO: { etiqueta: 'Archivado', tono: 'aviso', icono: Archive },
 };
 
+// "Curso publicado: llegó a 3 empleados"; sin empleados nuevos, solo la accion
+export function conEmpleadosNuevos(accion: string, nuevos: number | undefined): string {
+  if (!nuevos) return accion;
+  return `${accion}: llegó a ${nuevos} ${nuevos === 1 ? 'empleado nuevo' : 'empleados nuevos'}`;
+}
+
 // "1 h 25 min", "40 min", "2 h"
 export function duracion(horas: number): string {
   const minutos = Math.round(horas * 60);

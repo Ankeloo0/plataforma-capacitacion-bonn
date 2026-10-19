@@ -10,6 +10,8 @@ export const cursosService = {
         limit: filtros.limit,
         search: filtros.search || undefined,
         estado: filtros.estado === 'todos' ? undefined : filtros.estado,
+        marcaId: filtros.marcaId || undefined,
+        sucursalId: filtros.sucursalId || undefined,
       },
     });
     return data;

@@ -5,7 +5,7 @@ import styles from './EmpleadoLayout.module.css';
 import { MenuUsuario } from './MenuUsuario';
 
 // Navegacion del empleado: horizontal arriba, sin barra lateral.
-// "Mis cursos" y "Mis certificados" se agregan cuando existan.
+// Sus cursos estan en Inicio; "Mis certificados" se agrega despues.
 const OPCIONES = [
   { etiqueta: 'Inicio', ruta: '/' },
   { etiqueta: 'Mi perfil', ruta: '/perfil' },

@@ -26,7 +26,7 @@ import { contenidoService } from '../services/contenido.service';
 import { cursosService } from '../services/cursos.service';
 import { destinosService } from '../services/destinos.service';
 import type { DatosMaterial, DatosTema, Material, Tema, TipoMaterial } from '../types/contenido.types';
-import { duracion, ESTADO_CURSO, guardarPortada } from '../utils/curso';
+import { conEmpleadosNuevos, duracion, ESTADO_CURSO, guardarPortada } from '../utils/curso';
 import styles from './EditorCursoPage.module.css';
 
 type Panel =
@@ -98,11 +98,11 @@ export function EditorCursoPage() {
   const pedirCierre = () => (subiendo ? setConfirmarCierre(true) : cerrarPanel());
 
   // Acciones del menu: un error se muestra arriba del plan, con la opcion de recargar
-  async function ejecutar(accion: () => Promise<void>, mensaje: string) {
+  //la accion puede devolver un mensaje mas preciso que el de siempre
+  async function ejecutar(accion: () => Promise<string | void>, mensaje: string) {
     setErrorAccion(null);
     try {
-      await accion();
-      mostrarToast(mensaje);
+      mostrarToast((await accion()) || mensaje);
     } catch (error) {
       setErrorAccion(error as ApiError);
     }
@@ -164,9 +164,7 @@ export function EditorCursoPage() {
 
   async function publicar() {
     setPublicando(true);
-    await ejecutar(async () => {
-      await cursosService.publicar(id);
-    }, 'Curso publicado');
+    await ejecutar(async () => conEmpleadosNuevos('Curso publicado', (await cursosService.publicar(id)).empleadosNuevos), 'Curso publicado');
     setPublicando(false);
   }
 
@@ -235,7 +233,7 @@ export function EditorCursoPage() {
 
   const accionesCurso = (): Accion[] => {
     if (!curso.datos) return [];
-    const { estado, puedeArchivar, puedePublicar, puedeEditar } = curso.datos;
+    const { estado, puedeArchivar, puedePublicar, puedeEliminar } = curso.datos;
     const acciones: Accion[] = [];
     if (estado === 'PUBLICADO' && puedeArchivar) {
       acciones.push({ etiqueta: 'Archivar curso', icono: Archive, alElegir: () => setConfirmacion({ tipo: 'archivar' }) });
@@ -245,12 +243,10 @@ export function EditorCursoPage() {
         etiqueta: 'Reactivar curso',
         icono: RotateCcw,
         alElegir: () =>
-          ejecutar(async () => {
-            await cursosService.reactivar(id);
-          }, 'Curso reactivado'),
+          ejecutar(async () => conEmpleadosNuevos('Curso reactivado', (await cursosService.reactivar(id)).empleadosNuevos), 'Curso reactivado'),
       });
     }
-    if (estado === 'BORRADOR' && puedeEditar) {
+    if (estado === 'BORRADOR' && puedeEliminar) {
       acciones.push({ etiqueta: 'Eliminar borrador', icono: Trash2, peligro: true, alElegir: () => setConfirmacion({ tipo: 'eliminarCurso' }) });
     }
     return acciones;

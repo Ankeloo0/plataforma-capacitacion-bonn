@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AdministradorPage } from '../features/administradores/pages/AdministradorPage';
+import { MiCursoPage } from '../features/aprendizaje/pages/MiCursoPage';
 import { AdministradoresPage } from '../features/administradores/pages/AdministradoresPage';
 import { CambiarPasswordPage } from '../features/auth/pages/CambiarPasswordPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
@@ -83,7 +84,11 @@ const rutas: RouteObject[] = [
       },
       {
         element: <RoleRoute roles={['EMPLEADO']} />,
-        children: [{ element: <EmpleadoLayout />, children: [{ path: '/', element: <InicioEmpleadoPage /> }] }],
+        children: [
+          { element: <EmpleadoLayout />, children: [{ path: '/', element: <InicioEmpleadoPage /> }] },
+          //fuera del layout: el curso ocupa toda la pantalla
+          { path: '/mis-cursos/:id', element: <MiCursoPage /> },
+        ],
       },
     ],
   },

@@ -21,6 +21,7 @@ const curso: Curso = {
   puedeEditar: true,
   puedePublicar: true,
   puedeArchivar: true,
+  puedeEliminar: true,
   creadoEn: '2026-10-08T15:00:00Z',
   creadoPor: 'jperez Juan Pérez',
   actualizadoEn: '2026-10-08T15:00:00Z',

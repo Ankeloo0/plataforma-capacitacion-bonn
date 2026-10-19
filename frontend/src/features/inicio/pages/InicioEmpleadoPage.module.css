@@ -1,0 +1,54 @@
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-10);
+}
+
+.alcance {
+  font-size: var(--texto-lg);
+  color: var(--texto-secundario);
+}
+
+.resumen {
+  max-width: var(--ancho-lectura);
+  margin-top: var(--esp-2);
+  font-weight: 500;
+}
+
+.tituloSeccion {
+  margin-bottom: var(--esp-4);
+  font-size: var(--texto-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* 3 columnas desde 1024 px, 2 entre 640 y 1023 px, 1 en celular */
+.cuadricula {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--esp-6);
+  margin: 0 0 var(--esp-6);
+  padding: 0;
+  list-style: none;
+}
+
+.cuadricula > li {
+  display: flex;
+}
+
+.cuadricula > li > * {
+  flex: 1;
+}
+
+@media (min-width: 640px) {
+  .cuadricula {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .cuadricula {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

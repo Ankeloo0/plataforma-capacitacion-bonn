@@ -19,6 +19,10 @@ export interface Curso extends Auditoria {
   //publicar y reactivar
   puedePublicar: boolean;
   puedeArchivar: boolean;
+  //eliminar el borrador
+  puedeEliminar: boolean;
+  //al publicar o reactivar: a cuantos empleados les llego por primera vez
+  empleadosNuevos?: number;
 }
 
 export interface DatosCurso {
@@ -34,4 +38,7 @@ export interface FiltrosCursos {
   limit: number;
   search: string;
   estado: 'todos' | EstadoCurso;
+  //cursos con algun destino que llega a esa marca o sucursal; '' = todas
+  marcaId: string;
+  sucursalId: string;
 }
