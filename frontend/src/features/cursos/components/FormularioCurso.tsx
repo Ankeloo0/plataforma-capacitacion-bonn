@@ -53,6 +53,7 @@ export function FormularioCurso({
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<Datos>({
     resolver: zodResolver(esquema),
@@ -81,8 +82,10 @@ export function FormularioCurso({
         portada,
       });
     } catch (error) {
+      const { code, message } = error as ApiError;
+      if (code === 'CURSO_FECHA_LIMITE_CON_DIAS') setError('fechaLimite', { message }, { shouldFocus: true });
       // Incluye CURSO_MODIFICADO: el mensaje ya pide recargar
-      setErrorServidor((error as ApiError).message);
+      else setErrorServidor(message);
     }
   }
 
@@ -105,7 +108,7 @@ export function FormularioCurso({
       <Input
         etiqueta="Fecha límite"
         type="date"
-        ayuda="Opcional. Fecha en que los empleados deben terminarlo."
+        ayuda="Opcional. La misma fecha para todos. Para dar días desde que cada empleado lo recibe, déjala vacía y ponlos en cada destino."
         error={errors.fechaLimite?.message}
         {...register('fechaLimite')}
       />

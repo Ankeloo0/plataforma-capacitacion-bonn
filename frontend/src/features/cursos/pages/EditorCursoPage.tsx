@@ -9,16 +9,22 @@ import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import { MenuAcciones, type Accion } from '../../../components/ui/MenuAcciones';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { PanelLateral } from '../../../components/ui/PanelLateral';
+import { Pestanas } from '../../../components/ui/Pestanas';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
+import { puede } from '../../../utils/permisos';
+import { useAuthStore } from '../../auth/stores/auth.store';
+import { AsignadosCurso } from '../components/AsignadosCurso';
+import { DestinosCurso } from '../components/DestinosCurso';
 import { FormularioCurso, type CambiosCurso } from '../components/FormularioCurso';
 import { FormularioMaterial } from '../components/FormularioMaterial';
 import { FormularioTema } from '../components/FormularioTema';
 import { PlanDeEstudios } from '../components/PlanDeEstudios';
 import { contenidoService } from '../services/contenido.service';
 import { cursosService } from '../services/cursos.service';
+import { destinosService } from '../services/destinos.service';
 import type { DatosMaterial, DatosTema, Material, Tema, TipoMaterial } from '../types/contenido.types';
 import { duracion, ESTADO_CURSO, guardarPortada } from '../utils/curso';
 import styles from './EditorCursoPage.module.css';
@@ -28,6 +34,14 @@ type Panel =
   | { tipo: 'tema'; tema?: Tema }
   | { tipo: 'material'; tema: Tema; material?: Material }
   | null;
+
+type Pestana = 'plan' | 'destinos' | 'asignados';
+
+const PESTANAS: { valor: Pestana; etiqueta: string }[] = [
+  { valor: 'plan', etiqueta: 'Plan de estudios' },
+  { valor: 'destinos', etiqueta: 'Destinos' },
+  { valor: 'asignados', etiqueta: 'A quién llega' },
+];
 
 // Un video de 500 MB tarda minutos en comprimirse; revisar cada 5 s basta en la red local
 const SEGUNDOS_ENTRE_REVISIONES = 5;
@@ -45,6 +59,11 @@ export function EditorCursoPage() {
   const { id = '' } = useParams();
   const curso = useConsulta(useCallback(() => cursosService.obtener(id), [id]));
   const temas = useConsulta(useCallback(() => contenidoService.listarTemas(id), [id]));
+  const usuario = useAuthStore((s) => s.usuario);
+  // Destinos y "a quien llega" solo con "Asignar cursos"
+  const puedeAsignar = puede(usuario, 'CURSOS_ASIGNAR');
+  const destinos = useConsulta(useCallback(() => (puedeAsignar ? destinosService.listar(id) : Promise.resolve([])), [id, puedeAsignar]));
+  const [pestana, setPestana] = useState<Pestana>('plan');
 
   const [panel, setPanel] = useState<Panel>(null);
   const [confirmacion, setConfirmacion] = useState<Confirmacion>(null);
@@ -321,7 +340,23 @@ export function EditorCursoPage() {
         </div>
       )}
 
-      {temas.estado === 'error' && !lista && (
+      {puedeAsignar && datos && (
+        <Pestanas etiqueta="Secciones del curso" opciones={PESTANAS} valor={pestana} alCambiar={setPestana} idPanel="seccion-curso" className={styles.pestanas} />
+      )}
+
+      {pestana === 'destinos' && datos && (
+        <div role="tabpanel" id="seccion-curso" aria-labelledby="seccion-curso-destinos">
+          <DestinosCurso curso={datos} destinos={destinos} esSuperusuario={usuario?.rol === 'SUPERUSUARIO'} alCambiar={destinos.recargar} />
+        </div>
+      )}
+
+      {pestana === 'asignados' && datos && (
+        <div role="tabpanel" id="seccion-curso" aria-labelledby="seccion-curso-asignados">
+          <AsignadosCurso curso={datos} destinos={destinos.datos ?? []} esSuperusuario={usuario?.rol === 'SUPERUSUARIO'} />
+        </div>
+      )}
+
+      {pestana === 'plan' && temas.estado === 'error' && !lista && (
         <div className={pagina.errorCarga}>
           <Alerta>{temas.error.message}</Alerta>
           <Button variante="secundario" icono={RotateCw} onClick={temas.recargar}>
@@ -330,7 +365,7 @@ export function EditorCursoPage() {
         </div>
       )}
 
-      {!lista && temas.estado === 'cargando' && (
+      {pestana === 'plan' && !lista && temas.estado === 'cargando' && (
         <div className={styles.cargandoPlan} aria-busy="true" aria-label="Cargando temas">
           {[1, 2].map((n) => (
             <Skeleton key={n} alto={180} />
@@ -338,7 +373,7 @@ export function EditorCursoPage() {
         </div>
       )}
 
-      {lista && lista.length === 0 && (
+      {pestana === 'plan' && lista && lista.length === 0 && (
         <EstadoVacio icono={ListTree} titulo="Este curso todavía no tiene temas" accion={editable ? botonTema : undefined}>
           <p>
             {editable
@@ -348,7 +383,7 @@ export function EditorCursoPage() {
         </EstadoVacio>
       )}
 
-      {lista && lista.length > 0 && (
+      {pestana === 'plan' && lista && lista.length > 0 && (
         <section className={styles.plan} aria-label="Plan de estudios" aria-busy={temas.estado === 'cargando'}>
           <PlanDeEstudios
             temas={lista}

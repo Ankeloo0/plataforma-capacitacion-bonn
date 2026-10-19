@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, CircleDot, Clock, Eye, EyeOff, RotateCw } from 'lucide-react';
+import { ArrowLeft, CalendarClock, CircleDot, Clock, Eye, EyeOff, Layers, RotateCw } from 'lucide-react';
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
@@ -11,6 +11,8 @@ import { useConsulta } from '../../../hooks/useConsulta';
 import { fechaDia } from '../../../utils/formato';
 import { VisorCurso } from '../components/VisorCurso';
 import { contenidoService } from '../services/contenido.service';
+import type { Tema } from '../types/contenido.types';
+import type { Curso } from '../types/cursos.types';
 import { cursosService } from '../services/cursos.service';
 import { duracion } from '../utils/curso';
 import styles from './VistaPreviaCursoPage.module.css';
@@ -58,34 +60,6 @@ export function VistaPreviaCursoPage() {
           <Alerta tono="info">Vista previa: así verá el curso un empleado. Aquí no se registra avance.</Alerta>
         </div>
 
-        {!datos ? (
-          <div className={styles.cargandoEncabezado} aria-busy="true" aria-label="Cargando curso">
-            <Skeleton ancho={420} alto={44} />
-            <Skeleton ancho={220} alto={24} />
-          </div>
-        ) : (
-          <header className={styles.encabezado}>
-            <h1 className={`titulo-pagina ${styles.titulo}`}>{datos.titulo}</h1>
-            <div className={styles.datos}>
-              <span className={styles.dato}>
-                <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span className="cifras-tabulares">{datos.duracionHoras > 0 ? duracion(datos.duracionHoras) : 'Sin duración'}</span>
-              </span>
-              {datos.esObligatorio && (
-                <Chip tono="marca" icono={CircleDot}>
-                  Obligatorio
-                </Chip>
-              )}
-              {datos.fechaLimite && (
-                <Chip icono={CalendarClock}>
-                  <span className="cifras-tabulares">Vence {fechaDia(datos.fechaLimite)}</span>
-                </Chip>
-              )}
-            </div>
-            {datos.descripcion && <p className={styles.descripcion}>{datos.descripcion}</p>}
-          </header>
-        )}
-
         {temas.estado === 'error' && !visibles && (
           <div className={pagina.errorCarga}>
             <Alerta>{temas.error.message}</Alerta>
@@ -116,8 +90,52 @@ export function VistaPreviaCursoPage() {
           </EstadoVacio>
         )}
 
-        {visibles && visibles.length > 0 && <VisorCurso temas={visibles} />}
+        {visibles && visibles.length > 0 && <VisorCurso temas={visibles} cabecera={<CabeceraCurso curso={datos} temas={visibles} />} />}
       </main>
     </div>
+  );
+}
+
+//el curso en el panel azul de la columna de temas; mientras carga, la forma de sus datos
+function CabeceraCurso({ curso, temas }: { curso: Curso | null | undefined; temas: Tema[] }) {
+  if (!curso) {
+    return (
+      <div className={styles.cargandoEncabezado} aria-busy="true" aria-label="Cargando curso">
+        <Skeleton ancho={240} alto={32} />
+        <Skeleton ancho={160} alto={20} />
+      </div>
+    );
+  }
+  const materiales = temas.reduce((total, t) => total + t.materiales.length, 0);
+
+  return (
+    <header className={styles.encabezado}>
+      <h1 className={styles.titulo}>{curso.titulo}</h1>
+      <p className={`${styles.resumen} cifras-tabulares`}>
+        <span className={styles.dato}>
+          <Layers size={16} strokeWidth={1.75} aria-hidden="true" />
+          {temas.length === 1 ? '1 tema' : `${temas.length} temas`} · {materiales === 1 ? '1 material' : `${materiales} materiales`}
+        </span>
+        <span className={styles.dato}>
+          <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
+          {curso.duracionHoras > 0 ? duracion(curso.duracionHoras) : 'Sin duración'}
+        </span>
+      </p>
+      {(curso.esObligatorio || curso.fechaLimite) && (
+        <div className={styles.chips}>
+          {curso.esObligatorio && (
+            <Chip tono="marca" icono={CircleDot}>
+              Obligatorio
+            </Chip>
+          )}
+          {curso.fechaLimite && (
+            <Chip icono={CalendarClock}>
+              <span className="cifras-tabulares">Vence {fechaDia(curso.fechaLimite)}</span>
+            </Chip>
+          )}
+        </div>
+      )}
+      {curso.descripcion && <p className={styles.descripcion}>{curso.descripcion}</p>}
+    </header>
   );
 }

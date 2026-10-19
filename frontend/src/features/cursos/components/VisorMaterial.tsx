@@ -25,7 +25,9 @@ export function VisorMaterial({ material }: { material: Material }) {
 
   return (
     <div className={styles.tarjeta}>
-      <Icono className={styles.iconoTarjeta} size={32} strokeWidth={1.5} aria-hidden="true" />
+      <span className={styles.iconoTarjeta}>
+        <Icono size={28} strokeWidth={1.5} aria-hidden="true" />
+      </span>
       <div className={styles.datosTarjeta}>
         <p className={styles.nombre}>{material.archivo?.nombreOriginal ?? material.titulo}</p>
         <p className={styles.detalle}>{detalleMaterial(material)}</p>

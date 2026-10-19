@@ -66,3 +66,8 @@
 .agregarTema {
   margin-top: var(--esp-6);
 }
+
+.pestanas {
+  max-width: 960px;
+  margin-bottom: var(--esp-6);
+}

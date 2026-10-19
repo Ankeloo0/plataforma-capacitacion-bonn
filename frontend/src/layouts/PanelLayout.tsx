@@ -80,11 +80,9 @@ export function PanelLayout() {
           <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
 
-        <div>
-          <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Grupo Bonn, ir al inicio">
-            <LogoPlataforma className={styles.logo} />
-          </Link>
-        </div>
+        <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Grupo Bonn, ir al inicio">
+          <LogoPlataforma className={styles.logo} />
+        </Link>
         <MenuUsuario />
       </header>
 

@@ -2,9 +2,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
 import { contenidoService } from '../services/contenido.service';
+import { catalogoService } from '../../catalogo/services/catalogo.service';
+import { sucursalesService } from '../../empresas/services/sucursales.service';
 import { cursosService } from '../services/cursos.service';
+import { destinosService } from '../services/destinos.service';
 import type { Material, Tema } from '../types/contenido.types';
 import type { Curso } from '../types/cursos.types';
+import type { Destino } from '../types/destinos.types';
 import { EditorCursoPage } from './EditorCursoPage';
 
 const curso = (datos: Partial<Curso> = {}): Curso => ({
@@ -471,6 +475,152 @@ describe('Editor de contenido del curso', () => {
 
       expect(await screen.findByText('Listado de cursos')).toBeInTheDocument();
       expect(eliminar).toHaveBeenCalledWith('c1');
+    });
+  });
+
+  describe('Destinos y a quién llega', () => {
+    const destino = (datos: Partial<Destino>): Destino => ({
+      id: 'd1',
+      tipo: 'MARCA',
+      empresa: null,
+      marca: { id: 'm1', nombre: 'Volkswagen' },
+      sucursal: null,
+      empleado: null,
+      area: null,
+      puesto: { id: 'p1', nombre: 'Asesor de servicio', area: 'Servicio' },
+      diasParaCompletar: 30,
+      empleados: 12,
+      puedeRetirar: true,
+      creadoEn: '2026-10-15T15:00:00Z',
+      creadoPor: 'Superusuario',
+      ...datos,
+    });
+
+    it('sin "Asignar cursos" no muestra las pestañas ni pide los destinos', async () => {
+      conSesion({ permisos: ['CURSOS_GESTIONAR'] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso());
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      const listar = vi.spyOn(destinosService, 'listar');
+      abrir();
+
+      await screen.findByRole('list', { name: 'Temas del curso' });
+      expect(screen.queryByRole('tab', { name: 'Destinos' })).not.toBeInTheDocument();
+      expect(listar).not.toHaveBeenCalled();
+    });
+
+    it('lista cada destino con su filtro, su plazo y a cuántos empleados llega; uno ajeno no se retira', async () => {
+      conSesion({ rol: 'SUPERUSUARIO' });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso());
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(destinosService, 'listar').mockResolvedValue([
+        destino({}),
+        destino({
+          id: 'd2',
+          tipo: 'SUCURSAL',
+          marca: null,
+          sucursal: { id: 's1', nombre: 'VW Oaxaca', empresa: 'Grupo Bonn' },
+          puesto: null,
+          area: { id: 'a1', nombre: 'Ventas' },
+          diasParaCompletar: null,
+          empleados: 4,
+          puedeRetirar: false,
+          creadoPor: 'Ana Ruiz',
+        }),
+      ]);
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Destinos' }));
+      const filas = within(await screen.findByRole('table', { name: 'Destinos del curso' })).getAllByRole('row');
+      expect(within(filas[1]).getByText('Marca Volkswagen')).toBeInTheDocument();
+      expect(within(filas[1]).getByText('Puesto: Asesor de servicio')).toBeInTheDocument();
+      expect(within(filas[1]).getByText('30 días')).toBeInTheDocument();
+      expect(within(filas[1]).getByText('12')).toBeInTheDocument();
+      expect(within(filas[1]).getByRole('button', { name: 'Retirar' })).toBeInTheDocument();
+      expect(within(filas[2]).getByText('VW Oaxaca · Grupo Bonn')).toBeInTheDocument();
+      expect(within(filas[2]).getByText('Área: Ventas')).toBeInTheDocument();
+      expect(within(filas[2]).getByText('Sin plazo')).toBeInTheDocument();
+      expect(within(filas[2]).queryByRole('button', { name: 'Retirar' })).not.toBeInTheDocument();
+      expect(screen.getByText(/Llegará a estos empleados al publicarlo/)).toBeInTheDocument();
+    });
+
+    it('al administrador solo le ofrece sus sucursales o sus empleados, y con fecha fija no pide días', async () => {
+      conSesion({ permisos: ['CURSOS_ASIGNAR'] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ fechaLimite: '2026-12-15' }));
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(destinosService, 'listar').mockResolvedValue([]);
+      vi.spyOn(sucursalesService, 'listarEnAlcance').mockResolvedValue([]);
+      vi.spyOn(catalogoService, 'listarAreas').mockResolvedValue([]);
+      vi.spyOn(catalogoService, 'listarPuestos').mockResolvedValue([]);
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Destinos' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Agregar destino' }));
+      const tipo = await screen.findByLabelText(/Dirigido a/);
+      expect(within(tipo).getAllByRole('option').map((o) => o.textContent)).toEqual(['Una sucursal', 'Un empleado']);
+      expect(screen.getByLabelText('Días para completarlo')).toBeDisabled();
+      expect(screen.getByText(/fecha límite fija \(15 dic 2026\)/)).toBeInTheDocument();
+    });
+
+    it('a quién llega: fecha en que lo recibió, fecha límite, vencidos y por qué destino', async () => {
+      conSesion({ rol: 'SUPERUSUARIO' });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ estado: 'PUBLICADO', publicadoEn: '2026-10-01T15:00:00Z' }));
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(destinosService, 'listar').mockResolvedValue([destino({})]);
+      vi.spyOn(destinosService, 'listarAsignados').mockResolvedValue({
+        data: [
+          {
+            empleadoId: 'e1',
+            nombres: 'Luis',
+            apellidoPaterno: 'Mora',
+            apellidoMaterno: null,
+            numeroEmpleado: 'VW-9',
+            sucursal: 'VW Oaxaca',
+            empresa: 'Grupo Bonn',
+            puesto: 'Asesor de servicio',
+            area: 'Servicio',
+            asignadoEn: '2026-09-01T15:00:00Z',
+            fechaLimite: '2026-10-01',
+            destinoIds: ['d1'],
+          },
+          {
+            empleadoId: 'e2',
+            nombres: 'Ana',
+            apellidoPaterno: 'Ruiz',
+            apellidoMaterno: null,
+            numeroEmpleado: 'VW-10',
+            sucursal: 'VW Oaxaca',
+            empresa: 'Grupo Bonn',
+            puesto: 'Asesor de servicio',
+            area: 'Servicio',
+            asignadoEn: '2026-10-10T15:00:00Z',
+            fechaLimite: '2999-11-09',
+            destinoIds: ['d1'],
+          },
+        ],
+        meta: { page: 1, limit: 20, total: 2, totalPages: 1 },
+      });
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'A quién llega' }));
+      const filas = within(await screen.findByRole('table', { name: 'Empleados que reciben el curso' })).getAllByRole('row');
+      expect(within(filas[1]).getByText('Luis Mora')).toBeInTheDocument();
+      expect(within(filas[1]).getByText('1 sep 2026')).toBeInTheDocument();
+      expect(within(filas[1]).getByText('Venció el 1 oct 2026')).toBeInTheDocument();
+      expect(within(filas[1]).getByText('Marca Volkswagen · Puesto: Asesor de servicio')).toBeInTheDocument();
+      expect(within(filas[2]).getByText('9 nov 2999')).toBeInTheDocument();
+    });
+
+    it('un borrador todavía no llega a nadie y no pide la lista', async () => {
+      conSesion({ rol: 'SUPERUSUARIO' });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso());
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(destinosService, 'listar').mockResolvedValue([]);
+      const asignados = vi.spyOn(destinosService, 'listarAsignados');
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'A quién llega' }));
+      expect(await screen.findByText('Todavía no llega a nadie')).toBeInTheDocument();
+      expect(asignados).not.toHaveBeenCalled();
     });
   });
 });

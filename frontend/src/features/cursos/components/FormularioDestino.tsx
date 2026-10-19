@@ -1,0 +1,274 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useCallback, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { Alerta } from '../../../components/ui/Alerta';
+import { Button } from '../../../components/ui/Button';
+import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
+import formulario from '../../../components/ui/Formulario.module.css';
+import { Input } from '../../../components/ui/Input';
+import { Select } from '../../../components/ui/Select';
+import { useConsulta } from '../../../hooks/useConsulta';
+import type { ApiError } from '../../../services/api/client';
+import { fechaDia } from '../../../utils/formato';
+import { catalogoService } from '../../catalogo/services/catalogo.service';
+import { empleadosService } from '../../empleados/services/empleados.service';
+import { empresasService } from '../../empresas/services/empresas.service';
+import { sucursalesService } from '../../empresas/services/sucursales.service';
+import { marcasService } from '../../marcas/services/marcas.service';
+import type { DatosDestino, TipoDestino } from '../types/destinos.types';
+import type { Curso } from '../types/cursos.types';
+import { TIPOS_DESTINO } from '../utils/destino';
+
+type Filtro = 'ninguno' | 'area' | 'puesto';
+
+const esquema = z
+  .object({
+    tipo: z.enum(['TODOS', 'EMPRESA', 'MARCA', 'SUCURSAL', 'EMPLEADO']),
+    empresaId: z.string(),
+    marcaId: z.string(),
+    sucursalId: z.string(),
+    empleadoId: z.string(),
+    filtro: z.enum(['ninguno', 'area', 'puesto']),
+    areaId: z.string(),
+    puestoId: z.string(),
+    dias: z.string().trim(),
+  })
+  .superRefine((d, ctx) => {
+    const falta = (campo: keyof typeof d, message: string) => ctx.addIssue({ code: 'custom', path: [campo], message });
+    if (d.tipo === 'EMPRESA' && !d.empresaId) falta('empresaId', 'Elige la empresa.');
+    if (d.tipo === 'MARCA' && !d.marcaId) falta('marcaId', 'Elige la marca.');
+    if (d.tipo === 'SUCURSAL' && !d.sucursalId) falta('sucursalId', 'Elige la sucursal.');
+    if (d.tipo === 'EMPLEADO' && !d.empleadoId) falta('empleadoId', 'Elige al empleado.');
+    if (d.tipo !== 'EMPLEADO' && d.filtro === 'area' && !d.areaId) falta('areaId', 'Elige el área.');
+    if (d.tipo !== 'EMPLEADO' && d.filtro === 'puesto' && !d.puestoId) falta('puestoId', 'Elige el puesto.');
+    if (d.dias && !/^\d{1,3}$/.test(d.dias)) falta('dias', 'Escribe un número de días de 1 a 999.');
+    else if (d.dias && Number(d.dias) < 1) falta('dias', 'Escribe un número de días de 1 a 999.');
+  });
+
+type Datos = z.infer<typeof esquema>;
+
+// Que error de la API va junto a que campo
+const CAMPO_DEL_ERROR: Record<string, keyof Datos> = {
+  EMPRESA_INACTIVA: 'empresaId',
+  EMPRESA_NO_ENCONTRADA: 'empresaId',
+  MARCA_INACTIVA: 'marcaId',
+  MARCA_NO_ENCONTRADA: 'marcaId',
+  SUCURSAL_INACTIVA: 'sucursalId',
+  SUCURSAL_NO_ENCONTRADA: 'sucursalId',
+  EMPLEADO_INACTIVO: 'empleadoId',
+  EMPLEADO_NO_ENCONTRADO: 'empleadoId',
+  AREA_INACTIVA: 'areaId',
+  PUESTO_INACTIVO: 'puestoId',
+  DESTINO_DIAS_CON_FECHA_FIJA: 'dias',
+};
+
+const OPCIONES_FILTRO: { valor: Filtro; etiqueta: string }[] = [
+  { valor: 'ninguno', etiqueta: 'Todas las áreas y puestos' },
+  { valor: 'area', etiqueta: 'Solo un área' },
+  { valor: 'puesto', etiqueta: 'Solo un puesto' },
+];
+
+// Agregar un destino: a quien, opcionalmente hasta el area o el puesto,
+// y el plazo en dias. El administrador solo elige sus sucursales o sus empleados; la API lo vuelve a revisar.
+export function FormularioDestino({
+  curso,
+  esSuperusuario,
+  alGuardar,
+  alCancelar,
+}: {
+  curso: Curso;
+  esSuperusuario: boolean;
+  alGuardar: (datos: DatosDestino) => Promise<void>;
+  alCancelar: () => void;
+}) {
+  const [errorServidor, setErrorServidor] = useState<string | null>(null);
+  const [busquedaEmpleado, setBusquedaEmpleado] = useState('');
+  const tipos: TipoDestino[] = esSuperusuario ? ['TODOS', 'EMPRESA', 'MARCA', 'SUCURSAL', 'EMPLEADO'] : ['SUCURSAL', 'EMPLEADO'];
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm<Datos>({
+    resolver: zodResolver(esquema),
+    mode: 'onBlur',
+    defaultValues: {
+      tipo: tipos[0],
+      empresaId: '',
+      marcaId: '',
+      sucursalId: '',
+      empleadoId: '',
+      filtro: 'ninguno',
+      areaId: '',
+      puestoId: '',
+      dias: '',
+    },
+  });
+  const [tipo, filtro, areaId] = useWatch({ control, name: ['tipo', 'filtro', 'areaId'] });
+
+  const empresas = useConsulta(
+    useCallback(
+      () => (esSuperusuario ? empresasService.listar({ page: 1, limit: 100, search: '', activo: 'true' }).then((p) => p.data) : Promise.resolve([])),
+      [esSuperusuario],
+    ),
+  );
+  const marcas = useConsulta(useCallback(() => (esSuperusuario ? marcasService.listar({ activo: true }) : Promise.resolve([])), [esSuperusuario]));
+  const sucursales = useConsulta(useCallback(() => sucursalesService.listarEnAlcance(), []));
+  const areas = useConsulta(useCallback(() => catalogoService.listarAreas({ activo: true }), []));
+  const puestos = useConsulta(useCallback(() => catalogoService.listarPuestos({ activo: true }), []));
+  const empleados = useConsulta(
+    useCallback(
+      () =>
+        tipo === 'EMPLEADO'
+          ? empleadosService
+              .listar({ page: 1, limit: 20, search: busquedaEmpleado, sucursalId: '', areaId: '', puestoId: '', activo: 'true' })
+              .then((p) => p.data)
+          : Promise.resolve([]),
+      [tipo, busquedaEmpleado],
+    ),
+  );
+
+  const fechaFija = curso.fechaLimite;
+  const puestosDelArea = (puestos.datos ?? []).filter((p) => !areaId || p.area.id === areaId);
+
+  async function enviar(v: Datos) {
+    setErrorServidor(null);
+    const conFiltro = v.tipo !== 'EMPLEADO';
+    try {
+      await alGuardar({
+        tipo: v.tipo,
+        empresaId: v.tipo === 'EMPRESA' ? v.empresaId : undefined,
+        marcaId: v.tipo === 'MARCA' ? v.marcaId : undefined,
+        sucursalId: v.tipo === 'SUCURSAL' ? v.sucursalId : undefined,
+        empleadoId: v.tipo === 'EMPLEADO' ? v.empleadoId : undefined,
+        areaId: conFiltro && v.filtro === 'area' ? v.areaId : undefined,
+        puestoId: conFiltro && v.filtro === 'puesto' ? v.puestoId : undefined,
+        diasParaCompletar: v.dias && !fechaFija ? Number(v.dias) : undefined,
+      });
+    } catch (error) {
+      const { code, message } = error as ApiError;
+      const campo = code ? CAMPO_DEL_ERROR[code] : undefined;
+      if (campo) setError(campo, { message }, { shouldFocus: true });
+      else setErrorServidor(message);
+    }
+  }
+
+  return (
+    <form className={formulario.formulario} onSubmit={handleSubmit(enviar)} noValidate>
+      <p className={formulario.nota}>Los campos con * son obligatorios.</p>
+      <Select
+        etiqueta="Dirigido a"
+        required
+        opciones={tipos.map((t) => ({ valor: t, etiqueta: TIPOS_DESTINO[t] }))}
+        ayuda={esSuperusuario ? undefined : 'Puedes dirigirlo a tus sucursales o a empleados de tus sucursales.'}
+        {...register('tipo')}
+      />
+
+      {tipo === 'EMPRESA' && (
+        <Select
+          etiqueta="Empresa"
+          required
+          textoVacio={empresas.datos ? 'Elige una empresa' : 'Cargando empresas…'}
+          opciones={(empresas.datos ?? []).map((e) => ({ valor: e.id, etiqueta: e.nombre }))}
+          error={errors.empresaId?.message}
+          {...register('empresaId')}
+        />
+      )}
+      {tipo === 'MARCA' && (
+        <Select
+          etiqueta="Marca"
+          required
+          textoVacio={marcas.datos ? 'Elige una marca' : 'Cargando marcas…'}
+          opciones={(marcas.datos ?? []).map((m) => ({ valor: m.id, etiqueta: m.nombre }))}
+          ayuda="Llega a las sucursales de esa marca en todas las empresas."
+          error={errors.marcaId?.message}
+          {...register('marcaId')}
+        />
+      )}
+      {tipo === 'SUCURSAL' && (
+        <Select
+          etiqueta="Sucursal"
+          required
+          textoVacio={sucursales.datos ? 'Elige una sucursal' : 'Cargando sucursales…'}
+          opciones={(sucursales.datos ?? [])
+            .filter((s) => s.activo && s.empresa.activo)
+            .map((s) => ({ valor: s.id, etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
+          error={errors.sucursalId?.message}
+          {...register('sucursalId')}
+        />
+      )}
+      {tipo === 'EMPLEADO' && (
+        <div className={formulario.grupo}>
+          <CampoBusqueda etiqueta="Buscar empleado" placeholder="Buscar por nombre o número" valor={busquedaEmpleado} alBuscar={setBusquedaEmpleado} />
+          <Select
+            etiqueta="Empleado"
+            required
+            textoVacio={empleados.datos ? (empleados.datos.length ? 'Elige un empleado' : 'Ningún empleado coincide') : 'Buscando…'}
+            opciones={(empleados.datos ?? []).map((e) => ({
+              valor: e.id,
+              etiqueta: `${[e.nombres, e.apellidoPaterno, e.apellidoMaterno].filter(Boolean).join(' ')} · No. ${e.numeroEmpleado} · ${e.sucursal.nombre}`,
+            }))}
+            error={errors.empleadoId?.message}
+            {...register('empleadoId')}
+          />
+        </div>
+      )}
+
+      {tipo !== 'EMPLEADO' && (
+        <div className={formulario.grupo}>
+          <Select etiqueta="Hasta" opciones={OPCIONES_FILTRO} {...register('filtro')} />
+          {filtro === 'area' && (
+            <Select
+              etiqueta="Área"
+              required
+              textoVacio="Elige un área"
+              opciones={(areas.datos ?? []).map((a) => ({ valor: a.id, etiqueta: a.nombre }))}
+              error={errors.areaId?.message}
+              {...register('areaId')}
+            />
+          )}
+          {filtro === 'puesto' && (
+            <Select
+              etiqueta="Puesto"
+              required
+              textoVacio="Elige un puesto"
+              opciones={puestosDelArea.map((p) => ({ valor: p.id, etiqueta: `${p.nombre} · ${p.area.nombre}` }))}
+              error={errors.puestoId?.message}
+              {...register('puestoId')}
+            />
+          )}
+        </div>
+      )}
+
+      <Input
+        etiqueta="Días para completarlo"
+        inputMode="numeric"
+        autoComplete="off"
+        disabled={Boolean(fechaFija)}
+        ayuda={
+          fechaFija
+            ? `El curso tiene fecha límite fija (${fechaDia(fechaFija)}). Quítala en los datos del curso para dar días por destino.`
+            : 'Opcional. Se cuentan desde que cada empleado recibe el curso; un empleado nuevo tiene sus días completos.'
+        }
+        error={errors.dias?.message}
+        {...register('dias')}
+      />
+      {curso.estado === 'PUBLICADO' && !fechaFija && (
+        <p className={formulario.aviso}>Quien ya tiene el curso conserva su plazo; los días aplican a quienes lo reciban desde ahora.</p>
+      )}
+
+      {errorServidor && <Alerta>{errorServidor}</Alerta>}
+      <div className={formulario.acciones}>
+        <Button type="submit" cargando={isSubmitting} textoCargando="Agregando…">
+          Agregar destino
+        </Button>
+        <Button variante="secundario" onClick={alCancelar}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}

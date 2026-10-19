@@ -45,9 +45,9 @@
 .logo {
   display: block;
   align-self: flex-start;
-  width: 140px;
+  width: auto;
   height: 70px;
-  margin: 0 auto
+  margin: 0 auto;
 }
 
 .lateral .logo {
@@ -200,6 +200,7 @@
 }
 
 .logoSuperior .logo {
+  height: 32px;
   margin: 0;
 }
 

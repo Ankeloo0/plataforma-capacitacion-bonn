@@ -1,27 +1,89 @@
-/* temas en 320 px a la izquierda y el material al ancho disponible */
+/* dos paneles blancos sobre el gris de la pantalla: temas en 360 px y el material al ancho disponible */
 .visor {
+  --ancho-temas: 360px;
+  --tope: calc(var(--alto-barra-superior) + var(--esp-6));
+
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: var(--ancho-temas) minmax(0, 1fr);
   align-items: start;
-  gap: var(--esp-8);
+  gap: var(--esp-6);
 }
 
-.temas {
+.sinLista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* columna de temas: fija al desplazarse, con su propio scroll */
+.columna {
   position: sticky;
-  top: calc(var(--alto-barra-superior) + var(--esp-4));
-  max-height: calc(100dvh - var(--alto-barra-superior) - var(--esp-8));
-  overflow-y: auto;
+  top: var(--tope);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--tope) - var(--esp-6));
+  overflow: hidden;
   border: 1px solid var(--borde-suave);
   border-radius: var(--radio-md);
   background: var(--fondo);
 }
 
-.tituloLista {
-  padding: var(--esp-4);
+/* datos del curso en azul Bonn; el texto secundario se tine del azul, nunca gris */
+.cabecera {
+  flex-shrink: 0;
+  padding: var(--esp-6);
+  background: var(--color-marca);
+  color: var(--fondo);
+}
+
+.cabecera ::selection {
+  background: var(--fondo);
+  color: var(--color-marca);
+}
+
+.temas {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.encabezadoLista {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-3) var(--esp-3) var(--esp-5);
   border-bottom: 1px solid var(--borde-suave);
-  font-size: var(--texto-sm);
+}
+
+.tituloLista {
+  font-size: var(--texto-base);
   font-weight: 600;
+}
+
+.iconoBoton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--texto-secundario);
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-salida), color var(--dur-rapida) var(--curva-salida);
+}
+
+.iconoBoton:hover {
+  background: var(--gris-100);
+  color: var(--texto);
+}
+
+.iconoBoton:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
 }
 
 /* sin los numeros del navegador: el del tema y el del subtema (1.1) los pone el componente */
@@ -32,39 +94,74 @@
   list-style: none;
 }
 
+.lista {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gris-300) transparent;
+}
+
 .seccion + .seccion {
   border-top: 1px solid var(--borde-suave);
 }
 
-.tema,
-.material {
+.tema {
   display: flex;
   align-items: flex-start;
-  gap: var(--esp-2);
+  gap: var(--esp-3);
   width: 100%;
+  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-5);
   border: none;
-  border-radius: var(--radio-sm);
   background: none;
   color: var(--texto);
+  font-weight: 600;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
   transition: background-color var(--dur-rapida) var(--curva-salida);
 }
 
-.tema {
-  justify-content: space-between;
-  padding: var(--esp-3) var(--esp-4);
-  border-radius: 0;
+.tema:hover {
   background: var(--fondo-secundario);
+}
+
+.tema:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: -2px;
+}
+
+/* el numero del tema; en el tema actual pasa a azul Bonn */
+.numeroTema {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-sm);
+  background: var(--gris-100);
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
   font-weight: 600;
-  line-height: 1.35;
+  transition: background-color var(--dur-media) var(--curva-salida), color var(--dur-media) var(--curva-salida);
+}
+
+.tema[aria-current] .numeroTema {
+  background: var(--color-marca);
+  color: var(--fondo);
+}
+
+.tema[aria-current] {
+  color: var(--color-marca);
 }
 
 .temaTexto {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  padding-top: 3px;
   overflow-wrap: anywhere;
 }
 
@@ -76,7 +173,7 @@
 
 .flecha {
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--texto-secundario);
   transition: transform var(--dur-media) var(--curva-salida);
 }
@@ -85,38 +182,71 @@
   transform: rotate(180deg);
 }
 
-.tema:hover,
-.material:hover {
-  background: var(--gris-100);
-}
-
-.tema[aria-current] {
-  color: var(--color-marca);
-}
-
-.material[aria-current] {
-  background: var(--color-marca-tinte);
-  color: var(--color-marca);
-}
-
-.tema:focus-visible,
-.material:focus-visible {
-  outline: 2px solid var(--color-marca);
-  outline-offset: -2px;
-}
-
 .materiales {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-4);
+  padding: 0 var(--esp-3) var(--esp-3);
+}
+
+/* el boton se extiende sobre toda la fila, dato incluido */
+.fila {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* el numero 1.1 empieza debajo del titulo del tema */
+  padding: var(--esp-3) var(--esp-3) var(--esp-3) calc(var(--esp-5) + 28px);
+  border-radius: var(--radio-sm);
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.fila:hover {
+  background: var(--gris-100);
+}
+
+.filaElegida,
+.filaElegida:hover {
+  background: var(--color-marca-tinte);
 }
 
 .material {
-  padding: var(--esp-2) var(--esp-3);
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--texto);
   font-size: var(--texto-sm);
+  font-weight: 500;
   line-height: 1.4;
-  color: var(--texto-secundario);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.material::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.material:focus-visible {
+  outline: none;
+}
+
+.material:focus-visible::after {
+  outline: 2px solid var(--color-marca);
+  outline-offset: -2px;
+  border-radius: var(--radio-sm);
+}
+
+.material[aria-current] {
+  color: var(--color-marca);
+  font-weight: 600;
 }
 
 .numeroMaterial {
@@ -129,29 +259,82 @@
   color: inherit;
 }
 
+.datoMaterial {
+  padding-left: calc(2.25em + var(--esp-2));
+  font-size: var(--texto-xs);
+  color: var(--texto-terciario);
+}
+
+.filaElegida .datoMaterial {
+  color: var(--texto-secundario);
+}
+
+/* panel del material */
 .contenido {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
+  gap: var(--esp-6);
   min-width: 0;
+  padding: var(--esp-6) var(--esp-8) var(--esp-8);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+}
+
+.ubicacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-4);
 }
 
 .tituloTema {
   font-size: var(--texto-sm);
   font-weight: 600;
-  color: var(--texto-secundario);
+  color: var(--color-marca);
+  overflow-wrap: anywhere;
+}
+
+.encabezadoMaterial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
 }
 
 .tituloMaterial {
   font-size: var(--texto-2xl);
   font-weight: 600;
   line-height: 1.25;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .detalle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
   font-size: var(--texto-sm);
-  color: var(--texto-terciario);
+  color: var(--texto-secundario);
+}
+
+.detalle svg {
+  flex-shrink: 0;
+  color: var(--color-marca);
+}
+
+.acerca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-5) var(--esp-6);
+  border-radius: var(--radio-md);
+  background: var(--fondo-secundario);
+}
+
+.tituloAcerca {
+  font-size: var(--texto-base);
+  font-weight: 600;
 }
 
 .descripcion {
@@ -161,7 +344,7 @@
 }
 
 .sinMateriales {
-  padding: var(--esp-8) var(--esp-6);
+  padding: var(--esp-10) var(--esp-6);
   border: 1px dashed var(--borde);
   border-radius: var(--radio-md);
   color: var(--texto-secundario);
@@ -171,31 +354,110 @@
 .navegacion {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-3);
-  margin-top: var(--esp-4);
-  padding-top: var(--esp-4);
+  align-items: center;
+  gap: var(--esp-4);
+  margin-top: var(--esp-2);
+  padding-top: var(--esp-6);
   border-top: 1px solid var(--borde-suave);
 }
 
 .siguiente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-3) var(--esp-5);
+  min-width: 0;
   margin-left: auto;
 }
 
-.siguiente span {
+.avance {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 320px;
+  text-align: right;
+}
+
+.avanceEtiqueta {
+  font-size: var(--texto-xs);
+  color: var(--texto-terciario);
+}
+
+.avanceTitulo {
+  overflow: hidden;
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botonSiguiente span {
   display: inline-flex;
   align-items: center;
   gap: var(--esp-2);
+}
+
+.final {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-left: auto;
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  color: var(--color-exito);
 }
 
 /* en celular y tableta la lista de temas queda arriba del material */
 @media (max-width: 1023px) {
   .visor {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--esp-6);
+    gap: var(--esp-4);
   }
 
-  .temas {
+  .columna {
     position: static;
     max-height: none;
+  }
+
+  .contenido {
+    padding: var(--esp-5) var(--esp-6) var(--esp-6);
+  }
+}
+
+@media (max-width: 639px) {
+  .cabecera {
+    padding: var(--esp-5);
+  }
+
+  .contenido {
+    gap: var(--esp-5);
+    padding: var(--esp-4);
+  }
+
+  .tituloMaterial {
+    font-size: var(--texto-xl);
+  }
+
+  .acerca {
+    padding: var(--esp-4);
+  }
+
+  .siguiente {
+    width: 100%;
+  }
+
+  .avance {
+    max-width: none;
+    text-align: left;
+  }
+
+  .botonSiguiente {
+    width: 100%;
+  }
+
+  .iconoBoton {
+    width: 44px;
+    height: 44px;
   }
 }
