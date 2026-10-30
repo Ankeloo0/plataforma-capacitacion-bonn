@@ -1,10 +1,15 @@
 import { apiClient } from '../../../services/api/client';
 import type { Paginado } from '../../../types/api.types';
-import type { Asignado, DatosDestino, Destino, FiltrosAsignados } from '../types/destinos.types';
+import type { Asignado, DatosDestino, Destino, FiltrosAsignados, Repetidos } from '../types/destinos.types';
 
 export const destinosService = {
   async listar(cursoId: string): Promise<Destino[]> {
     const { data } = await apiClient.get<Destino[]>(`/cursos/${cursoId}/destinos`);
+    return data;
+  },
+
+  async repetidos(cursoId: string): Promise<Repetidos> {
+    const { data } = await apiClient.get<Repetidos>(`/cursos/${cursoId}/destinos/repetidos`);
     return data;
   },
 

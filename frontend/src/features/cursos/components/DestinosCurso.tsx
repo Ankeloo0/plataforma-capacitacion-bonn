@@ -1,5 +1,5 @@
 import { Plus, RotateCw, Target, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { Dialogo } from '../../../components/ui/Dialogo';
@@ -9,14 +9,16 @@ import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { mostrarToast } from '../../../components/ui/toast.store';
-import type { Consulta } from '../../../hooks/useConsulta';
+import { type Consulta, useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { fechaDia } from '../../../utils/formato';
 import { destinosService } from '../services/destinos.service';
 import type { Curso } from '../types/cursos.types';
-import type { DatosDestino, Destino } from '../types/destinos.types';
+import type { CambioDePlazos, DatosDestino, Destino, PlazoExistente } from '../types/destinos.types';
 import { conEmpleadosNuevos } from '../utils/curso';
 import { describirDestino, plazo } from '../utils/destino';
+import { AvisoRepetidos } from './AvisoRepetidos';
+import { DecidirPlazos } from './DecidirPlazos';
 import { FormularioDestino } from './FormularioDestino';
 import styles from './DestinosCurso.module.css';
 
@@ -37,11 +39,42 @@ export function DestinosCurso({
   const [retirar, setRetirar] = useState<Destino | null>(null);
   const [retirando, setRetirando] = useState(false);
   const [errorRetiro, setErrorRetiro] = useState<string | null>(null);
+  const [pendiente, setPendiente] = useState<{ datos: DatosDestino; cambio: CambioDePlazos } | null>(null);
+  const [decidiendo, setDecidiendo] = useState(false);
+  const [errorDecision, setErrorDecision] = useState<string | null>(null);
+  //se pide al abrir la pestana y despues de agregar o retirar un destino
+  const repetidos = useConsulta(useCallback(() => destinosService.repetidos(curso.id), [curso.id]));
 
   async function agregar(datos: DatosDestino) {
+    try {
+      await guardar(datos);
+    } catch (error) {
+      const { code, detalle } = error as ApiError;
+      //el formulario sigue abierto detras del dialogo
+      if (code === 'DESTINO_CAMBIA_PLAZOS') setPendiente({ datos, cambio: detalle as CambioDePlazos });
+      else throw error;
+    }
+  }
+
+  async function decidirPlazos(plazoExistente: PlazoExistente) {
+    if (!pendiente) return;
+    setDecidiendo(true);
+    setErrorDecision(null);
+    try {
+      await guardar({ ...pendiente.datos, plazoExistente });
+      setPendiente(null);
+    } catch (error) {
+      setErrorDecision((error as ApiError).message);
+    } finally {
+      setDecidiendo(false);
+    }
+  }
+
+  async function guardar(datos: DatosDestino) {
     const { empleadosNuevos } = await destinosService.agregar(curso.id, datos);
     setAgregando(false);
     alCambiar();
+    repetidos.recargar();
     mostrarToast(conEmpleadosNuevos('Destino agregado', empleadosNuevos));
   }
 
@@ -53,6 +86,7 @@ export function DestinosCurso({
       await destinosService.retirar(retirar.id);
       setRetirar(null);
       alCambiar();
+      repetidos.recargar();
       mostrarToast('Destino retirado');
     } catch (error) {
       setErrorRetiro((error as ApiError).message);
@@ -80,6 +114,8 @@ export function DestinosCurso({
       )}
 
       {!lista && destinos.estado === 'cargando' && <Skeleton alto={160} />}
+
+      {lista && repetidos.datos && repetidos.datos.total > 0 && <AvisoRepetidos repetidos={repetidos.datos} destinos={lista} fechaFija={Boolean(curso.fechaLimite)} />}
 
       {lista && lista.length === 0 && (
         <EstadoVacio icono={Target} titulo="Este curso todavía no va dirigido a nadie" accion={botonAgregar}>
@@ -161,6 +197,19 @@ export function DestinosCurso({
           <FormularioDestino curso={curso} esSuperusuario={esSuperusuario} alGuardar={agregar} alCancelar={() => setAgregando(false)} />
         )}
       </PanelLateral>
+
+      <DecidirPlazos
+        cambio={pendiente?.cambio ?? null}
+        dias={pendiente?.datos.diasParaCompletar ?? 0}
+        destinos={lista ?? []}
+        cargando={decidiendo}
+        error={errorDecision}
+        alConfirmar={decidirPlazos}
+        alCancelar={() => {
+          setPendiente(null);
+          setErrorDecision(null);
+        }}
+      />
 
       <Dialogo
         abierto={retirar !== null}

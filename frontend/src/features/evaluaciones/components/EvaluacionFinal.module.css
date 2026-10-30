@@ -1,0 +1,64 @@
+/* Mismo contenedor que un tema del plan; el icono de la marca la distingue */
+.final {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  max-width: 960px;
+  margin-top: var(--esp-6);
+  padding: var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+}
+
+.final:has(.enlace):hover {
+  background: var(--fondo-secundario);
+}
+
+.icono {
+  flex-shrink: 0;
+  color: var(--color-marca);
+}
+
+.datos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 220px;
+}
+
+.titulo {
+  font-size: var(--texto-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.enlace {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+/* El enlace cubre toda la tarjeta */
+.enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.enlace:focus-visible {
+  outline: none;
+}
+
+.final:has(.enlace:focus-visible) {
+  box-shadow: var(--foco);
+}
+
+.detalle {
+  max-width: 70ch;
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}

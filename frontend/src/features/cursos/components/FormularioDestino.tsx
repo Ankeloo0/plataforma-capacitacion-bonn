@@ -257,7 +257,7 @@ export function FormularioDestino({
         {...register('dias')}
       />
       {curso.estado === 'PUBLICADO' && !fechaFija && (
-        <p className={formulario.aviso}>Quien ya tiene el curso conserva su plazo; los días aplican a quienes lo reciban desde ahora.</p>
+        <p className={formulario.aviso}>Si los días cambian el plazo de quien ya tiene el curso, se te pregunta qué fecha límite debe tener.</p>
       )}
 
       {errorServidor && <Alerta>{errorServidor}</Alerta>}

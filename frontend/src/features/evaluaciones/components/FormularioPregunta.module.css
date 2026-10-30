@@ -1,0 +1,132 @@
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.leyenda {
+  margin-bottom: var(--esp-2);
+  padding: 0;
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.indicacion {
+  font-weight: 400;
+  color: var(--texto-terciario);
+}
+
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--esp-2);
+}
+
+/* Cada tipo es un radio con forma de tarjeta pequena, como el tipo de material; el radio queda para el teclado */
+.tipo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  padding: var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-rapida) var(--curva-salida),
+    background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.tipo:hover {
+  border-color: var(--gris-500);
+}
+
+.tipo input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tipo:has(input:checked) {
+  border-color: var(--color-marca);
+  background: var(--color-marca-tinte);
+}
+
+.tipo:has(input:focus-visible) {
+  box-shadow: var(--foco);
+}
+
+.nombreTipo {
+  font-weight: 600;
+}
+
+.tipo:has(input:checked) .nombreTipo {
+  color: var(--color-marca);
+}
+
+.descripcionTipo {
+  font-size: var(--texto-xs);
+  line-height: 1.4;
+  color: var(--texto-secundario);
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Marca a la izquierda, texto en medio y quitar a la derecha */
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+}
+
+.marca {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.marca input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-exito);
+  cursor: pointer;
+}
+
+.marca input:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+/* La correcta se distingue tambien sin color: la marca esta seleccionada */
+.correcta .texto input {
+  border-bottom-color: var(--color-exito);
+}
+
+.opcion > button {
+  margin-top: var(--esp-1);
+}

@@ -461,3 +461,57 @@
     height: 44px;
   }
 }
+
+/* Avance del empleado: palomita verde en lo completado y candado gris en lo bloqueado */
+.estadoTema {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 28px;
+  color: var(--texto-terciario);
+}
+
+.hecho {
+  flex-shrink: 0;
+  color: var(--color-exito);
+}
+
+.fila > .hecho {
+  position: absolute;
+  top: calc(var(--esp-3) + 3px);
+  left: calc(var(--esp-5) + 6px);
+}
+
+.tema[aria-disabled='true'] {
+  color: var(--texto-secundario);
+  cursor: not-allowed;
+}
+
+.tema[aria-disabled='true']:hover {
+  background: none;
+}
+
+/* Material que se abre al completar los anteriores del tema: el candado ocupa el lugar de la palomita */
+.fila > .candado {
+  position: absolute;
+  top: calc(var(--esp-3) + 3px);
+  left: calc(var(--esp-5) + 7px);
+  color: var(--texto-secundario);
+}
+
+.material[aria-disabled='true'] {
+  color: var(--texto-secundario);
+  cursor: not-allowed;
+}
+
+.comoCompletar {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.completar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}

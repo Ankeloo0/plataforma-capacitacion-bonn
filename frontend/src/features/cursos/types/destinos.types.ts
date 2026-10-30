@@ -26,6 +26,12 @@ export interface Destino {
   empleadosNuevos?: number;
 }
 
+//empleados que reciben el curso por mas de un destino: los primeros, y total dice cuantos son en realidad
+export interface Repetidos {
+  total: number;
+  empleados: { id: string; nombre: string; numeroEmpleado: string; sucursal: string; destinoIds: string[] }[];
+}
+
 export interface DatosDestino {
   tipo: TipoDestino;
   empresaId?: string;
@@ -35,6 +41,16 @@ export interface DatosDestino {
   areaId?: string;
   puestoId?: string;
   diasParaCompletar?: number;
+  plazoExistente?: PlazoExistente;
+}
+
+export type PlazoExistente = 'CONSERVAR' | 'CAMBIAR';
+
+//el destino le daria otro plazo a quien ya tiene el curso (409 DESTINO_CAMBIA_PLAZOS)
+export interface CambioDePlazos {
+  total: number;
+  porDestino: { destinoId: string; empleados: number }[];
+  nuevaFecha: string;
 }
 
 // Un empleado que recibe el curso publicado, y por que destinos

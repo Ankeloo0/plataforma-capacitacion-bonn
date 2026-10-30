@@ -1,0 +1,162 @@
+/* Misma columna que el plan de estudios del curso */
+.encabezado,
+.cargando,
+.preguntas {
+  max-width: 960px;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-8);
+}
+
+.identidad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+  max-width: 880px;
+}
+
+.identidad h1 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-4);
+}
+
+.dato {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.instrucciones {
+  max-width: 70ch;
+  color: var(--texto-secundario);
+  white-space: pre-line;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-8);
+}
+
+.preguntas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada pregunta, como un tema del plan: contenedor con borde, plano */
+.pregunta {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+}
+
+.cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-3) var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid var(--borde-suave);
+  border-radius: var(--radio-md) var(--radio-md) 0 0;
+  background: var(--fondo-secundario);
+}
+
+.datosPregunta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.numero {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.enunciado {
+  font-size: var(--texto-base);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Desactivada: se lee mas tenue, y el chip lo dice con texto */
+.desactivada {
+  opacity: 0.6;
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--esp-2) 0;
+  list-style: none;
+}
+
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-4);
+  overflow-wrap: anywhere;
+}
+
+/* La correcta lleva la palomita y la palabra "Correcta": no depende solo del color */
+.marca {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border: 1.5px solid var(--gris-300);
+  border-radius: 50%;
+}
+
+.correcta .marca {
+  border-color: var(--color-exito);
+  background: var(--color-exito);
+  color: var(--fondo);
+}
+
+.etiquetaCorrecta {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  color: var(--color-exito);
+}
+
+@media (max-width: 639px) {
+  .cabecera,
+  .opcion {
+    padding-left: var(--esp-3);
+  }
+}

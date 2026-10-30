@@ -16,6 +16,10 @@ import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { puede } from '../../../utils/permisos';
 import { useAuthStore } from '../../auth/stores/auth.store';
+import { EvaluacionFinal } from '../../evaluaciones/components/EvaluacionFinal';
+import { FormularioEvaluacion } from '../../evaluaciones/components/FormularioEvaluacion';
+import { evaluacionesService } from '../../evaluaciones/services/evaluaciones.service';
+import type { DatosEvaluacion } from '../../evaluaciones/types/evaluaciones.types';
 import { AsignadosCurso } from '../components/AsignadosCurso';
 import { DestinosCurso } from '../components/DestinosCurso';
 import { FormularioCurso, type CambiosCurso } from '../components/FormularioCurso';
@@ -33,6 +37,8 @@ type Panel =
   | { tipo: 'curso' }
   | { tipo: 'tema'; tema?: Tema }
   | { tipo: 'material'; tema: Tema; material?: Material }
+  // sin tema, la evaluacion final
+  | { tipo: 'evaluacion'; tema?: Tema }
   | null;
 
 type Pestana = 'plan' | 'destinos' | 'asignados';
@@ -59,6 +65,7 @@ export function EditorCursoPage() {
   const { id = '' } = useParams();
   const curso = useConsulta(useCallback(() => cursosService.obtener(id), [id]));
   const temas = useConsulta(useCallback(() => contenidoService.listarTemas(id), [id]));
+  const evaluaciones = useConsulta(useCallback(() => evaluacionesService.listar(id), [id]));
   const usuario = useAuthStore((s) => s.usuario);
   // Destinos y "a quien llega" solo con "Asignar cursos"
   const puedeAsignar = puede(usuario, 'CURSOS_ASIGNAR');
@@ -76,9 +83,11 @@ export function EditorCursoPage() {
   const [publicando, setPublicando] = useState(false);
   const navegar = useNavigate();
 
+  //borrar un tema borra tambien su evaluacion
   const recargarTodo = () => {
     curso.recargar();
     temas.recargar();
+    evaluaciones.recargar();
   };
 
   // Mientras FFmpeg comprime un video se vuelve a pedir el plan, para quitar "Procesando" al terminar
@@ -160,6 +169,14 @@ export function EditorCursoPage() {
     cerrarPanel();
     recargarTodo();
     mostrarToast(material ? 'Material actualizado' : 'Material agregado');
+  }
+
+  // La evaluacion nace sin preguntas: se abre su editor para agregarlas
+  async function crearEvaluacion(tema: Tema | undefined, datos: DatosEvaluacion) {
+    const nueva = tema ? await evaluacionesService.crearDeTema(tema.id, datos) : await evaluacionesService.crearFinal(id, datos);
+    cerrarPanel();
+    mostrarToast('Evaluación creada: agrega sus preguntas');
+    navegar(`/cursos/${id}/evaluaciones/${nueva.id}`);
   }
 
   async function publicar() {
@@ -387,10 +404,19 @@ export function EditorCursoPage() {
             accionesTema={accionesTema}
             accionesMaterial={accionesMaterial}
             alAgregarMaterial={(tema) => setPanel({ tipo: 'material', tema })}
+            evaluaciones={evaluaciones.datos ?? []}
+            alAgregarEvaluacion={(tema) => setPanel({ tipo: 'evaluacion', tema })}
             alReordenarTemas={reordenarTemas}
             alReordenarMateriales={reordenarMateriales}
           />
           {editable && <div className={styles.agregarTema}>{botonTema}</div>}
+          {evaluaciones.datos && (
+            <EvaluacionFinal
+              evaluacion={evaluaciones.datos.find((e) => e.temaId === null)}
+              editable={editable}
+              alCrear={() => setPanel({ tipo: 'evaluacion' })}
+            />
+          )}
         </section>
       )}
 
@@ -425,6 +451,27 @@ export function EditorCursoPage() {
         )}
       </PanelLateral>
 
+      <PanelLateral
+        abierto={panel?.tipo === 'evaluacion'}
+        titulo={panel?.tipo === 'evaluacion' && panel.tema ? 'Nueva evaluación del tema' : 'Nueva evaluación final'}
+        descripcion={
+          panel?.tipo === 'evaluacion'
+            ? panel.tema
+              ? `Tema: ${panel.tema.titulo}. Opcional: si existe, el empleado debe aprobarla para pasar al siguiente tema.`
+              : 'Obligatoria para publicar el curso.'
+            : undefined
+        }
+        alCerrar={cerrarPanel}
+      >
+        {panel?.tipo === 'evaluacion' && (
+          <FormularioEvaluacion
+            tituloSugerido={panel.tema ? `Evaluación: ${panel.tema.titulo}`.slice(0, 150) : 'Evaluación final'}
+            alGuardar={(d) => crearEvaluacion(panel.tema, d)}
+            alCancelar={cerrarPanel}
+          />
+        )}
+      </PanelLateral>
+
       <Dialogo
         abierto={confirmarCierre}
         titulo="¿Cancelar la subida?"
@@ -455,13 +502,7 @@ export function EditorCursoPage() {
           <p>Deja de estar pendiente para los empleados; quien lo completó conserva su certificado. Puedes reactivarlo después.</p>
         )}
         {confirmacion?.tipo === 'eliminarCurso' && <p>Se eliminan sus temas, materiales y archivos. No se puede deshacer.</p>}
-        {confirmacion?.tipo === 'tema' && (
-          <p>
-            {confirmacion.tema.materiales.length > 0
-              ? `Se eliminan también ${confirmacion.tema.materiales.length === 1 ? 'su material' : `sus ${confirmacion.tema.materiales.length} materiales`} y sus archivos. No se puede deshacer.`
-              : 'No se puede deshacer.'}
-          </p>
-        )}
+        {confirmacion?.tipo === 'tema' && <p>{avisoEliminarTema(confirmacion.tema, evaluaciones.datos ?? [])}</p>}
         {confirmacion?.tipo === 'material' && (
           <p>Se elimina "{confirmacion.material.titulo}" con su archivo. No se puede deshacer. Si solo quieres que deje de verse, ocúltalo.</p>
         )}
@@ -485,6 +526,14 @@ const TOAST_CONFIRMACION: Record<TipoConfirmacion, string> = {
   archivar: 'Curso archivado',
   eliminarCurso: 'Borrador eliminado',
 };
+
+//lo que se va con el tema: sus materiales con sus archivos y su evaluacion
+function avisoEliminarTema(tema: Tema, evaluaciones: { temaId: string | null }[]): string {
+  const total = tema.materiales.length;
+  const partes = total === 0 ? [] : [total === 1 ? 'su material con su archivo' : `sus ${total} materiales con sus archivos`];
+  if (evaluaciones.some((e) => e.temaId === tema.id)) partes.push('su evaluación');
+  return partes.length === 0 ? 'No se puede deshacer.' : `Se eliminan también ${partes.join(' y ')}. No se puede deshacer.`;
+}
 
 function tituloConfirmacion(confirmacion: Confirmacion): string {
   if (confirmacion?.tipo === 'tema') return `¿Eliminar el tema "${confirmacion.tema.titulo}"?`;

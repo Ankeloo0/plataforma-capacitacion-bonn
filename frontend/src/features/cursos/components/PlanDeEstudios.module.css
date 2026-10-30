@@ -116,7 +116,55 @@
 }
 
 .pieTema {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
   padding: var(--esp-2) var(--esp-4);
+}
+
+/* La evaluacion del tema cierra sus materiales; toda la fila lleva a su editor */
+.evaluacion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 60px;
+  padding: var(--esp-2) var(--esp-3) var(--esp-2) var(--esp-4);
+  border-bottom: 1px solid var(--borde-suave);
+  background: var(--fondo);
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.evaluacion:hover {
+  background: var(--fondo-secundario);
+}
+
+.iconoEvaluacion,
+.flecha {
+  flex-shrink: 0;
+  color: var(--texto-secundario);
+}
+
+.enlaceEvaluacion {
+  font-weight: 500;
+  color: var(--texto);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* El enlace cubre toda la fila */
+.enlaceEvaluacion::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.enlaceEvaluacion:focus-visible {
+  outline: none;
+}
+
+.evaluacion:has(.enlaceEvaluacion:focus-visible) {
+  box-shadow: inset var(--foco);
 }
 
 /* Asa para arrastrar: boton de solo icono, con cursor de mano y anillo de foco para el teclado */

@@ -12,11 +12,14 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CircleAlert, EyeOff, GripVertical, LoaderCircle, Plus } from 'lucide-react';
+import { ChevronRight, CircleAlert, EyeOff, GripVertical, ListChecks, LoaderCircle, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
 import { MenuAcciones, type Accion } from '../../../components/ui/MenuAcciones';
+import type { EvaluacionResumen } from '../../evaluaciones/types/evaluaciones.types';
+import { faltante, resumenEvaluacion } from '../../evaluaciones/utils/evaluacion';
 import type { Material, Tema } from '../types/contenido.types';
 import { detalleMaterial } from '../utils/material';
 import styles from './PlanDeEstudios.module.css';
@@ -28,6 +31,9 @@ export interface PropsPlan {
   accionesTema: (tema: Tema) => Accion[];
   accionesMaterial: (material: Material) => Accion[];
   alAgregarMaterial: (tema: Tema) => void;
+  // La evaluacion de cada tema, si tiene; se edita en su propia pantalla
+  evaluaciones: EvaluacionResumen[];
+  alAgregarEvaluacion: (tema: Tema) => void;
   alReordenarTemas: (ids: string[]) => void;
   alReordenarMateriales: (temaId: string, ids: string[]) => void;
 }
@@ -133,10 +139,13 @@ function BloqueTema({
   accionesTema,
   accionesMaterial,
   alAgregarMaterial,
+  evaluaciones,
+  alAgregarEvaluacion,
   alReordenarMateriales,
 }: Omit<PropsPlan, 'temas' | 'alReordenarTemas'> & { tema: Tema; numero: number }) {
   const { ref, estilo, arrastrando, asa } = useOrdenable(tema.id, `Mover el tema ${numero}, ${tema.titulo}`);
   const nombres = new Map(tema.materiales.map((m) => [m.id, m.titulo]));
+  const evaluacion = evaluaciones.find((e) => e.temaId === tema.id);
 
   return (
     <li ref={ref} style={estilo} className={`${styles.tema} ${arrastrando ? styles.arrastrando : ''}`}>
@@ -173,11 +182,18 @@ function BloqueTema({
         <p className={styles.sinMateriales}>Sin materiales</p>
       )}
 
+      {evaluacion && <FilaEvaluacion evaluacion={evaluacion} />}
+
       {editable && (
         <div className={styles.pieTema}>
           <Button variante="texto" icono={Plus} onClick={() => alAgregarMaterial(tema)} aria-label={`Agregar material al tema ${numero}`}>
             Agregar material
           </Button>
+          {!evaluacion && (
+            <Button variante="texto" icono={Plus} onClick={() => alAgregarEvaluacion(tema)} aria-label={`Agregar evaluación al tema ${numero}`}>
+              Agregar evaluación
+            </Button>
+          )}
         </div>
       )}
     </li>
@@ -223,5 +239,27 @@ function FilaMaterial({
       </div>
       {acciones.length > 0 && <MenuAcciones etiqueta={`Acciones de ${material.titulo}`} acciones={acciones} />}
     </li>
+  );
+}
+
+//la evaluacion va al final del tema y no se mueve: se presenta despues de sus materiales
+function FilaEvaluacion({ evaluacion }: { evaluacion: EvaluacionResumen }) {
+  const pendiente = faltante(evaluacion);
+  return (
+    <div className={styles.evaluacion}>
+      <ListChecks className={styles.iconoEvaluacion} size={20} strokeWidth={1.75} aria-hidden="true" />
+      <div className={styles.datosMaterial}>
+        <Link className={styles.enlaceEvaluacion} to={`/cursos/${evaluacion.cursoId}/evaluaciones/${evaluacion.id}`}>
+          {evaluacion.titulo}
+        </Link>
+        <span className={`${styles.detalle} cifras-tabulares`}>Evaluación del tema · {resumenEvaluacion(evaluacion)}</span>
+      </div>
+      {pendiente && (
+        <Chip tono="aviso" icono={CircleAlert}>
+          {pendiente}
+        </Chip>
+      )}
+      <ChevronRight className={styles.flecha} size={20} strokeWidth={1.75} aria-hidden="true" />
+    </div>
   );
 }

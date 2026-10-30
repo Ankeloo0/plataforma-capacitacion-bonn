@@ -7,6 +7,8 @@ import { catalogoService } from '../../catalogo/services/catalogo.service';
 import { sucursalesService } from '../../empresas/services/sucursales.service';
 import { cursosService } from '../services/cursos.service';
 import { destinosService } from '../services/destinos.service';
+import { evaluacionesService } from '../../evaluaciones/services/evaluaciones.service';
+import type { EvaluacionResumen } from '../../evaluaciones/types/evaluaciones.types';
 import type { Material, Tema } from '../types/contenido.types';
 import type { Curso } from '../types/cursos.types';
 import type { Destino } from '../types/destinos.types';
@@ -89,6 +91,7 @@ function abrir() {
     [
       { path: '/cursos/:id/editar', element: <EditorCursoPage /> },
       { path: '/cursos/:id/vista-previa', element: <p>Pantalla de vista previa</p> },
+      { path: '/cursos/:id/evaluaciones/:evaluacionId', element: <p>Editor de la evaluación</p> },
       { path: '/cursos', element: <p>Listado de cursos</p> },
     ],
     { initialEntries: ['/cursos/c1/editar'] },
@@ -96,7 +99,23 @@ function abrir() {
   render(<RouterProvider router={router} />);
 }
 
+const evaluacion = (datos: Partial<EvaluacionResumen> = {}): EvaluacionResumen => ({
+  id: 'e1',
+  cursoId: 'c1',
+  temaId: null,
+  titulo: 'Evaluación final',
+  tiempoLimiteMinutos: null,
+  maxIntentos: null,
+  preguntasPorIntento: null,
+  preguntasActivas: 0,
+  actualizadoEn: '2026-10-19T15:00:00Z',
+  ...datos,
+});
+
 describe('Editor de contenido del curso', () => {
+  beforeEach(() => {
+    vi.spyOn(evaluacionesService, 'listar').mockResolvedValue([]);
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('muestra el plan de estudios con el dato de cada material y la duración del curso', async () => {
@@ -634,6 +653,91 @@ describe('Editor de contenido del curso', () => {
       fireEvent.click(await screen.findByRole('tab', { name: 'A quién llega' }));
       expect(await screen.findByText('Todavía no llega a nadie')).toBeInTheDocument();
       expect(asignados).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('evaluaciones', () => {
+    it('muestra la evaluación de un tema al final de sus materiales y la final al cierre del plan, con lo que les falta', async () => {
+      conSesion({ permisos: ['CURSOS_GESTIONAR'] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso());
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(evaluacionesService, 'listar').mockResolvedValue([
+        evaluacion({ id: 'e2', temaId: 't1', titulo: 'Repaso de introducción', preguntasActivas: 3, maxIntentos: 2 }),
+        evaluacion({ preguntasActivas: 4, preguntasPorIntento: 6, tiempoLimiteMinutos: 20 }),
+      ]);
+      abrir();
+
+      const repaso = await screen.findByRole('link', { name: 'Repaso de introducción' });
+      expect(repaso).toHaveAttribute('href', '/cursos/c1/evaluaciones/e2');
+      expect(screen.getByText('Evaluación del tema · 3 preguntas · 2 intentos')).toBeInTheDocument();
+      //el tema con evaluacion ya no ofrece agregar otra; el que no tiene, si
+      expect(screen.queryByRole('button', { name: 'Agregar evaluación al tema 1' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Agregar evaluación al tema 2' })).toBeInTheDocument();
+
+      const final = screen.getByRole('region', { name: 'Evaluación final' });
+      expect(within(final).getByText('Evaluación final · 4 preguntas · 6 por intento · 20 min')).toBeInTheDocument();
+      expect(within(final).getByText('Faltan 2 preguntas')).toBeInTheDocument();
+    });
+
+    it('sin evaluación final avisa que falta para publicar; al crearla abre su editor', async () => {
+      conSesion({ permisos: ['CURSOS_GESTIONAR'] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso());
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      const crearFinal = vi.spyOn(evaluacionesService, 'crearFinal').mockResolvedValue({ ...evaluacion({ id: 'e9' }), instrucciones: null, preguntas: [] });
+      abrir();
+
+      const final = await screen.findByRole('region', { name: 'Evaluación final' });
+      expect(within(final).getByText('Falta para publicar')).toBeInTheDocument();
+      fireEvent.click(within(final).getByRole('button', { name: 'Crear evaluación final' }));
+
+      const panel = screen.getByRole('dialog', { name: 'Nueva evaluación final' });
+      expect(within(panel).getByLabelText(/Título/)).toHaveValue('Evaluación final');
+      fireEvent.change(within(panel).getByLabelText('Máximo de intentos'), { target: { value: '3' } });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Crear evaluación' }));
+
+      await waitFor(() =>
+        expect(crearFinal).toHaveBeenCalledWith('c1', {
+          titulo: 'Evaluación final',
+          instrucciones: null,
+          tiempoLimiteMinutos: null,
+          maxIntentos: 3,
+          preguntasPorIntento: null,
+        }),
+      );
+      expect(await screen.findByText('Editor de la evaluación')).toBeInTheDocument();
+    });
+
+    it('agrega la evaluación de un tema con un título que lo nombra', async () => {
+      conSesion({ permisos: ['CURSOS_GESTIONAR'] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso());
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      const crearDeTema = vi
+        .spyOn(evaluacionesService, 'crearDeTema')
+        .mockResolvedValue({ ...evaluacion({ id: 'e3', temaId: 't2' }), instrucciones: null, preguntas: [] });
+      abrir();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Agregar evaluación al tema 2' }));
+      const panel = screen.getByRole('dialog', { name: 'Nueva evaluación del tema' });
+      fireEvent.change(within(panel).getByLabelText('Tiempo límite (minutos)'), { target: { value: '0' } });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Crear evaluación' }));
+      expect(await within(panel).findByText('Escribe de 1 a 600 minutos, o déjalo vacío.')).toBeInTheDocument();
+      expect(crearDeTema).not.toHaveBeenCalled();
+
+      fireEvent.change(within(panel).getByLabelText('Tiempo límite (minutos)'), { target: { value: '15' } });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Crear evaluación' }));
+      await waitFor(() =>
+        expect(crearDeTema).toHaveBeenCalledWith('t2', expect.objectContaining({ titulo: 'Evaluación: Equipo de protección', tiempoLimiteMinutos: 15 })),
+      );
+    });
+
+    it('sin permiso de edición muestra la final sin el botón para crearla', async () => {
+      conSesion({ permisos: ['CURSOS_PUBLICAR'] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ puedeEditar: false }));
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      abrir();
+
+      const final = await screen.findByRole('region', { name: 'Evaluación final' });
+      expect(within(final).queryByRole('button')).not.toBeInTheDocument();
     });
   });
 });

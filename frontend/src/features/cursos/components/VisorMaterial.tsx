@@ -1,21 +1,54 @@
 import { Download, ExternalLink } from 'lucide-react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Material } from '../types/contenido.types';
 import { detalleMaterial, TIPOS_MATERIAL } from '../utils/material';
 import styles from './VisorMaterial.module.css';
 
-//el material como lo vera el empleado, segun su tipo
-export function VisorMaterial({ material }: { material: Material }) {
+//cada cuantos segundos de reproduccion se guarda donde va
+const GUARDAR_CADA = 15;
+//tan cerca del final ya no se continua: se ve desde el principio
+const MARGEN_FINAL = 5;
+
+//el material como lo vera el empleado, segun su tipo. alTerminar marca el momento en que cuenta como
+//visto: el video llega al final, la imagen se muestra, la pagina se lee hasta abajo o se abre el archivo
+//o el enlace. Sin alTerminar (vista previa, ya completado) solo se muestra.
+//inicio y alGuardarPosicion: el video continua donde se quedo y va guardando donde va
+export function VisorMaterial({
+  material,
+  alTerminar,
+  inicio,
+  alGuardarPosicion,
+}: {
+  material: Material;
+  alTerminar?: () => void;
+  inicio?: number | null;
+  alGuardarPosicion?: (segundos: number) => void;
+}) {
   const url = material.archivo?.url ?? null;
 
   if (material.tipo === 'VIDEO' && url) {
-    return <video key={material.id} className={styles.video} src={url} controls preload="metadata" aria-label={material.titulo} />;
+    return (
+      <Video
+        key={material.id}
+        url={url}
+        titulo={material.titulo}
+        inicio={inicio ?? null}
+        alTerminar={alTerminar}
+        alGuardarPosicion={alGuardarPosicion}
+      />
+    );
   }
   if (material.tipo === 'IMAGEN' && url) {
-    return <img className={styles.imagen} src={url} alt={material.titulo} />;
+    return <img className={styles.imagen} src={url} alt={material.titulo} onLoad={alTerminar} />;
   }
   if (material.tipo === 'ARTICULO') {
     //el html ya viene limpio de la api con una lista permitida de etiquetas
-    return <div className={styles.articulo} dangerouslySetInnerHTML={{ __html: material.contenido ?? '' }} />;
+    return (
+      <div>
+        <div className={styles.articulo} dangerouslySetInnerHTML={{ __html: material.contenido ?? '' }} />
+        {alTerminar && <FinDePagina key={material.id} alLlegar={alTerminar} />}
+      </div>
+    );
   }
 
   //pdf, documento y enlace se abren en otra pestana: nginx no deja mostrarlos dentro de un iframe
@@ -33,11 +66,108 @@ export function VisorMaterial({ material }: { material: Material }) {
         <p className={styles.detalle}>{detalleMaterial(material)}</p>
       </div>
       {destino && (
-        <a className={styles.boton} href={destino} target="_blank" rel="noopener noreferrer" aria-label={`${textoBoton} (se abre en otra pestaña)`}>
+        <a
+          className={styles.boton}
+          href={destino}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${textoBoton} (se abre en otra pestaña)`}
+          onClick={alTerminar}
+        >
           {material.tipo === 'DOCUMENTO' ? <Download size={20} strokeWidth={1.75} aria-hidden="true" /> : <ExternalLink size={20} strokeWidth={1.75} aria-hidden="true" />}
           {textoBoton}
         </a>
       )}
     </div>
   );
+}
+
+//guarda donde va cada GUARDAR_CADA segundos, al pausar, al esconder o cerrar la pestana y al cambiar
+//de material o salir del curso
+function Video({
+  url,
+  titulo,
+  inicio,
+  alTerminar,
+  alGuardarPosicion,
+}: {
+  url: string;
+  titulo: string;
+  inicio: number | null;
+  alTerminar?: () => void;
+  alGuardarPosicion?: (segundos: number) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const guardado = useRef(inicio ?? 0);
+  //antes de cargar y saltar a inicio, currentTime es 0: guardarlo borraria donde se quedo
+  //(pasa al salir antes de que cargue y con el montaje doble de StrictMode en desarrollo)
+  const listo = useRef(false);
+
+  const guardar = useCallback(
+    (elemento: HTMLVideoElement | null) => {
+      if (!elemento || !alGuardarPosicion || !listo.current) return;
+      const segundos = Math.floor(elemento.currentTime);
+      if (segundos === guardado.current) return;
+      guardado.current = segundos;
+      alGuardarPosicion(segundos);
+    },
+    [alGuardarPosicion],
+  );
+
+  //al desmontar el ref ya es null: se usa el elemento que habia al montar
+  useEffect(() => {
+    const elemento = video.current;
+    const alOcultar = () => document.visibilityState === 'hidden' && guardar(elemento);
+    const alCerrar = () => guardar(elemento);
+    document.addEventListener('visibilitychange', alOcultar);
+    window.addEventListener('pagehide', alCerrar);
+    return () => {
+      document.removeEventListener('visibilitychange', alOcultar);
+      window.removeEventListener('pagehide', alCerrar);
+      guardar(elemento);
+    };
+  }, [guardar]);
+
+  return (
+    <video
+      ref={video}
+      className={styles.video}
+      src={url}
+      controls
+      preload="metadata"
+      aria-label={titulo}
+      onLoadedMetadata={(e) => {
+        if (inicio && inicio < e.currentTarget.duration - MARGEN_FINAL) e.currentTarget.currentTime = inicio;
+        listo.current = true;
+      }}
+      onTimeUpdate={(e) => {
+        if (Math.abs(e.currentTarget.currentTime - guardado.current) >= GUARDAR_CADA) guardar(e.currentTarget);
+      }}
+      onPause={(e) => guardar(e.currentTarget)}
+      onEnded={() => {
+        //visto completo: la proxima vez empieza desde el principio
+        guardado.current = 0;
+        alGuardarPosicion?.(0);
+        alTerminar?.();
+      }}
+    />
+  );
+}
+
+//una marca invisible al final de la pagina: cuando entra en pantalla, ya se leyo hasta abajo.
+//si la pagina es corta, entra en pantalla al abrirla
+function FinDePagina({ alLlegar }: { alLlegar: () => void }) {
+  const marca = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!marca.current || typeof IntersectionObserver === 'undefined') return;
+    const observador = new IntersectionObserver((entradas) => {
+      if (entradas.some((e) => e.isIntersecting)) {
+        observador.disconnect();
+        alLlegar();
+      }
+    });
+    observador.observe(marca.current);
+    return () => observador.disconnect();
+  }, [alLlegar]);
+  return <div ref={marca} aria-hidden="true" />;
 }

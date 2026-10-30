@@ -76,6 +76,18 @@
   gap: var(--esp-6);
 }
 
+.avance {
+  flex-shrink: 0;
+  width: 200px;
+}
+
+.ubicacion {
+  flex-shrink: 0;
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+  white-space: nowrap;
+}
+
 @media (max-width: 1023px) {
   .cargandoVisor {
     grid-template-columns: minmax(0, 1fr);
@@ -100,8 +112,13 @@
     padding-left: var(--esp-2);
   }
 
-  .etiqueta {
+  .etiqueta,
+  .ubicacion {
     display: none;
+  }
+
+  .avance {
+    width: 112px;
   }
 
   .contenido {
