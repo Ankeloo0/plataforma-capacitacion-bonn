@@ -3,6 +3,7 @@ import { crearDataSourcePruebas, limpiarBase } from './e2e/base-de-datos.js';
 import {
   crearAdministrador,
   crearArea,
+  crearContenidoMinimo,
   crearCurso,
   crearDosSucursales,
   crearEmpleado,
@@ -25,7 +26,7 @@ async function codigoDeError(consulta: Promise<unknown>): Promise<string | undef
 }
 
 // Las reglas criticas las protege la base aunque el codigo fallara
-describe('Migraciones 1 a 8: restricciones de la base', () => {
+describe('Migraciones 1 a 9: restricciones de la base', () => {
   let ds: DataSource;
 
   beforeAll(async () => {
@@ -356,7 +357,10 @@ describe('Migraciones 1 a 8: restricciones de la base', () => {
 
   it('la migración 2 conserva los datos de la 1: prefijo provisional para las empresas y administradores sin empresa', async () => {
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte de la 8 a la 2 para volver al esquema de la migracion 1
+    // Revierte de la 11 a la 2 para volver al esquema de la migracion 1
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
@@ -388,7 +392,10 @@ describe('Migraciones 1 a 8: restricciones de la base', () => {
     const { sucursalA, empresaA } = await crearDosSucursales(ds);
     const puesto = await crearPuesto(ds);
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte la 8, la 7 y la 6
+    // Revierte de la 11 a la 6
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
@@ -563,6 +570,105 @@ describe('Migraciones 1 a 8: restricciones de la base', () => {
       expect(await fila(fijo.id)).toEqual({ con_fecha: true, fecha_limite: '2026-12-31' });
       //sin asignacion el curso se sigue viendo, solo sin fecha
       expect(await fila(sinFila.id)).toEqual({ con_fecha: false, fecha_limite: null });
+    });
+  });
+  describe('Migración 9: evaluaciones, preguntas, opciones y progreso', () => {
+    async function evaluacion(datos: Record<string, string | number | null>): Promise<string | undefined> {
+      const superusuario = await obtenerSuperusuario(ds);
+      const columnas = Object.keys(datos);
+      return codigoDeError(
+        ds.query(
+          `INSERT INTO evaluaciones (titulo, creado_por, ${columnas.join(', ')})
+           VALUES ('Evaluación', $1, ${columnas.map((_, i) => `$${i + 2}`).join(', ')})`,
+          [superusuario.id, ...Object.values(datos)],
+        ),
+      );
+    }
+
+    async function temaDe(cursoId: string): Promise<string> {
+      const superusuario = await obtenerSuperusuario(ds);
+      const [tema] = await ds.query(`INSERT INTO temas (curso_id, titulo, orden, creado_por) VALUES ($1, 'Tema', 1, $2) RETURNING id`, [
+        cursoId,
+        superusuario.id,
+      ]);
+      return tema.id;
+    }
+
+    it('es de un tema o final del curso, nunca las dos ni ninguna, y una sola por curso y por tema', async () => {
+      const curso = await crearCurso(ds);
+      const temaId = await temaDe(curso.id);
+
+      expect(await evaluacion({ curso_id: curso.id })).toBeUndefined();
+      expect(await evaluacion({ tema_id: temaId })).toBeUndefined();
+      expect(await evaluacion({ curso_id: curso.id })).toBe('23505');
+      expect(await evaluacion({ tema_id: temaId })).toBe('23505');
+      expect(await evaluacion({ curso_id: curso.id, tema_id: temaId })).toBe('23514');
+      expect(await evaluacion({ instrucciones: 'Sin curso ni tema' })).toBe('23514');
+    });
+
+    it('tiempo, intentos y preguntas por intento son vacíos o mayores que cero', async () => {
+      const curso = await crearCurso(ds);
+      expect(await evaluacion({ curso_id: curso.id, tiempo_limite_minutos: 0 })).toBe('23514');
+      expect(await evaluacion({ curso_id: curso.id, max_intentos: 0 })).toBe('23514');
+      expect(await evaluacion({ curso_id: curso.id, preguntas_por_intento: 0 })).toBe('23514');
+      expect(await evaluacion({ curso_id: curso.id, tiempo_limite_minutos: 30, max_intentos: 3, preguntas_por_intento: 10 })).toBeUndefined();
+    });
+
+    it('una pregunta es UNICA o MULTIPLE, sus opciones no repiten orden, y todo se va con su curso o su tema', async () => {
+      const superusuario = await obtenerSuperusuario(ds);
+      const curso = await crearCurso(ds);
+      const temaId = await temaDe(curso.id);
+      await evaluacion({ curso_id: curso.id });
+      await evaluacion({ tema_id: temaId });
+      const [final, deTema] = await ds.query(`SELECT id FROM evaluaciones ORDER BY tema_id NULLS FIRST`);
+      const pregunta = (evaluacionId: string, tipo: string) =>
+        ds.query(`INSERT INTO preguntas (evaluacion_id, tipo, enunciado, creado_por) VALUES ($1, $2, '¿?', $3) RETURNING id`, [
+          evaluacionId,
+          tipo,
+          superusuario.id,
+        ]);
+
+      expect(await codigoDeError(pregunta(final.id, 'ABIERTA'))).toBe('23514');
+      const [unica] = await pregunta(final.id, 'UNICA');
+      await pregunta(deTema.id, 'MULTIPLE');
+      const opcion = (orden: number) =>
+        codigoDeError(ds.query(`INSERT INTO opciones (pregunta_id, texto, orden) VALUES ($1, 'Opción', $2)`, [unica.id, orden]));
+      expect(await opcion(1)).toBeUndefined();
+      expect(await opcion(1)).toBe('23505');
+      expect(await opcion(0)).toBe('23514');
+
+      await ds.query(`DELETE FROM temas WHERE id = $1`, [temaId]);
+      expect(Number((await ds.query(`SELECT count(*) FROM evaluaciones`))[0].count)).toBe(1);
+      await ds.query(`DELETE FROM cursos WHERE id = $1`, [curso.id]);
+      const [{ total }] = await ds.query(
+        `SELECT (SELECT count(*) FROM evaluaciones) + (SELECT count(*) FROM preguntas) + (SELECT count(*) FROM opciones) AS total`,
+      );
+      expect(Number(total)).toBe(0);
+    });
+
+    it('el progreso es una fila por empleado y material, con al menos una consulta y una posición de video no negativa, y conserva el material', async () => {
+      const { sucursalA } = await crearDosSucursales(ds);
+      const empleado = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+      const curso = await crearCurso(ds);
+      await crearContenidoMinimo(ds, curso.id);
+      const [material] = await ds.query(`SELECT id FROM materiales LIMIT 1`);
+      const progreso = (consultas: number) =>
+        codigoDeError(
+          ds.query(
+            `INSERT INTO progreso_materiales (empleado_id, material_id, primera_consulta_en, ultima_consulta_en, total_consultas)
+             VALUES ($1, $2, now(), now(), $3)`,
+            [empleado.empleadoId, material.id, consultas],
+          ),
+        );
+
+      expect(await progreso(0)).toBe('23514');
+      expect(await progreso(1)).toBeUndefined();
+      expect(await progreso(2)).toBe('23505');
+      const posicion = (segundos: number) =>
+        codigoDeError(ds.query(`UPDATE progreso_materiales SET posicion_segundos = $1 WHERE material_id = $2`, [segundos, material.id]));
+      expect(await posicion(-1)).toBe('23514');
+      expect(await posicion(95)).toBeUndefined();
+      expect(await codigoDeError(ds.query(`DELETE FROM materiales WHERE id = $1`, [material.id]))).toBe('23503');
     });
   });
 });

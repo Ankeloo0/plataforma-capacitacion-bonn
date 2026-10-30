@@ -199,7 +199,7 @@ export async function crearCurso(
   return curso;
 }
 
-// Un tema con un enlace: lo minimo para que el curso se pueda publicar
+// Un tema con un enlace y la evaluacion final con una pregunta: lo minimo para que el curso se pueda publicar
 export async function crearContenidoMinimo(ds: DataSource, cursoId: string): Promise<void> {
   const superusuario = await obtenerSuperusuario(ds);
   const [tema] = await ds.query(`INSERT INTO temas (curso_id, titulo, orden, creado_por) VALUES ($1, 'Tema', 1, $2) RETURNING id`, [
@@ -211,6 +211,25 @@ export async function crearContenidoMinimo(ds: DataSource, cursoId: string): Pro
      VALUES ($1, 'Enlace', 'ENLACE', 1, 'https://example.com', $2)`,
     [tema.id, superusuario.id],
   );
+  await crearEvaluacionFinal(ds, cursoId);
+}
+
+// Evaluacion final con una pregunta de respuesta unica
+export async function crearEvaluacionFinal(ds: DataSource, cursoId: string): Promise<{ id: string; preguntaId: string }> {
+  const superusuario = await obtenerSuperusuario(ds);
+  const [evaluacion] = await ds.query(
+    `INSERT INTO evaluaciones (curso_id, titulo, creado_por) VALUES ($1, 'Evaluación final', $2) RETURNING id`,
+    [cursoId, superusuario.id],
+  );
+  const [pregunta] = await ds.query(
+    `INSERT INTO preguntas (evaluacion_id, tipo, enunciado, creado_por) VALUES ($1, 'UNICA', '¿Pregunta?', $2) RETURNING id`,
+    [evaluacion.id, superusuario.id],
+  );
+  await ds.query(
+    `INSERT INTO opciones (pregunta_id, texto, es_correcta, orden) VALUES ($1, 'Sí', true, 1), ($1, 'No', false, 2)`,
+    [pregunta.id],
+  );
+  return { id: evaluacion.id, preguntaId: pregunta.id };
 }
 
 export interface EmpleadoCreado extends UsuarioCreado {

@@ -131,6 +131,34 @@ describe('Cursos del administrador con destinos', () => {
     expect((await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: uno.empleadoId }).expect(201)).body.empleadosNuevos).toBe(0);
   });
 
+  it('advierte qué empleados reciben el curso por más de un destino, sin impedirlo', async () => {
+    const { marca, sucursalA, sucursalB, adminA } = await crearDosSucursales(e2e.dataSource);
+    const uno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+    const otro = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
+    const curso = await cursoConContenido();
+    const repetidos = async (cookie = superCookie) =>
+      (await http().get(`/api/v1/cursos/${curso.id}/destinos/repetidos`).set('Cookie', cookie).expect(200)).body;
+
+    const deMarca = (await agregar(curso.id, { tipo: 'MARCA', marcaId: marca.id }).expect(201)).body;
+    expect(await repetidos()).toEqual({ total: 0, empleados: [] });
+
+    const deSucursal = (await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201)).body;
+    await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: otro.empleadoId }).expect(201);
+    const todos = await repetidos();
+    expect(todos.total).toBe(2);
+    expect(todos.empleados).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: uno.empleadoId, destinoIds: [deMarca.id, deSucursal.id] })]),
+    );
+
+    //el administrador solo ve a los de sus sucursales
+    const cookieA = await iniciarSesion(e2e.app, adminA);
+    expect((await repetidos(cookieA)).empleados.map((e: { id: string }) => e.id)).toEqual([uno.empleadoId]);
+
+    //al retirar el destino repetido, la advertencia desaparece para ese empleado
+    await http().delete(`/api/v1/destinos/${deSucursal.id}`).set('Cookie', superCookie).expect(204);
+    expect((await repetidos()).empleados.map((e: { id: string }) => e.id)).toEqual([otro.empleadoId]);
+  });
+
   it('filtra el listado por la marca o la sucursal a la que llegan sus destinos', async () => {
     const { marca, empresaA, sucursalA } = await crearDosSucursales(e2e.dataSource);
     const kia = await crearMarca(e2e.dataSource, { nombre: 'Kia' });

@@ -3,7 +3,7 @@ import request from 'supertest';
 import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
+import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, crearEvaluacionFinal, obtenerSuperusuario } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 const imagen = (width: number, height: number) =>
@@ -238,7 +238,7 @@ describe('Cursos', () => {
   describe('Publicar, archivar, reactivar y eliminar', () => {
     const ruta = (id: string, accion: string) => `/api/v1/cursos/${id}/${accion}`;
 
-    //curso del superusuario con un tema y un enlace: lo minimo para publicarlo
+    //curso del superusuario con un tema, un enlace y la evaluacion final: lo minimo para publicarlo
     async function cursoCompleto() {
       const curso = await http().post('/api/v1/cursos').set('Cookie', superCookie).send(datosCurso()).expect(201);
       const tema = await http().post(`/api/v1/cursos/${curso.body.id}/temas`).set('Cookie', superCookie).send({ titulo: 'Bienvenida' }).expect(201);
@@ -247,6 +247,7 @@ describe('Cursos', () => {
         .set('Cookie', superCookie)
         .send({ tipo: 'ENLACE', titulo: 'Manual', urlExterna: 'https://www.vw.com.mx/manual' })
         .expect(201);
+      await crearEvaluacionFinal(e2e.dataSource, curso.body.id);
       return { id: curso.body.id as string, temaId: tema.body.id as string };
     }
 

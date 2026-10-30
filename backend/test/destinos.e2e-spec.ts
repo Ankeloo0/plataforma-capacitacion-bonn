@@ -217,7 +217,7 @@ describe('Destinos y plazos', () => {
       expect(fechas[asesorA.empleadoId].fechaLimite).toBe(await hoyMas(10));
     });
 
-    it('con varios destinos con días vale el más corto, y un destino nuevo no recorta el plazo de quien ya lo tenía', async () => {
+    it('con varios destinos con días vale el más corto para quien recibe el curso por primera vez', async () => {
       const { marca, sucursalA } = await crearDosSucursales(e2e.dataSource);
       const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
       const curso = await cursoConContenido();
@@ -225,9 +225,65 @@ describe('Destinos y plazos', () => {
       await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id, diasParaCompletar: 20 }).expect(201);
       await publicar(curso.id);
       expect((await asignaciones(curso.id))[empleado.empleadoId].fechaLimite).toBe(await hoyMas(20));
+    });
 
-      await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: empleado.empleadoId, diasParaCompletar: 5 }).expect(201);
-      expect((await asignaciones(curso.id))[empleado.empleadoId].fechaLimite).toBe(await hoyMas(20));
+    it('un destino que cambia el plazo de quien ya tiene el curso pide decidir: 409 con a quiénes afecta y por qué destino', async () => {
+      const { marca, sucursalA, sucursalB } = await crearDosSucursales(e2e.dataSource);
+      const empleadoA = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
+      const curso = await cursoConContenido();
+      const porMarca = await agregar(curso.id, { tipo: 'MARCA', marcaId: marca.id, diasParaCompletar: 20 }).expect(201);
+      await publicar(curso.id);
+
+      const conflicto = await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id, diasParaCompletar: 10 }).expect(409);
+      expect(conflicto.body).toMatchObject({
+        code: 'DESTINO_CAMBIA_PLAZOS',
+        detalle: { total: 1, porDestino: [{ destinoId: porMarca.body.id, empleados: 1 }], nuevaFecha: await hoyMas(10) },
+      });
+      //no se guardo nada
+      const destinos = await http().get(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', superCookie).expect(200);
+      expect(destinos.body).toHaveLength(1);
+      expect((await asignaciones(curso.id))[empleadoA.empleadoId].fechaLimite).toBe(await hoyMas(20));
+    });
+
+    it('CONSERVAR deja la fecha de quien ya tiene el curso y CAMBIAR le da los días desde hoy; a los demás no los toca', async () => {
+      const { marca, sucursalA, sucursalB } = await crearDosSucursales(e2e.dataSource);
+      const empleadoA = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      const empleadoB = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
+      const curso = await cursoConContenido();
+      await agregar(curso.id, { tipo: 'MARCA', marcaId: marca.id, diasParaCompletar: 20 }).expect(201);
+      await publicar(curso.id);
+      //lo recibio hace 15 dias: le quedan 5
+      await e2e.dataSource.query(
+        `UPDATE cursos_asignaciones SET asignado_en = now() - interval '15 days', fecha_limite = $1::date WHERE curso_id = $2`,
+        [await hoyMas(5), curso.id],
+      );
+
+      await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id, diasParaCompletar: 10, plazoExistente: 'CONSERVAR' }).expect(201);
+      expect((await asignaciones(curso.id))[empleadoA.empleadoId].fechaLimite).toBe(await hoyMas(5));
+
+      await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: empleadoA.empleadoId, diasParaCompletar: 10, plazoExistente: 'CAMBIAR' }).expect(201);
+      const fechas = await asignaciones(curso.id);
+      expect(fechas[empleadoA.empleadoId].fechaLimite).toBe(await hoyMas(10));
+      expect(fechas[empleadoB.empleadoId].fechaLimite).toBe(await hoyMas(5));
+    });
+
+    it('no pide decidir si el curso está en borrador, si el destino no tiene días o si da el mismo plazo', async () => {
+      const { marca, sucursalA } = await crearDosSucursales(e2e.dataSource);
+      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      const curso = await cursoConContenido();
+      await agregar(curso.id, { tipo: 'MARCA', marcaId: marca.id, diasParaCompletar: 20 }).expect(201);
+      await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id, diasParaCompletar: 10 }).expect(201);
+      await publicar(curso.id);
+
+      await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: empleado.empleadoId }).expect(201);
+      await agregar(curso.id, { tipo: 'TODOS', diasParaCompletar: 10 }).expect(201);
+      expect((await asignaciones(curso.id))[empleado.empleadoId].fechaLimite).toBe(await hoyMas(10));
+    });
+
+    it('plazoExistente inválido responde 400', async () => {
+      const curso = await cursoConContenido();
+      await agregar(curso.id, { tipo: 'TODOS', diasParaCompletar: 10, plazoExistente: 'RECORTAR' }).expect(400);
     });
 
     it('con fecha fija del curso la asignación no guarda plazo y la lista muestra la del curso; sin días ni fecha no vence', async () => {
@@ -411,6 +467,100 @@ describe('Destinos y plazos', () => {
       const asignados = await http().get(`/api/v1/cursos/${curso.id}/asignados`).set('Cookie', cookie).expect(200);
       expect(asignados.body.meta.total).toBe(1);
       expect(asignados.body.data[0].sucursal).toBe('Sucursal A');
+    });
+  });
+  describe('Asignar cursos desde el empleado', () => {
+    const asignables = (empleadoId: string, cookie = superCookie, query = '') =>
+      http().get(`/api/v1/empleados/${empleadoId}/cursos-asignables${query}`).set('Cookie', cookie);
+    const asignar = (empleadoId: string, datos: Record<string, unknown>, cookie = superCookie) =>
+      http().post(`/api/v1/empleados/${empleadoId}/cursos`).set('Cookie', cookie).send(datos);
+
+    it('lista solo los publicados, marca los que ya recibe y asigna varios a la vez con su plazo; la fecha fija se conserva', async () => {
+      const { sucursalA } = await crearDosSucursales(e2e.dataSource);
+      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      const conDias = await crearCurso(e2e.dataSource, { titulo: 'Atención al cliente', estado: 'PUBLICADO' });
+      const conFecha = await crearCurso(e2e.dataSource, { titulo: 'Seguridad en el taller', estado: 'PUBLICADO' });
+      await e2e.dataSource.query(`UPDATE cursos SET fecha_limite = '2030-12-31' WHERE id = $1`, [conFecha.id]);
+      const yaLoTiene = await crearCurso(e2e.dataSource, { titulo: 'Inducción', estado: 'PUBLICADO' });
+      await agregar(yaLoTiene.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201);
+      const borrador = await crearCurso(e2e.dataSource, { titulo: 'Borrador' });
+
+      const antes = await asignables(empleado.empleadoId).expect(200);
+      expect(antes.body.meta.total).toBe(3);
+      const asignado = Object.fromEntries(antes.body.data.map((c: { id: string; asignado: boolean }) => [c.id, c.asignado]));
+      expect(asignado).toEqual({ [conDias.id]: false, [conFecha.id]: false, [yaLoTiene.id]: true });
+      const buscado = await asignables(empleado.empleadoId, superCookie, '?search=taller').expect(200);
+      expect(buscado.body.data.map((c: { id: string }) => c.id)).toEqual([conFecha.id]);
+
+      await asignar(empleado.empleadoId, { cursoIds: [conDias.id, conFecha.id], diasParaCompletar: 15 }).expect(204);
+      expect((await asignaciones(conDias.id))[empleado.empleadoId].fechaLimite).toBe(await hoyMas(15));
+      expect((await asignaciones(conFecha.id))[empleado.empleadoId].fechaLimite).toBeNull();
+      const destinos = await http().get(`/api/v1/cursos/${conFecha.id}/destinos`).set('Cookie', superCookie).expect(200);
+      expect(destinos.body).toEqual([expect.objectContaining({ tipo: 'EMPLEADO', diasParaCompletar: null, empleados: 1 })]);
+
+      const despues = await asignables(empleado.empleadoId).expect(200);
+      expect(despues.body.data.every((c: { asignado: boolean }) => c.asignado)).toBe(true);
+
+      expect((await asignar(empleado.empleadoId, { cursoIds: [yaLoTiene.id] }).expect(409)).body.code).toBe('CURSO_YA_ASIGNADO');
+      expect((await asignar(empleado.empleadoId, { cursoIds: [borrador.id] }).expect(422)).body.code).toBe('CURSO_NO_PUBLICADO');
+    });
+
+    it('si un curso no se puede asignar, no se asigna ninguno', async () => {
+      const { sucursalA } = await crearDosSucursales(e2e.dataSource);
+      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      const publicado = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO' });
+      const borrador = await crearCurso(e2e.dataSource);
+
+      await asignar(empleado.empleadoId, { cursoIds: [publicado.id, borrador.id] }).expect(422);
+      expect(await asignaciones(publicado.id)).toEqual({});
+    });
+
+    it('rechaza una lista vacía, cursos repetidos, ids inválidos y días fuera de rango (400)', async () => {
+      const { sucursalA } = await crearDosSucursales(e2e.dataSource);
+      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      const curso = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO' });
+      for (const datos of [
+        { cursoIds: [] },
+        { cursoIds: [curso.id, curso.id] },
+        { cursoIds: ['no-es-uuid'] },
+        { cursoIds: [curso.id], diasParaCompletar: 0 },
+      ]) {
+        await asignar(empleado.empleadoId, datos).expect(400);
+      }
+    });
+
+    it('un empleado dado de baja no recibe cursos (422)', async () => {
+      const { sucursalA } = await crearDosSucursales(e2e.dataSource);
+      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      const curso = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO' });
+      await e2e.dataSource.query(`UPDATE usuarios SET activo = false WHERE id = $1`, [empleado.id]);
+      expect((await asignar(empleado.empleadoId, { cursoIds: [curso.id] }).expect(422)).body.code).toBe('EMPLEADO_INACTIVO');
+    });
+
+    it('el administrador asigna a sus empleados los cursos que ve; un empleado ajeno o un curso que no ve responden 404, y sin permiso 403', async () => {
+      const { sucursalA, sucursalB } = await crearDosSucursales(e2e.dataSource);
+      const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_ASIGNAR], sucursalIds: [sucursalA.id] });
+      const cookie = await iniciarSesion(e2e.app, admin);
+      const propio = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+      const ajeno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
+      const visible = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO' });
+      await agregar(visible.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201);
+      const otroVisible = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO', creadoPor: admin.id });
+      const noVisible = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO' });
+
+      const lista = await asignables(propio.empleadoId, cookie).expect(200);
+      expect(lista.body.data.map((c: { id: string }) => c.id).sort()).toEqual([visible.id, otroVisible.id].sort());
+
+      expect((await asignables(ajeno.empleadoId, cookie).expect(404)).body.code).toBe('EMPLEADO_NO_ENCONTRADO');
+      expect((await asignar(ajeno.empleadoId, { cursoIds: [otroVisible.id] }, cookie).expect(404)).body.code).toBe('EMPLEADO_NO_ENCONTRADO');
+      await asignar(propio.empleadoId, { cursoIds: [noVisible.id] }, cookie).expect(404);
+      await asignar(propio.empleadoId, { cursoIds: [otroVisible.id] }, cookie).expect(204);
+      expect(Object.keys(await asignaciones(otroVisible.id))).toEqual([propio.empleadoId]);
+
+      const sinPermiso = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.EMPLEADOS_GESTIONAR], sucursalIds: [sucursalA.id] });
+      const cookieSinPermiso = await iniciarSesion(e2e.app, sinPermiso);
+      await asignables(propio.empleadoId, cookieSinPermiso).expect(403);
+      await asignar(propio.empleadoId, { cursoIds: [visible.id] }, cookieSinPermiso).expect(403);
     });
   });
 });
