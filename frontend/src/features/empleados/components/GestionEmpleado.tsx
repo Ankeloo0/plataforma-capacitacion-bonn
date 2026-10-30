@@ -9,6 +9,7 @@ import type { Sucursal } from '../../empresas/types/empresas.types';
 import { empleadosService } from '../services/empleados.service';
 import type { Empleado } from '../types/empleados.types';
 import { nombreEmpleado, type AccionEmpleado } from '../utils/empleado';
+import { AsignarCursos } from './AsignarCursos';
 import { FormularioEmpleado, type CambiosEmpleado } from './FormularioEmpleado';
 
 // La foto se sube despues de guardar los datos: si falla, los datos ya quedaron guardados
@@ -22,7 +23,7 @@ async function guardarFoto(empleadoId: string, foto: File | null | undefined): P
   }
 }
 
-// Paneles laterales y dialogo de las acciones de un empleado (alta, edicion, contrasena y baja)
+// Paneles laterales y dialogo de las acciones de un empleado (alta, edicion, contrasena, cursos y baja)
 export function GestionEmpleado({
   accion,
   sucursales,
@@ -61,6 +62,12 @@ export function GestionEmpleado({
     alCerrar();
     alCambiar();
     mostrarToast('Contraseña restablecida');
+  }
+
+  async function asignar(empleado: Empleado, cursoIds: string[], diasParaCompletar?: number) {
+    await empleadosService.asignarCursos(empleado.id, cursoIds, diasParaCompletar);
+    alCerrar();
+    mostrarToast(cursoIds.length > 1 ? `${cursoIds.length} cursos asignados` : 'Curso asignado');
   }
 
   async function desactivar(empleado: Empleado) {
@@ -114,6 +121,24 @@ export function GestionEmpleado({
       >
         {accion?.tipo === 'restablecer' && (
           <FormularioRestablecer alGuardar={(password) => restablecer(accion.empleado, password)} alCancelar={alCerrar} />
+        )}
+      </PanelLateral>
+
+      <PanelLateral
+        abierto={accion?.tipo === 'asignar'}
+        titulo="Asignar cursos"
+        descripcion={
+          accion?.tipo === 'asignar' ? `${nombreEmpleado(accion.empleado)} recibirá los cursos que elijas en su catálogo.` : undefined
+        }
+        alCerrar={alCerrar}
+      >
+        {accion?.tipo === 'asignar' && (
+          <AsignarCursos
+            key={accion.empleado.id}
+            empleado={accion.empleado}
+            alGuardar={(cursoIds, dias) => asignar(accion.empleado, cursoIds, dias)}
+            alCancelar={alCerrar}
+          />
         )}
       </PanelLateral>
 

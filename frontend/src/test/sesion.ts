@@ -19,6 +19,7 @@ export function perfil(datos: Partial<Perfil> = {}): Perfil {
     ],
     sucursal: null,
     empleado: null,
+    entradoPor: null,
     ...datos,
   };
 }

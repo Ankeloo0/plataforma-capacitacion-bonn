@@ -7,6 +7,7 @@ export type Permiso =
   | 'EMPLEADOS_VER'
   | 'EMPLEADOS_GESTIONAR'
   | 'EMPLEADOS_RESTABLECER_PASSWORD'
+  | 'EMPLEADOS_ENTRAR_COMO'
   | 'CURSOS_GESTIONAR'
   | 'CURSOS_PUBLICAR'
   | 'CURSOS_ASIGNAR'
@@ -55,4 +56,6 @@ export interface Perfil {
   // Empleado: su sucursal y sus datos laborales
   sucursal: SucursalResumen | null;
   empleado: DatosLaborales | null;
+  //si el superusuario o un administrador entro como este empleado: solo puede ver
+  entradoPor: { id: string; nombre: string } | null;
 }

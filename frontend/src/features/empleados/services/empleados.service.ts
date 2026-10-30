@@ -1,6 +1,6 @@
 import { apiClient } from '../../../services/api/client';
 import type { Paginado } from '../../../types/api.types';
-import type { DatosEmpleado, Empleado, FiltrosEmpleados } from '../types/empleados.types';
+import type { CursoAsignable, DatosEmpleado, Empleado, FiltrosEmpleados } from '../types/empleados.types';
 
 // Activar, desactivar, desbloquear y restablecer usan /usuarios con el usuarioId del empleado
 export const empleadosService = {
@@ -56,5 +56,17 @@ export const empleadosService = {
 
   async desbloquear(usuarioId: string): Promise<void> {
     await apiClient.post(`/usuarios/${usuarioId}/desbloquear`);
+  },
+
+  async cursosAsignables(id: string, search: string, limit: number): Promise<Paginado<CursoAsignable>> {
+    const { data } = await apiClient.get<Paginado<CursoAsignable>>(`/empleados/${id}/cursos-asignables`, {
+      params: { limit, search: search || undefined },
+    });
+    return data;
+  },
+
+  // Un destino de empleado en cada curso, todos o ninguno
+  async asignarCursos(id: string, cursoIds: string[], diasParaCompletar?: number): Promise<void> {
+    await apiClient.post(`/empleados/${id}/cursos`, { cursoIds, diasParaCompletar });
   },
 };

@@ -15,6 +15,8 @@ const curso = (datos: Partial<MiCurso>): MiCurso => ({
   fechaLimite: null,
   asignadoEn: '2026-10-10T15:00:00Z',
   temas: 3,
+  temasCompletados: 0,
+  avance: 0,
   estado: 'NO_INICIADO',
   ...datos,
 });
@@ -59,7 +61,19 @@ describe('Inicio del empleado con sus cursos', () => {
     expect(within(segunda).getByRole('link', { name: 'Iniciar Seguridad en el taller' })).toHaveAttribute('href', '/mis-cursos/c1');
   });
 
-  it('filtra por obligatorios y por vencer', async () => {
+  it('un curso en proceso muestra su avance, los temas pendientes y "Continuar"', async () => {
+    empleado();
+    vi.spyOn(aprendizajeService, 'listar').mockResolvedValue(pagina([curso({ estado: 'EN_PROCESO', avance: 45, temasCompletados: 1 })]));
+    abrir();
+
+    const tarjeta = (await screen.findAllByRole('listitem'))[0];
+    expect(within(tarjeta).getByText('En proceso · 45 %')).toBeInTheDocument();
+    expect(within(tarjeta).getByRole('progressbar', { name: 'Avance de Seguridad en el taller' })).toHaveAttribute('aria-valuenow', '45');
+    expect(within(tarjeta).getByText('2 de 3 temas pendientes')).toBeInTheDocument();
+    expect(within(tarjeta).getByRole('link', { name: 'Continuar Seguridad en el taller' })).toBeInTheDocument();
+  });
+
+  it('filtra por obligatorios, en proceso y por vencer', async () => {
     empleado();
     const listar = vi.spyOn(aprendizajeService, 'listar').mockResolvedValue(pagina([curso({})]));
     abrir();
@@ -69,6 +83,16 @@ describe('Inicio del empleado con sus cursos', () => {
     await waitFor(() => expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ filtro: 'porVencer', page: 1 })));
     fireEvent.click(screen.getByRole('button', { name: 'Obligatorios' }));
     await waitFor(() => expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ filtro: 'obligatorios' })));
+    fireEvent.click(screen.getByRole('button', { name: 'En proceso' }));
+    await waitFor(() => expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ filtro: 'enProceso' })));
+  });
+
+  it('sin cursos en proceso lo dice con el nombre del filtro', async () => {
+    empleado();
+    vi.spyOn(aprendizajeService, 'listar').mockImplementation(async (f: FiltrosMisCursos) => (f.filtro === 'enProceso' ? pagina([]) : pagina([curso({})])));
+    const router = createMemoryRouter([{ path: '/', element: <InicioEmpleadoPage /> }], { initialEntries: ['/?filtro=enProceso'] });
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByText('No tienes cursos en proceso')).toBeInTheDocument();
   });
 
   it('sin cursos explica que aparecerán cuando se los asignen', async () => {

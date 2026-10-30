@@ -21,6 +21,16 @@ export const authService = {
     return data;
   },
 
+  async entrarComo(empleadoId: string): Promise<Perfil> {
+    const { data } = await apiClient.post<Perfil>(`/auth/entrar-como/${empleadoId}`);
+    return data;
+  },
+
+  async volver(): Promise<Perfil> {
+    const { data } = await apiClient.post<Perfil>('/auth/volver');
+    return data;
+  },
+
   async cambiarPassword(passwordActual: string, passwordNueva: string): Promise<Perfil> {
     const { data } = await apiClient.post<Perfil>('/auth/cambiar-password', { passwordActual, passwordNueva });
     return data;

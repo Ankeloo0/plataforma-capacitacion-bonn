@@ -13,6 +13,8 @@ interface AuthState {
   iniciarSesion: (empresaId: string, numeroEmpleado: string, password: string) => Promise<Perfil>;
   cambiarPassword: (passwordActual: string, passwordNueva: string) => Promise<Perfil>;
   cerrarSesion: () => Promise<void>;
+  entrarComo: (empleadoId: string) => Promise<void>;
+  volver: () => Promise<void>;
   actualizarUsuario: (usuario: Perfil) => void;
 }
 
@@ -48,6 +50,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     } finally {
       set({ usuario: null, estado: 'sin-sesion' });
     }
+  },
+
+  //la cookie pasa a ser la del empleado; las rutas cambian solas por su rol
+  async entrarComo(empleadoId) {
+    const usuario = await authService.entrarComo(empleadoId);
+    set({ usuario, estado: 'con-sesion' });
+  },
+
+  async volver() {
+    const usuario = await authService.volver();
+    set({ usuario, estado: 'con-sesion' });
   },
 
   actualizarUsuario(usuario) {

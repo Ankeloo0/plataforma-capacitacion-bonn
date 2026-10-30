@@ -1,12 +1,14 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { conSesion } from '../../../test/sesion';
+import { conSesion, perfil } from '../../../test/sesion';
+import { authService } from '../../auth/services/auth.service';
+import { useAuthStore } from '../../auth/stores/auth.store';
 import { catalogoService } from '../../catalogo/services/catalogo.service';
 import type { Puesto } from '../../catalogo/types/catalogo.types';
 import { sucursalesService } from '../../empresas/services/sucursales.service';
 import type { Sucursal } from '../../empresas/types/empresas.types';
 import { empleadosService } from '../services/empleados.service';
-import type { Empleado } from '../types/empleados.types';
+import type { CursoAsignable, Empleado } from '../types/empleados.types';
 import { EmpleadoPage } from './EmpleadoPage';
 import { EmpleadosPage } from './EmpleadosPage';
 
@@ -158,5 +160,108 @@ describe('Empleados', () => {
     abrir('/empleados/otro');
 
     expect(await screen.findByText('Este empleado no existe o no está en tus sucursales.')).toBeInTheDocument();
+  });
+
+  it('con "Entrar como empleado" entra desde la ficha a un empleado activo, sin contraseña', async () => {
+    conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER', 'EMPLEADOS_ENTRAR_COMO'] });
+    vi.spyOn(empleadosService, 'obtener').mockResolvedValue(empleado());
+    const entrar = vi
+      .spyOn(authService, 'entrarComo')
+      .mockResolvedValue(perfil({ rol: 'EMPLEADO', entradoPor: { id: 'u9', nombre: 'Juan Pérez' } }));
+    abrir('/empleados/e1');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Más acciones de Ana Ruiz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar como este empleado' }));
+
+    await waitFor(() => expect(useAuthStore.getState().usuario?.rol).toBe('EMPLEADO'));
+    expect(entrar).toHaveBeenCalledWith('e1');
+  });
+
+  it('no ofrece entrar sin el permiso ni a un empleado dado de baja', async () => {
+    conSesion({ rol: 'SUPERUSUARIO' });
+    catalogos();
+    vi.spyOn(empleadosService, 'listar').mockResolvedValue(pagina([empleado({ activo: false })]));
+    abrir('/empleados');
+    fireEvent.click(await screen.findByRole('button', { name: 'Acciones de Ana Ruiz' }));
+    expect(screen.queryByRole('button', { name: 'Entrar como este empleado' })).not.toBeInTheDocument();
+  });
+  const curso = (datos: Partial<CursoAsignable>): CursoAsignable => ({
+    id: 'c1',
+    titulo: 'Atención al cliente',
+    portadaUrl: null,
+    duracionHoras: 1.5,
+    esObligatorio: false,
+    fechaLimite: null,
+    asignado: false,
+    ...datos,
+  });
+
+  it('con "Asignar cursos" elige varios cursos publicados desde el listado; los que ya recibe no se eligen', async () => {
+    conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER', 'CURSOS_ASIGNAR'] });
+    catalogos();
+    vi.spyOn(empleadosService, 'listar').mockResolvedValue(pagina([empleado()]));
+    vi.spyOn(empleadosService, 'cursosAsignables').mockResolvedValue({
+      data: [
+        curso({}),
+        curso({ id: 'c2', titulo: 'Seguridad en el taller', fechaLimite: '2026-12-31' }),
+        curso({ id: 'c3', titulo: 'Inducción', asignado: true }),
+      ],
+      meta: { page: 1, limit: 50, total: 3, totalPages: 1 },
+    });
+    const asignar = vi.spyOn(empleadosService, 'asignarCursos').mockResolvedValue();
+    abrir('/empleados');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Acciones de Ana Ruiz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar cursos' }));
+    const panel = screen.getByRole('dialog', { name: 'Asignar cursos' });
+
+    const yaLoRecibe = await within(panel).findByRole('checkbox', { name: /Inducción/ });
+    expect(yaLoRecibe).toBeChecked();
+    expect(yaLoRecibe).toBeDisabled();
+    expect(within(panel).getByText('Fecha límite fija: 31 dic 2026')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Asignar curso' })).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.click(within(panel).getByRole('checkbox', { name: /Atención al cliente/ }));
+    fireEvent.click(within(panel).getByRole('checkbox', { name: /Seguridad en el taller/ }));
+    fireEvent.change(within(panel).getByLabelText(/^Días para completarlos/), { target: { value: '15' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Asignar 2 cursos' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Asignar cursos' })).not.toBeInTheDocument());
+    expect(asignar).toHaveBeenCalledWith('e1', ['c1', 'c2'], 15);
+  });
+
+  it('desde la ficha asigna con su botón y muestra el error de la API en el panel; sin el permiso o dado de baja no se ofrece', async () => {
+    conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER', 'CURSOS_ASIGNAR'] });
+    vi.spyOn(empleadosService, 'obtener').mockResolvedValue(empleado());
+    vi.spyOn(empleadosService, 'cursosAsignables').mockResolvedValue({ data: [curso({})], meta: { page: 1, limit: 50, total: 1, totalPages: 1 } });
+    vi.spyOn(empleadosService, 'asignarCursos').mockRejectedValue({
+      statusCode: 409,
+      code: 'CURSO_YA_ASIGNADO',
+      message: 'El empleado ya recibe el curso "Atención al cliente".',
+    });
+    abrir('/empleados/e1');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Asignar cursos' }));
+    const panel = screen.getByRole('dialog', { name: 'Asignar cursos' });
+    fireEvent.click(await within(panel).findByRole('checkbox', { name: /Atención al cliente/ }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Asignar curso' }));
+    expect(await within(panel).findByText('El empleado ya recibe el curso "Atención al cliente".')).toBeInTheDocument();
+  });
+
+  it('no ofrece asignar cursos sin el permiso ni a un empleado dado de baja', async () => {
+    conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER'] });
+    vi.spyOn(empleadosService, 'obtener').mockResolvedValue(empleado());
+    abrir('/empleados/e1');
+    expect(await screen.findByRole('heading', { name: 'Ana Ruiz' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Asignar cursos' })).not.toBeInTheDocument();
+  });
+
+  it('a un empleado dado de baja no se le asignan cursos, aunque tenga el permiso', async () => {
+    conSesion({ rol: 'SUPERUSUARIO' });
+    catalogos();
+    vi.spyOn(empleadosService, 'listar').mockResolvedValue(pagina([empleado({ activo: false })]));
+    abrir('/empleados');
+    fireEvent.click(await screen.findByRole('button', { name: 'Acciones de Ana Ruiz' }));
+    expect(screen.queryByRole('button', { name: 'Asignar cursos' })).not.toBeInTheDocument();
   });
 });

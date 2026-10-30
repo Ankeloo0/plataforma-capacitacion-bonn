@@ -1,0 +1,97 @@
+.cursos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.vacio {
+  padding: var(--esp-4);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.casilla:hover {
+  background: var(--fondo-secundario);
+}
+
+.casilla input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-marca);
+  cursor: pointer;
+}
+
+.casilla input:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.casilla:has(input:checked:not(:disabled)) {
+  background: var(--color-marca-tinte);
+}
+
+.casilla:has(input:disabled) {
+  cursor: default;
+}
+
+.casilla:has(input:disabled):hover {
+  background: none;
+}
+
+.casilla input:disabled {
+  cursor: default;
+}
+
+.casillaTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.casillaNombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: 600;
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+.casillaDescripcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-1) var(--esp-3);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.fechaFija {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+}

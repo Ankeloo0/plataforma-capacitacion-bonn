@@ -1,0 +1,31 @@
+.avance {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.barra {
+  flex: 1;
+  height: 6px;
+  min-width: 64px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--gris-200);
+}
+
+.relleno {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-marca);
+  transition: width var(--dur-media) var(--curva-salida);
+}
+
+.porcentaje {
+  flex-shrink: 0;
+  min-width: 4ch;
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  text-align: right;
+  color: var(--texto-secundario);
+}
+

@@ -10,6 +10,7 @@ import { CatalogoPage } from '../features/catalogo/pages/CatalogoPage';
 import { CursosPage } from '../features/cursos/pages/CursosPage';
 import { EditorCursoPage } from '../features/cursos/pages/EditorCursoPage';
 import { VistaPreviaCursoPage } from '../features/cursos/pages/VistaPreviaCursoPage';
+import { EditorEvaluacionPage } from '../features/evaluaciones/pages/EditorEvaluacionPage';
 import { EmpleadoPage } from '../features/empleados/pages/EmpleadoPage';
 import { EmpleadosPage } from '../features/empleados/pages/EmpleadosPage';
 import { InicioEmpleadoPage } from '../features/inicio/pages/InicioEmpleadoPage';
@@ -59,6 +60,7 @@ const rutas: RouteObject[] = [
                 children: [
                   { path: '/cursos', element: <CursosPage /> },
                   { path: '/cursos/:id/editar', element: <EditorCursoPage /> },
+                  { path: '/cursos/:id/evaluaciones/:evaluacionId', element: <EditorEvaluacionPage /> },
                 ],
               },
               {

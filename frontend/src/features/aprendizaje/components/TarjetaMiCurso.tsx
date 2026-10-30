@@ -1,5 +1,6 @@
-import { ArrowRight, CalendarClock, CalendarX, CircleDashed, CircleDot, Clock, Layers } from 'lucide-react';
+import { ArrowRight, CalendarClock, CalendarX, Circle, CircleAlert, CircleDashed, CircleDot, Clock, Layers } from 'lucide-react';
 import { Link } from 'react-router';
+import { BarraAvance } from '../../../components/ui/BarraAvance';
 import { Chip } from '../../../components/ui/Chip';
 import { fecha, fechaDia } from '../../../utils/formato';
 import { PortadaCurso } from '../../cursos/components/PortadaCurso';
@@ -11,6 +12,9 @@ import styles from './TarjetaMiCurso.module.css';
 // el texto visible del enlace es la accion del pie.
 export function TarjetaMiCurso({ curso }: { curso: MiCurso }) {
   const vencido = curso.estado === 'VENCIDO';
+  const iniciado = curso.avance > 0;
+  const pendientes = curso.temas - curso.temasCompletados;
+  const accion = iniciado ? 'Continuar' : 'Iniciar';
 
   return (
     <article className={styles.tarjeta}>
@@ -45,23 +49,45 @@ export function TarjetaMiCurso({ curso }: { curso: MiCurso }) {
             <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
             {curso.duracionHoras > 0 ? <span className="cifras-tabulares">{duracion(curso.duracionHoras)}</span> : 'Sin duración'}
           </span>
-          {vencido ? (
-            <Chip tono="critico" icono={CalendarX}>
-              Vencido
-            </Chip>
-          ) : (
-            <Chip icono={CircleDashed}>Sin iniciar</Chip>
-          )}
+          <EstadoCurso curso={curso} />
         </div>
+        {iniciado && <BarraAvance valor={curso.avance} etiqueta={`Avance de ${curso.titulo}`} />}
       </div>
 
       <div className={styles.pie}>
-        <span className={`${styles.secundario} cifras-tabulares`}>{curso.asignadoEn ? `Asignado el ${fecha(curso.asignadoEn)}` : 'Asignado'}</span>
-        <Link to={`/mis-cursos/${curso.id}`} className={styles.enlace} aria-label={`Iniciar ${curso.titulo}`}>
-          Iniciar
+        <span className={`${styles.secundario} cifras-tabulares`}>
+          {iniciado
+            ? pendientes === 0
+              ? 'Todos los temas completados'
+              : `${pendientes} de ${curso.temas} ${curso.temas === 1 ? 'tema pendiente' : 'temas pendientes'}`
+            : curso.asignadoEn
+              ? `Asignado el ${fecha(curso.asignadoEn)}`
+              : 'Asignado'}
+        </span>
+        <Link to={`/mis-cursos/${curso.id}`} className={styles.enlace} aria-label={`${accion} ${curso.titulo}`}>
+          {accion}
           <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
         </Link>
       </div>
     </article>
   );
+}
+
+//el mismo estado en tarjetas, tablas y fichas
+function EstadoCurso({ curso }: { curso: MiCurso }) {
+  if (curso.estado === 'VENCIDO') {
+    return (
+      <Chip tono="critico" icono={CircleAlert}>
+        Vencido
+      </Chip>
+    );
+  }
+  if (curso.estado === 'EN_PROCESO') {
+    return (
+      <Chip tono="info" icono={CircleDashed}>
+        <span className="cifras-tabulares">En proceso · {curso.avance} %</span>
+      </Chip>
+    );
+  }
+  return <Chip icono={Circle}>Sin iniciar</Chip>;
 }

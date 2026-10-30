@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react';
+import { BookPlus, Pencil } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
@@ -15,7 +15,7 @@ import { useAuthStore } from '../../auth/stores/auth.store';
 import { catalogoService } from '../../catalogo/services/catalogo.service';
 import { sucursalesService } from '../../empresas/services/sucursales.service';
 import { GestionEmpleado } from '../components/GestionEmpleado';
-import { accionesDeEmpleado, nombreEmpleado, type AccionEmpleado } from '../utils/empleado';
+import { accionesDeEmpleado, nombreEmpleado, puedeAsignarCursos, type AccionEmpleado } from '../utils/empleado';
 import { empleadosService } from '../services/empleados.service';
 import styles from './EmpleadoPage.module.css';
 
@@ -41,7 +41,7 @@ export function EmpleadoPage() {
   }
 
   const empleado = detalle.datos;
-  const acciones = empleado ? accionesDeEmpleado(empleado, usuario, setAccion, detalle.recargar, { editar: false }) : [];
+  const acciones = empleado ? accionesDeEmpleado(empleado, usuario, setAccion, detalle.recargar, { editar: false, asignar: false }) : [];
 
   return (
     <>
@@ -75,6 +75,11 @@ export function EmpleadoPage() {
               {gestionar && (
                 <Button icono={Pencil} variante="secundario" onClick={() => setAccion({ tipo: 'editar', empleado })}>
                   Editar
+                </Button>
+              )}
+              {puedeAsignarCursos(empleado, usuario) && (
+                <Button icono={BookPlus} variante="secundario" onClick={() => setAccion({ tipo: 'asignar', empleado })}>
+                  Asignar cursos
                 </Button>
               )}
               {acciones.length > 0 && <MenuAcciones etiqueta={`Más acciones de ${nombreEmpleado(empleado)}`} acciones={acciones} />}

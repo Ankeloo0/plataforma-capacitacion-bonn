@@ -45,3 +45,14 @@ export interface FiltrosEmpleados {
   puestoId: string;
   activo: 'todos' | 'true' | 'false';
 }
+
+// Un curso publicado que se puede asignar al empleado; asignado = ya le llega por algun destino
+export interface CursoAsignable {
+  id: string;
+  titulo: string;
+  portadaUrl: string | null;
+  duracionHoras: number;
+  esObligatorio: boolean;
+  fechaLimite: string | null;
+  asignado: boolean;
+}

@@ -5,6 +5,8 @@ export interface ApiError {
   statusCode: number;
   message: string;
   code?: string;
+  //datos para resolver el error en la pantalla, cuando la API los manda
+  detalle?: unknown;
 }
 
 // Unica instancia de Axios de la aplicacion.
@@ -36,7 +38,7 @@ export function alDenegarPermiso(manejador: () => void): void {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string | string[]; code?: string }>) => {
+  (error: AxiosError<{ message?: string | string[]; code?: string; detalle?: unknown }>) => {
     if (error.response?.status === 401 && !RUTAS_SIN_REDIRECCION.includes(error.config?.url ?? '')) {
       manejarSesionExpirada?.();
     }
@@ -51,6 +53,7 @@ apiClient.interceptors.response.use(
       statusCode: error.response?.status ?? 0,
       message: message ?? 'No se pudo conectar con el servidor. Revisa que estés conectado a la red de la empresa.',
       code: data?.code,
+      detalle: data?.detalle,
     };
     return Promise.reject(apiError);
   },

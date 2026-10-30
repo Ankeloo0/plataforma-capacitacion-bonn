@@ -20,10 +20,17 @@ import styles from './InicioEmpleadoPage.module.css';
 const OPCIONES_FILTRO: { valor: FiltrosMisCursos['filtro']; etiqueta: string }[] = [
   { valor: 'todos', etiqueta: 'Todos' },
   { valor: 'obligatorios', etiqueta: 'Obligatorios' },
+  { valor: 'enProceso', etiqueta: 'En proceso' },
   { valor: 'porVencer', etiqueta: 'Por vencer' },
 ];
 
-const FILTROS = ['obligatorios', 'porVencer'];
+const FILTROS = ['obligatorios', 'enProceso', 'porVencer'];
+
+//sin busqueda, el vacio dice que filtro no tiene cursos
+const VACIO_DEL_FILTRO: Partial<Record<FiltrosMisCursos['filtro'], string>> = {
+  porVencer: 'No tienes cursos por vencer',
+  enProceso: 'No tienes cursos en proceso',
+};
 
 function leerFiltros(params: URLSearchParams): FiltrosMisCursos {
   const filtro = params.get('filtro') ?? '';
@@ -118,7 +125,7 @@ export function InicioEmpleadoPage() {
         {resultado && resultado.meta.total === 0 && hayFiltros && (
           <EstadoVacio
             icono={SearchX}
-            titulo={filtros.filtro === 'porVencer' && !filtros.search ? 'No tienes cursos por vencer' : 'Ningún curso coincide con la búsqueda'}
+            titulo={(!filtros.search && VACIO_DEL_FILTRO[filtros.filtro]) || 'Ningún curso coincide con la búsqueda'}
             accion={
               <Button variante="secundario" onClick={() => setParams({}, { replace: true })}>
                 Ver todos mis cursos

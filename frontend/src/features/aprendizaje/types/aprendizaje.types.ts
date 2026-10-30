@@ -1,7 +1,10 @@
-import type { Tema } from '../../cursos/types/contenido.types';
+import type { Material, Tema } from '../../cursos/types/contenido.types';
 
-//el avance llega con el registro de materiales completados
-export type EstadoMiCurso = 'NO_INICIADO' | 'VENCIDO';
+//completado llega con los certificados
+export type EstadoMiCurso = 'NO_INICIADO' | 'EN_PROCESO' | 'VENCIDO';
+
+// Bloqueado: se abre al completar los temas anteriores
+export type EstadoTema = 'COMPLETADO' | 'DISPONIBLE' | 'BLOQUEADO';
 
 export interface MiCurso {
   id: string;
@@ -15,17 +18,27 @@ export interface MiCurso {
   fechaLimite: string | null;
   asignadoEn: string | null;
   temas: number;
+  temasCompletados: number;
+  // De 0 a 100
+  avance: number;
   estado: EstadoMiCurso;
 }
 
+export interface TemaDelEmpleado extends Tema {
+  estado: EstadoTema;
+  //bloqueado: se abre al completar los anteriores del tema.
+  //posicionSegundos: donde se quedo en un video; null si no lo ha reproducido
+  materiales: (Material & { completado: boolean; bloqueado: boolean; posicionSegundos: number | null })[];
+}
+
 export interface MiCursoDetalle extends MiCurso {
-  // Solo temas y materiales visibles, en orden
-  contenido: Tema[];
+  // Solo temas y materiales visibles, en orden, con su avance
+  contenido: TemaDelEmpleado[];
 }
 
 export interface FiltrosMisCursos {
   page: number;
   limit: number;
   search: string;
-  filtro: 'todos' | 'obligatorios' | 'porVencer';
+  filtro: 'todos' | 'obligatorios' | 'porVencer' | 'enProceso';
 }
