@@ -39,6 +39,7 @@ function crear(tipoDelArchivo = 'VIDEO', material = materialDe()) {
     reordenar: vi.fn(),
     eliminar: vi.fn(),
     imagenesDe: vi.fn().mockResolvedValue([]),
+    tienenAvance: vi.fn().mockResolvedValue(false),
     agregarImagenes: vi.fn(),
     quitarImagenes: vi.fn(),
   };

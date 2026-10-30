@@ -9,6 +9,8 @@ export interface ErrorBody {
   error: string;
   message: string | string[];
   code?: string;
+  //datos para que la pantalla pueda resolver el error, cuando el mensaje no basta
+  detalle?: unknown;
 }
 
 // Codigos de error de PostgreSQL que se traducen
@@ -50,6 +52,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error: HttpStatus[status] ?? 'Error',
       message: detalle.message ?? exception.message,
       code: detalle.code,
+      detalle: detalle.detalle,
     };
   }
 

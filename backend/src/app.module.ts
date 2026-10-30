@@ -11,8 +11,10 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CursosModule } from './modules/cursos/cursos.module.js';
 import { EmpleadosModule } from './modules/empleados/empleados.module.js';
+import { EvaluacionesModule } from './modules/evaluaciones/evaluaciones.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from './modules/auth/guards/must-change-password.guard.js';
+import { SoloLecturaEntrandoComoGuard } from './modules/auth/guards/solo-lectura-entrando-como.guard.js';
 import { EmpresasModule } from './modules/empresas/empresas.module.js';
 import configuration from './config/configuration.js';
 import { envValidationSchema } from './config/env.validation.js';
@@ -37,11 +39,11 @@ import { MarcasModule } from './modules/marcas/marcas.module.js';
         username: config.get<string>('database.user'),
         password: config.get<string>('database.password'),
         autoLoadEntities: true,
-        // Nunca sincronizar el esquema automaticamente: todo cambio es una migracion.
+        //nunca sincronizar el esquema automaticamente: todo cambio es una migracion
         synchronize: false,
       }),
     }),
-    // Tareas programadas dentro de la API: por ahora, la limpieza de archivos sin usar
+    //tareas programadas dentro de la api
     ScheduleModule.forRoot(),
     HealthModule,
     AuthModule,
@@ -51,12 +53,14 @@ import { MarcasModule } from './modules/marcas/marcas.module.js';
     CatalogoModule,
     EmpleadosModule,
     CursosModule,
+    EvaluacionesModule,
     AprendizajeModule,
   ],
   // Se ejecutan en este orden: sesion, contrasena temporal, rol y permiso
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: MustChangePasswordGuard },
+    { provide: APP_GUARD, useClass: SoloLecturaEntrandoComoGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermisosGuard },
   ],

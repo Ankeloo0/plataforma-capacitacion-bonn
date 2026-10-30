@@ -11,6 +11,12 @@ import type { Tema } from './entities/tema.entity.js';
 import { MaterialesRepository } from './materiales.repository.js';
 import { TemasRepository } from './temas.repository.js';
 
+//con avance no se borra: quien ya lo consulto conserva su registro
+export const CONTENIDO_CON_AVANCE = {
+  message: 'Algún empleado ya consultó este contenido: ocúltalo en lugar de eliminarlo.',
+  code: 'CONTENIDO_CON_AVANCE',
+};
+
 export const CONTENIDO_MODIFICADO = {
   message: 'Este curso cambió mientras lo editabas. Recarga para ver los cambios.',
   code: 'CURSO_MODIFICADO',
@@ -97,10 +103,11 @@ export class TemasService {
     return this.obtener(id);
   }
 
-  // No borrar con avance llega despues, con progreso_materiales e intentos.
+  // con avance se oculta (los intentos se revisaran cuando existan).
   // Los archivos de sus materiales se borran despues del commit: si la transaccion falla, siguen ahi.
   async eliminar(id: string, actor: UsuarioSesion): Promise<void> {
     const tema = await this.buscarEditable(id, actor);
+    if (await this.materialesRepository.tienenAvance({ temaId: id })) throw new ConflictException(CONTENIDO_CON_AVANCE);
     const archivoIds = await this.materialesRepository.archivosDeTema(id);
     await this.dataSource.transaction(async (manager) => {
       await this.temasRepository.eliminar(id, manager);

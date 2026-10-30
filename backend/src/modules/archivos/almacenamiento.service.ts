@@ -3,12 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { link, mkdir, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-// Guarda los archivos en una carpeta del servidor (el volumen "storage" de Docker).
-// En la base solo se guarda la ruta relativa (storage_key), nunca el contenido.
+//guarda los archivos en una carpeta del servidor (el volumen "storage" de Docker).
+//en la base solo se guarda la ruta relativa (storage_key), nunca el contenido.
 @Injectable()
 export class AlmacenamientoService {
   private readonly raiz: string;
-  // Multer escribe aqui los archivos grandes; esta dentro del storage para moverlos sin copiarlos
+  //multer escribe aqui los archivos grandes; esta dentro del storage para moverlos sin copiarlos
   readonly carpetaTemporal: string;
 
   constructor(config: ConfigService) {
@@ -19,11 +19,11 @@ export class AlmacenamientoService {
   async guardar(contenido: Buffer, storageKey: string): Promise<void> {
     const destino = this.rutaAbsoluta(storageKey);
     await mkdir(path.dirname(destino), { recursive: true });
-    // wx: falla si el archivo ya existe, asi nunca se sobrescribe otro
+    //wx: falla si el archivo ya existe, asi nunca se sobrescribe otro
     await writeFile(destino, contenido, { flag: 'wx' });
   }
 
-  // link falla si el destino ya existe (nunca sobrescribe) y no copia los datos: es el mismo disco
+  //link falla si el destino ya existe (nunca sobrescribe) y no copia los datos: es el mismo disco
   async mover(rutaTemporal: string, storageKey: string): Promise<void> {
     const destino = this.rutaAbsoluta(storageKey);
     await mkdir(path.dirname(destino), { recursive: true });

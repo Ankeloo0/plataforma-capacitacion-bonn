@@ -9,7 +9,7 @@ async function bootstrap() {
 
   configurarApp(app);
 
-  // En produccion el frontend y la API comparten origen (nginx), asi que CORS queda apagado.
+  //en produccion el frontend y la API comparten origen (nginx), asi que CORS queda apagado.
   const corsOrigin = config.get<string>('cors.origin');
   if (corsOrigin) {
     app.enableCors({ origin: corsOrigin.split(','), credentials: true });

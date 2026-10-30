@@ -41,7 +41,7 @@ import { TemasService } from './temas.service.js';
     DestinosRepository,
     DestinosService,
   ],
-  //el empleado ve el contenido de sus cursos
-  exports: [TemasService],
+  //el empleado ve el contenido de sus cursos; las evaluaciones se editan con su curso
+  exports: [CursosService, TemasService],
 })
 export class CursosModule {}

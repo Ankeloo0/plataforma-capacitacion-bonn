@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ROLES } from '../../common/constants/roles.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -7,7 +7,7 @@ import type { PaginatedResponseDto } from '../../common/dto/paginated-response.d
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AprendizajeService } from './aprendizaje.service.js';
 import type { MiCursoDetalleResponseDto, MiCursoResponseDto } from './dto/mi-curso-response.dto.js';
-import { QueryMisCursosDto } from './dto/mis-cursos.dto.js';
+import { PosicionVideoDto, QueryMisCursosDto } from './dto/mis-cursos.dto.js';
 
 @ApiTags('Mis cursos')
 @Roles(ROLES.EMPLEADO)
@@ -19,8 +19,8 @@ export class AprendizajeController {
     summary: 'Mis cursos',
     description:
       'Los cursos publicados que el empleado recibe por algún destino, una sola vez aunque lleguen por varios. ' +
-      'Obligatorios y próximos a vencer primero. Filtros: título, obligatorio y porVencer (con fecha límite que todavía no pasa). ' +
-      'Estado NO_INICIADO o VENCIDO.',
+      'Obligatorios y próximos a vencer primero. Filtros: título, obligatorio, porVencer (con fecha límite que todavía no pasa) y enProceso (con avance y sin vencer). ' +
+      'Cada curso trae su avance de 0 a 100, sus temas completados y su estado: NO_INICIADO, EN_PROCESO o VENCIDO.',
   })
   @Get()
   listar(@Query() query: QueryMisCursosDto, @UsuarioActual() actor: UsuarioSesion): Promise<PaginatedResponseDto<MiCursoResponseDto>> {
@@ -29,7 +29,9 @@ export class AprendizajeController {
 
   @ApiOperation({
     summary: 'Ver uno de mis cursos',
-    description: 'El curso con sus temas y materiales visibles, en orden. Si no lo recibe, 404 CURSO_NO_ENCONTRADO.',
+    description:
+      'El curso con sus temas y materiales visibles, en orden, con su avance. Cada tema trae su estado (COMPLETADO, DISPONIBLE o BLOQUEADO) ' +
+      'y cada material si ya lo completó. Si no lo recibe, 404 CURSO_NO_ENCONTRADO.',
   })
   @Get(':cursoId')
   obtener(
@@ -37,5 +39,44 @@ export class AprendizajeController {
     @UsuarioActual() actor: UsuarioSesion,
   ): Promise<MiCursoDetalleResponseDto> {
     return this.aprendizajeService.miCurso(cursoId, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Registrar que abrió un material',
+    description:
+      'Suma una consulta: la primera, la última y el total. 404 MATERIAL_NO_ENCONTRADO si no es de un curso suyo o está oculto; 422 TEMA_BLOQUEADO si su tema sigue bloqueado.',
+  })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('materiales/:materialId/consulta')
+  registrarConsulta(@Param('materialId', ParseUUIDPipe) materialId: string, @UsuarioActual() actor: UsuarioSesion): Promise<void> {
+    return this.aprendizajeService.registrarConsulta(materialId, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Marcar un material como completado',
+    description:
+      'Se completa solo según su tipo: el video al terminar, la página al llegar al final, la imagen al mostrarse y el PDF, el documento o el enlace al abrirlos. ' +
+      'Marcarlo otra vez no cambia nada. Mismos errores que la consulta.',
+  })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('materiales/:materialId/completar')
+  completar(@Param('materialId', ParseUUIDPipe) materialId: string, @UsuarioActual() actor: UsuarioSesion): Promise<void> {
+    return this.aprendizajeService.completar(materialId, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Guardar dónde se quedó en un video',
+    description:
+      'El segundo del video donde se quedó, para continuar desde ahí al volver; GET /mis-cursos/:cursoId lo devuelve en posicionSegundos. ' +
+      'Solo videos (422 MATERIAL_NO_ES_VIDEO). Mismos errores que la consulta.',
+  })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Put('materiales/:materialId/posicion')
+  guardarPosicion(
+    @Param('materialId', ParseUUIDPipe) materialId: string,
+    @Body() dto: PosicionVideoDto,
+    @UsuarioActual() actor: UsuarioSesion,
+  ): Promise<void> {
+    return this.aprendizajeService.guardarPosicion(materialId, dto.segundos, actor);
   }
 }

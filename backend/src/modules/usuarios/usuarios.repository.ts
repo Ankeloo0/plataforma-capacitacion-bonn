@@ -56,7 +56,7 @@ export class UsuariosRepository {
     return this.repo.findOneBy({ id });
   }
 
-  //cualquier rol; el numero es unico dentro de la empresa y no distingue mayusculas
+  //cualquier rol, el numero es unico dentro de la empresa y no distingue mayusculas
   buscarParaLogin(empresaId: string, numeroEmpleado: string): Promise<UsuarioConSucursal | null> {
     return this.conSucursal(
       this.repo

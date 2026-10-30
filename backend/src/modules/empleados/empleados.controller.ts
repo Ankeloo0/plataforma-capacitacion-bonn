@@ -26,7 +26,7 @@ import { ActualizarEmpleadoDto, CrearEmpleadoDto, QueryEmpleadosDto } from './dt
 import type { EmpleadoResponseDto } from './dto/empleado-response.dto.js';
 import { EmpleadosService } from './empleados.service.js';
 
-// Activar, desactivar, desbloquear y restablecer la contrasena estan en /usuarios/:usuarioId
+//activar, desactivar, desbloquear y restablecer la contrasena estan en /usuarios/:usuarioId
 @ApiTags('Empleados')
 @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
 @Controller('empleados')

@@ -24,7 +24,7 @@ interface FilaSucursal {
   marca_nombre: string;
 }
 
-// Permisos y sucursales de un administrador
+//permisos y sucursales de un administrador
 @Injectable()
 export class AlcanceRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -34,7 +34,7 @@ export class AlcanceRepository {
     return filas.map((f) => f.permiso);
   }
 
-  // Solo las que puede operar: sucursal activa de una empresa activa
+  //solo las que puede operar: sucursal activa de una empresa activa
   async sucursalesOperablesDe(usuarioId: string): Promise<string[]> {
     const filas: { id: string }[] = await this.dataSource.query(
       `SELECT s.id FROM administradores_sucursales a

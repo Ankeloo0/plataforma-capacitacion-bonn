@@ -36,6 +36,18 @@ export class MaterialesRepository {
     return filas.map((f) => f.archivo_id);
   }
 
+  // Algun empleado ya lo consulto: se oculta en lugar de borrarse
+  async tienenAvance(condicion: { materialId: string } | { temaId: string }): Promise<boolean> {
+    const [fila] =
+      'materialId' in condicion
+        ? await this.repo.query(`SELECT 1 FROM progreso_materiales WHERE material_id = $1 LIMIT 1`, [condicion.materialId])
+        : await this.repo.query(
+            `SELECT 1 FROM progreso_materiales p JOIN materiales m ON m.id = p.material_id WHERE m.tema_id = $1 LIMIT 1`,
+            [condicion.temaId],
+          );
+    return Boolean(fila);
+  }
+
   async imagenesDe(materialId: string): Promise<string[]> {
     const filas = await this.repo.manager.find(MaterialImagen, { where: { materialId }, select: { archivoId: true } });
     return filas.map((f) => f.archivoId);

@@ -9,7 +9,7 @@ import type { JwtPayload } from './jwt-payload.interface.js';
 
 export const COOKIE_SESION = 'bonn_sesion';
 
-// El token viaja solo en la cookie httpOnly: el JavaScript del navegador nunca lo ve
+//el token viaja solo en la cookie httpOnly: el JavaScript del navegador nunca lo ve
 function desdeCookie(req: Request): string | null {
   return (req.cookies as Record<string, string> | undefined)?.[COOKIE_SESION] ?? null;
 }
@@ -27,7 +27,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  // Lo que devuelve queda en request.user. null = 401.
+  //lo que devuelve queda en request.user. null = 401.
   validate(payload: JwtPayload): Promise<UsuarioSesion | null> {
     return this.authService.validarSesion(payload);
   }

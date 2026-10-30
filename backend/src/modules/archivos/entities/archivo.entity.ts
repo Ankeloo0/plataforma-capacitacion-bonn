@@ -18,7 +18,7 @@ export class Archivo {
   @Column({ name: 'mime_type', type: 'varchar', length: 100 })
   mimeType: string;
 
-  // bigint llega como texto desde pg
+  //bigint llega como texto desde pg
   @Column({ name: 'tamano_bytes', type: 'bigint' })
   tamanoBytes: string;
 

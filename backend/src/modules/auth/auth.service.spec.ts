@@ -6,6 +6,7 @@ import type { AlcanceService } from '../usuarios/alcance.service.js';
 import type { Usuario } from '../usuarios/entities/usuario.entity.js';
 import type { EmpresaDeUsuario, SucursalDeUsuario, UsuarioConSucursal } from '../usuarios/usuarios.repository.js';
 import type { UsuariosService } from '../usuarios/usuarios.service.js';
+import type { AccesosComoEmpleadoRepository } from './accesos-como-empleado.repository.js';
 import { AuthService } from './auth.service.js';
 
 const HASH = bcrypt.hashSync('Correcta123', 4);
@@ -62,6 +63,7 @@ function crear(encontrado: UsuarioConSucursal | null) {
   const servicio = new AuthService(
     usuarios as unknown as UsuariosService,
     alcance as unknown as AlcanceService,
+    {} as AccesosComoEmpleadoRepository,
     jwt,
     config as unknown as ConfigService,
   );

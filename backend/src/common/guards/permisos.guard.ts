@@ -11,7 +11,7 @@ const SIN_PERMISO = { message: 'No tienes permiso para esta acción.', code: 'SI
 
 // Corre despues de RolesGuard. Solo revisa a los administradores: el superusuario puede todo
 // y el empleado ya quedo limitado por @Roles. Una ruta de administrador sin @RequierePermiso
-// ni @PermisoNoRequerido se rechaza, para que un olvido no la deje abierta.
+// ni @PermisoNoRequerido se rechaza, para que un olvido no la deje abierta
 @Injectable()
 export class PermisosGuard implements CanActivate {
   private readonly logger = new Logger(PermisosGuard.name);

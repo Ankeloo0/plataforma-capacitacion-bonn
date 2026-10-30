@@ -17,6 +17,21 @@ export class EmpleadoDestinoDto {
   numeroEmpleado: string;
 }
 
+export class EmpleadoRepetidoDto {
+  id: string;
+  nombre: string;
+  numeroEmpleado: string;
+  sucursal: string;
+  //todos los destinos del curso por los que le llega, en el orden en que se agregaron
+  destinoIds: string[];
+}
+
+//solo los primeros; total dice cuantos son en realidad
+export class RepetidosDto {
+  total: number;
+  empleados: EmpleadoRepetidoDto[];
+}
+
 // Solo viene la referencia de su tipo; area y puesto, si el destino filtra por ellos
 export class DestinoResponseDto {
   id: string;
@@ -77,4 +92,15 @@ export class AsignadoResponseDto {
   static desde(a: EmpleadoAsignado): AsignadoResponseDto {
     return { ...a, asignadoEn: a.asignadoEn?.toISOString() ?? null };
   }
+}
+
+// Un curso publicado que se puede asignar a un empleado; asignado = ya le llega por algun destino
+export class CursoAsignableDto {
+  id: string;
+  titulo: string;
+  portadaUrl: string | null;
+  duracionHoras: number;
+  esObligatorio: boolean;
+  fechaLimite: string | null;
+  asignado: boolean;
 }

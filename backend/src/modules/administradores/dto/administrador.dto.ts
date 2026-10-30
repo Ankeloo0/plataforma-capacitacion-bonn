@@ -29,7 +29,7 @@ export class QueryAdministradoresDto extends PaginationQueryDto {
   activo?: boolean;
 }
 
-// La pantalla de permisos envia las dos listas completas
+//la pantalla de permisos envia las dos listas completas
 export class AccesoAdministradorDto {
   @IsArray()
   @ArrayMaxSize(TODOS_LOS_PERMISOS.length)

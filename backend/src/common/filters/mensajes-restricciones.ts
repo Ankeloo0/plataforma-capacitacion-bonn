@@ -48,6 +48,16 @@ export const MENSAJES_RESTRICCIONES: Record<string, { code: string; message: str
     message: 'El curso ya tiene ese destino.',
   },
 
+  // Migracion 9: evaluaciones
+  uq_evaluaciones_final: {
+    code: 'EVALUACION_FINAL_DUPLICADA',
+    message: 'El curso ya tiene su evaluación final.',
+  },
+  uq_evaluaciones_tema: {
+    code: 'EVALUACION_TEMA_DUPLICADA',
+    message: 'El tema ya tiene su evaluación.',
+  },
+
   // Migracion 6: numero de empleado en usuarios
   uq_usuarios_empresa_numero_ci: {
     code: 'EMPLEADO_NUMERO_DUPLICADO',

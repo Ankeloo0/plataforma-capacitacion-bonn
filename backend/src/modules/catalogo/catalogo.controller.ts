@@ -9,7 +9,7 @@ import { CatalogoService } from './catalogo.service.js';
 import { ActualizarAreaDto, ActualizarPuestoDto, CrearAreaDto, CrearPuestoDto, QueryAreasDto, QueryPuestosDto } from './dto/catalogo.dto.js';
 import type { AreaResponseDto, PuestoResponseDto } from './dto/catalogo-response.dto.js';
 
-// Recurso de toda la plataforma: no se filtra por alcance, basta el permiso
+//recurso de toda la plataforma: no se filtra por alcance, basta el permiso
 @ApiTags('Catálogo de áreas y puestos')
 @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
 @RequierePermiso(PERMISOS.CATALOGO_GESTIONAR)
@@ -17,7 +17,7 @@ import type { AreaResponseDto, PuestoResponseDto } from './dto/catalogo-response
 export class CatalogoController {
   constructor(private readonly catalogoService: CatalogoService) {}
 
-  // Lo usan los selectores de empleados y de destinos de cualquier administrador
+  //lo usan los selectores de empleados y de destinos de cualquier administrador
   @ApiOperation({ summary: 'Listar áreas', description: 'Catálogo completo, sin paginar, con sus puestos y cuántos empleados, sucursales y empresas la usan.' })
   @PermisoNoRequerido()
   @Get('areas')

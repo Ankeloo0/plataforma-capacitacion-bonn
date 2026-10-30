@@ -10,7 +10,7 @@ const SIN_ALCANCE: Alcance = { sinLimite: false, sucursalIds: [] };
 export class AlcanceService {
   constructor(private readonly alcanceRepository: AlcanceRepository) {}
 
-  // Se llama en cada peticion: quitar un permiso o una sucursal tiene efecto inmediato
+  //se llama en cada peticion: quitar un permiso o una sucursal tiene efecto inmediato
   async cargar(usuario: { id: string; rol: Rol }): Promise<{ permisos: Permiso[]; alcance: Alcance }> {
     if (usuario.rol === ROLES.SUPERUSUARIO) {
       return { permisos: TODOS_LOS_PERMISOS, alcance: { sinLimite: true, sucursalIds: [] } };
@@ -44,9 +44,9 @@ export class AlcanceService {
     await this.alcanceRepository.reemplazarAcceso(usuarioId, [...new Set(permisos)], unicas, actorId);
   }
 
-  // Sucursal de un empleado nuevo o trasladado (punto 6). Fuera del alcance responde 404,
-  // como si no existiera. Una sucursal o empresa inactiva solo puede llegar del superusuario: el alcance
-  // del administrador ya no la incluye.
+  //sucursal de un empleado nuevo o trasladado. Fuera del alcance responde 404,
+  //como si no existiera. Una sucursal o empresa inactiva solo puede llegar del superusuario: el alcance
+  //del administrador ya no la incluye.
   async exigirSucursal(alcance: Alcance, sucursalId: string): Promise<{ id: string; empresaId: string }> {
     const sucursal = alcanceIncluye(alcance, sucursalId) ? await this.alcanceRepository.sucursalParaEmpleado(sucursalId) : null;
     if (!sucursal) throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
@@ -60,7 +60,7 @@ export class AlcanceService {
   }
 }
 
-// Para los repositorios: true si la sucursal esta en el alcance
+//para los repositorios: true si la sucursal esta en el alcance
 export function alcanceIncluye(alcance: Alcance, sucursalId: string | null): boolean {
   return alcance.sinLimite || (sucursalId !== null && alcance.sucursalIds.includes(sucursalId));
 }

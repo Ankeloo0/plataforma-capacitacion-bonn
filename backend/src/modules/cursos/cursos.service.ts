@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { PERMISOS, type Permiso } from '../../common/constants/permisos.js';
 import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
@@ -189,6 +189,11 @@ export class CursosService {
     return curso;
   }
 
+  // Las evaluaciones no cambian la duracion, pero si quien modifico el curso por ultima vez
+  marcarModificado(cursoId: string, actorId: string, manager: EntityManager): Promise<void> {
+    return this.cursosRepository.marcarModificado(cursoId, actorId, manager);
+  }
+
   private async buscarConDestinos(id: string, actor: UsuarioSesion): Promise<Curso & CursoConDestinos> {
     const curso = await this.cursosRepository.buscarPorId(id);
     if (!curso) throw new NotFoundException(CURSO_NO_ENCONTRADO);
@@ -230,7 +235,7 @@ export class CursosService {
     throw new ForbiddenException(CURSO_NO_EDITABLE);
   }
 
-  //la evaluacion final se exige cuando existan las evaluaciones
+  //contenido y evaluaciones; la de un tema es opcional, pero si existe debe estar completa
   private async exigirContenido(id: string): Promise<void> {
     if ((await this.cursosRepository.contarTemasVisibles(id)) === 0) {
       throw new UnprocessableEntityException({
@@ -242,6 +247,22 @@ export class CursosService {
     if (vacios.length > 0) {
       throw new UnprocessableEntityException({
         message: `Cada tema visible necesita al menos un material visible. Revisa: ${vacios.map((t) => `"${t}"`).join(', ')}.`,
+        code: 'CURSO_INCOMPLETO',
+      });
+    }
+    if (!(await this.cursosRepository.tieneEvaluacionFinal(id))) {
+      throw new UnprocessableEntityException({
+        message: 'Agrega la evaluación final del curso antes de publicarlo.',
+        code: 'CURSO_INCOMPLETO',
+      });
+    }
+    const incompletas = await this.cursosRepository.evaluacionesIncompletas(id);
+    if (incompletas.length > 0) {
+      const detalle = incompletas.map((e) =>
+        e.activas === 0 ? `"${e.titulo}" no tiene preguntas activas` : `"${e.titulo}" pide ${e.porIntento} preguntas por intento y tiene ${e.activas}`,
+      );
+      throw new UnprocessableEntityException({
+        message: `Revisa las evaluaciones: ${detalle.join('; ')}.`,
         code: 'CURSO_INCOMPLETO',
       });
     }

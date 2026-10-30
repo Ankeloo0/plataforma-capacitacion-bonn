@@ -1,12 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
@@ -15,9 +16,18 @@ import { CatalogoService } from '../catalogo/catalogo.service.js';
 import { alcanceIncluye } from '../usuarios/alcance.service.js';
 import { CursosService } from './cursos.service.js';
 import { type DestinoDetalle, DestinosRepository } from './destinos.repository.js';
-import type { CrearDestinoDto, QueryAsignadosDto } from './dto/destino.dto.js';
-import { AsignadoResponseDto, DestinoResponseDto } from './dto/destino-response.dto.js';
+import { QueryCursosDto } from './dto/curso.dto.js';
+import {
+  type AsignarCursosDto,
+  type CrearDestinoDto,
+  PLAZOS_EXISTENTES,
+  type PlazoExistente,
+  type QueryAsignadosDto,
+  type QueryCursosAsignablesDto,
+} from './dto/destino.dto.js';
+import { AsignadoResponseDto, type CursoAsignableDto, DestinoResponseDto, type RepetidosDto } from './dto/destino-response.dto.js';
 import { TIPOS_DESTINO, type TipoDestino } from './entities/curso-destino.entity.js';
+import { ESTADOS_CURSO } from './entities/curso.entity.js';
 
 type ColumnaDestino = 'empresaId' | 'marcaId' | 'sucursalId' | 'empleadoId';
 
@@ -30,6 +40,9 @@ const COLUMNA_DEL_TIPO: Record<TipoDestino, { columna: ColumnaDestino; falta: st
 };
 
 const COLUMNAS: ColumnaDestino[] = ['empresaId', 'marcaId', 'sucursalId', 'empleadoId'];
+
+//cuantos empleados repetidos se devuelven; el total siempre es el real
+const LIMITE_REPETIDOS = 50;
 
 const DESTINO_NO_ENCONTRADO = { message: 'El destino no existe.', code: 'DESTINO_NO_ENCONTRADO' };
 
@@ -83,6 +96,7 @@ export class DestinosService {
         },
         manager,
       );
+      if (dias !== null) await this.resolverPlazos(nuevo.id, cursoId, dias, datos.plazoExistente, manager);
       const recibieron = await this.asignacionesService.sincronizar({ cursoId }, manager);
       return { destino: nuevo, nuevos: recibieron.length };
     });
@@ -90,6 +104,49 @@ export class DestinosService {
     const respuesta = DestinoResponseDto.desde(detalle!, puedeRetirar(detalle!, actor));
     respuesta.empleadosNuevos = nuevos;
     return respuesta;
+  }
+
+  // Quien ya tiene el curso conserva su fecha salvo que se pida otra cosa. Si el destino nuevo
+  // le daria otro plazo, quien asigna decide; sin decision responde 409 con a quienes afecta y por que destino.
+  private async resolverPlazos(
+    destinoId: string,
+    cursoId: string,
+    dias: number,
+    decision: PlazoExistente | undefined,
+    manager: EntityManager,
+  ): Promise<void> {
+    const afectados = await this.asignacionesService.conOtroPlazo(destinoId, manager);
+    if (afectados.length === 0) return;
+    if (!decision) {
+      const conteo = new Map<string, number>();
+      for (const id of afectados.flatMap((a) => a.destinoIds)) conteo.set(id, (conteo.get(id) ?? 0) + 1);
+      throw new ConflictException({
+        message:
+          afectados.length === 1
+            ? '1 empleado ya tiene el curso con otro plazo. Elige qué fecha límite debe tener.'
+            : `${afectados.length} empleados ya tienen el curso con otro plazo. Elige qué fecha límite deben tener.`,
+        code: 'DESTINO_CAMBIA_PLAZOS',
+        detalle: {
+          total: afectados.length,
+          porDestino: [...conteo].map(([id, empleados]) => ({ destinoId: id, empleados })),
+          nuevaFecha: await this.asignacionesService.hoyMas(dias),
+        },
+      });
+    }
+    if (decision === PLAZOS_EXISTENTES.CAMBIAR) {
+      await this.asignacionesService.cambiarPlazo(
+        cursoId,
+        afectados.map((a) => a.empleadoId),
+        dias,
+        manager,
+      );
+    }
+  }
+
+  //no se impide: el curso cuenta una vez, pero quien asigna debe saber a quien le llega por varios destinos
+  async repetidos(cursoId: string, actor: UsuarioSesion): Promise<RepetidosDto> {
+    await this.cursosService.buscarVisible(cursoId, actor);
+    return this.destinosRepository.repetidos(cursoId, actor.alcance, LIMITE_REPETIDOS);
   }
 
   // El avance y los certificados se conservan; solo se quita la fecha de quien ya no lo recibe
@@ -106,6 +163,73 @@ export class DestinosService {
     await this.dataSource.transaction(async (manager) => {
       await this.destinosRepository.eliminar(id, manager);
       await this.asignacionesService.sincronizar({ cursoId: destino.cursoId }, manager);
+    });
+  }
+
+  // Desde el empleado: los cursos publicados que quien asigna puede ver, con los que ya recibe marcados
+  async cursosAsignables(
+    empleadoId: string,
+    filtros: QueryCursosAsignablesDto,
+    actor: UsuarioSesion,
+  ): Promise<PaginatedResponseDto<CursoAsignableDto>> {
+    await this.exigirReferencias({ tipo: TIPOS_DESTINO.EMPLEADO, empleadoId }, actor);
+    const consulta = Object.assign(new QueryCursosDto(), {
+      page: filtros.page,
+      limit: filtros.limit,
+      search: filtros.search,
+      estado: ESTADOS_CURSO.PUBLICADO,
+    });
+    const { data, meta } = await this.cursosService.listar(consulta, actor);
+    const asignados = new Set(await this.asignacionesService.cursosQueRecibe(empleadoId, data.map((c) => c.id)));
+    const cursos = data.map((c) => ({
+      id: c.id,
+      titulo: c.titulo,
+      portadaUrl: c.portadaUrl,
+      duracionHoras: c.duracionHoras,
+      esObligatorio: c.esObligatorio,
+      fechaLimite: c.fechaLimite,
+      asignado: asignados.has(c.id),
+    }));
+    return PaginatedResponseDto.crear(cursos, meta.total, filtros);
+  }
+
+  // Un destino EMPLEADO por curso, todos o ninguno. Solo cursos publicados que el empleado todavia no recibe;
+  // los dias no aplican a los cursos con fecha limite fija
+  async asignarCursos(empleadoId: string, datos: AsignarCursosDto, actor: UsuarioSesion): Promise<void> {
+    await this.exigirReferencias({ tipo: TIPOS_DESTINO.EMPLEADO, empleadoId }, actor);
+    const cursos = await Promise.all(datos.cursoIds.map((id) => this.cursosService.buscarVisible(id, actor)));
+
+    const noPublicado = cursos.find((c) => c.estado !== ESTADOS_CURSO.PUBLICADO);
+    if (noPublicado) {
+      throw new UnprocessableEntityException({
+        message: `El curso "${noPublicado.titulo}" no está publicado.`,
+        code: 'CURSO_NO_PUBLICADO',
+      });
+    }
+    const yaRecibe = new Set(await this.asignacionesService.cursosQueRecibe(empleadoId, datos.cursoIds));
+    const repetido = cursos.find((c) => yaRecibe.has(c.id));
+    if (repetido) {
+      throw new ConflictException({
+        message: `El empleado ya recibe el curso "${repetido.titulo}".`,
+        code: 'CURSO_YA_ASIGNADO',
+      });
+    }
+
+    const dias = datos.diasParaCompletar ?? null;
+    await this.dataSource.transaction(async (manager) => {
+      for (const curso of cursos) {
+        await this.destinosRepository.crear(
+          {
+            cursoId: curso.id,
+            tipo: TIPOS_DESTINO.EMPLEADO,
+            empleadoId,
+            diasParaCompletar: curso.fechaLimite ? null : dias,
+            creadoPor: actor.id,
+          },
+          manager,
+        );
+      }
+      await this.asignacionesService.sincronizar({ empleadoId }, manager);
     });
   }
 

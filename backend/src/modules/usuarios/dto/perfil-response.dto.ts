@@ -35,6 +35,8 @@ export class PerfilResponseDto {
   // Empleado: su sucursal y sus datos laborales
   sucursal: SucursalResumenDto | null;
   empleado: DatosLaboralesDto | null;
+  //si el superusuario o un administrador entro como este empleado; la interfaz muestra la barra para volver
+  entradoPor: { id: string; nombre: string } | null;
 
   static desde(
     { usuario, empresa, sucursal }: UsuarioConSucursal,
@@ -57,6 +59,7 @@ export class PerfilResponseDto {
       sucursales: sucursales.filter((s) => s.activo && s.empresa.activo).map(resumen),
       sucursal: sucursal ? resumen(sucursal) : null,
       empleado: laborales,
+      entradoPor: null,
     };
   }
 }

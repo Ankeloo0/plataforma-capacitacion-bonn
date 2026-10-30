@@ -15,7 +15,8 @@ export class MustChangePasswordGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, destinos)) return true;
 
     const usuario = context.switchToHttp().getRequest<Request & { user?: UsuarioSesion }>().user;
-    if (!usuario?.debeCambiarPassword) return true;
+    //quien entra como el empleado no crea su contrasena
+    if (!usuario?.debeCambiarPassword || usuario.entradoPor) return true;
     if (this.reflector.getAllAndOverride<boolean>(PERMITIDO_CON_PASSWORD_TEMPORAL_KEY, destinos)) return true;
 
     throw new ForbiddenException({

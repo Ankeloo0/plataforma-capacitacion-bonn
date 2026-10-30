@@ -20,6 +20,11 @@ export interface AsignacionNueva {
   cursoId: string;
 }
 
+export interface EmpleadoConOtroPlazo {
+  empleadoId: string;
+  destinoIds: string[];
+}
+
 export interface EmpleadoAsignado {
   empleadoId: string;
   nombres: string;
@@ -55,6 +60,8 @@ export interface FiltroCursosDelEmpleado {
   obligatorio?: boolean;
   //con fecha limite que todavia no pasa
   porVencer?: boolean;
+  //con algun material visible completado y sin vencer
+  enProceso?: boolean;
   offset: number;
   limit: number;
 }
@@ -103,6 +110,44 @@ export class AsignacionesRepository {
       [zonaHoraria, ...agregar.params],
     );
     return filas;
+  }
+
+  //quienes ya tienen el curso y coinciden con el destino, pero su fecha limite no es la que darian sus dias;
+  //con los otros destinos por los que lo reciben
+  async conOtroPlazo(destinoId: string, zonaHoraria: string, manager: EntityManager): Promise<EmpleadoConOtroPlazo[]> {
+    return manager.query(
+      `SELECT e.id AS "empleadoId",
+              ARRAY(SELECT d.id FROM cursos_destinos d
+                    WHERE d.curso_id = a.curso_id AND d.id <> $1 AND ${DESTINO_COINCIDE}
+                    ORDER BY d.creado_en) AS "destinoIds"
+       FROM cursos_destinos d
+       JOIN cursos_asignaciones a ON a.curso_id = d.curso_id
+       JOIN empleados e  ON e.id = a.empleado_id
+       JOIN usuarios u   ON u.id = e.usuario_id  AND u.activo
+       JOIN sucursales s ON s.id = u.sucursal_id AND s.activo
+       JOIN empresas m   ON m.id = s.empresa_id  AND m.activo
+       JOIN puestos p    ON p.id = e.puesto_id
+       WHERE d.id = $1 AND ${DESTINO_COINCIDE}
+         AND a.fecha_limite IS DISTINCT FROM (a.asignado_en AT TIME ZONE $2)::date + d.dias_para_completar`,
+      [destinoId, zonaHoraria],
+    );
+  }
+
+  //la nueva fecha limite se cuenta desde hoy en la zona de la plataforma
+  async cambiarPlazo(cursoId: string, empleadoIds: string[], dias: number, zonaHoraria: string, manager: EntityManager): Promise<void> {
+    await manager.query(
+      `UPDATE cursos_asignaciones SET fecha_limite = (now() AT TIME ZONE $1)::date + $2::int
+       WHERE curso_id = $3 AND empleado_id = ANY($4)`,
+      [zonaHoraria, dias, cursoId, empleadoIds],
+    );
+  }
+
+  async hoyMas(dias: number, zonaHoraria: string): Promise<string> {
+    const [{ fecha }] = await this.dataSource.query(`SELECT to_char((now() AT TIME ZONE $1)::date + $2::int, 'YYYY-MM-DD') AS fecha`, [
+      zonaHoraria,
+      dias,
+    ]);
+    return fecha;
   }
 
   //quienes reciben el curso y por que destinos; el administrador solo ve los de sus sucursales
@@ -165,6 +210,13 @@ export class AsignacionesRepository {
     }
     if (filtros.obligatorio) donde += ' AND c.es_obligatorio';
     if (filtros.porVencer) donde += ' AND v.fecha_limite >= hoy.dia';
+    if (filtros.enProceso) {
+      donde += ` AND coalesce(v.fecha_limite >= hoy.dia, true)
+                 AND EXISTS (SELECT 1 FROM progreso_materiales pm
+                             JOIN materiales m ON m.id = pm.material_id AND m.activo
+                             JOIN temas t ON t.id = m.tema_id AND t.activo
+                             WHERE t.curso_id = v.curso_id AND pm.empleado_id = v.empleado_id AND pm.completado_en IS NOT NULL)`;
+    }
     //hoy en la zona de la plataforma, no en la del servidor
     const desde = `FROM v_cursos_asignados v
        JOIN empleados e ON e.id = v.empleado_id
@@ -195,6 +247,16 @@ export class AsignacionesRepository {
       [usuarioId, cursoId],
     );
     return Boolean(fila);
+  }
+
+  //de esos cursos, los que el empleado recibe hoy por algun destino; solo cursos publicados
+  async cursosQueRecibe(empleadoId: string, cursoIds: string[]): Promise<string[]> {
+    if (cursoIds.length === 0) return [];
+    const filas: { cursoId: string }[] = await this.dataSource.query(
+      `SELECT DISTINCT curso_id AS "cursoId" FROM v_cursos_asignados WHERE empleado_id = $1 AND curso_id = ANY($2)`,
+      [empleadoId, cursoIds],
+    );
+    return filas.map((f) => f.cursoId);
   }
 
   //si algun destino del curso llega a alguna de esas sucursales, en cualquier estado del curso

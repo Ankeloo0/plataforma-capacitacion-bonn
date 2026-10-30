@@ -8,8 +8,8 @@ import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.
 import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { DestinosService } from './destinos.service.js';
-import { CrearDestinoDto, QueryAsignadosDto } from './dto/destino.dto.js';
-import type { AsignadoResponseDto, DestinoResponseDto } from './dto/destino-response.dto.js';
+import { AsignarCursosDto, CrearDestinoDto, QueryAsignadosDto, QueryCursosAsignablesDto } from './dto/destino.dto.js';
+import type { AsignadoResponseDto, CursoAsignableDto, DestinoResponseDto, RepetidosDto } from './dto/destino-response.dto.js';
 
 @ApiTags('Destinos')
 @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
@@ -30,11 +30,25 @@ export class DestinosController {
   }
 
   @ApiOperation({
+    summary: 'Empleados que reciben el curso por más de un destino',
+    description:
+      'Empleados activos que coinciden con dos o más destinos del curso, aunque siga en borrador, con los destinos por los que les llega. ' +
+      'Trae los primeros 50 y el total. Es una advertencia: no se impide. Al administrador solo se le cuentan los de sus sucursales.',
+  })
+  @Get('cursos/:id/destinos/repetidos')
+  repetidos(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() actor: UsuarioSesion): Promise<RepetidosDto> {
+    return this.destinosService.repetidos(id, actor);
+  }
+
+  @ApiOperation({
     summary: 'Agregar un destino',
     description:
       'El tipo lleva solo su dato (empresaId, marcaId, sucursalId o empleadoId; ninguno para TODOS) y, salvo EMPLEADO, un área o un puesto opcional. ' +
       'diasParaCompletar da el plazo contado desde que cada empleado recibe el curso; con fecha límite fija en el curso responde 422 DESTINO_DIAS_CON_FECHA_FIJA. ' +
       'Un administrador solo crea destinos SUCURSAL y EMPLEADO de sus sucursales (403 DESTINO_FUERA_DE_ALCANCE). Un destino repetido responde 409 DESTINO_DUPLICADO. ' +
+      'Si diasParaCompletar le daría otro plazo a empleados que ya tienen el curso, responde 409 DESTINO_CAMBIA_PLAZOS con detalle ' +
+      '{ total, porDestino: [{ destinoId, empleados }], nuevaFecha } y no guarda nada; se repite con plazoExistente: CONSERVAR (su fecha no cambia) ' +
+      'o CAMBIAR (vence en nuevaFecha, los días contados desde hoy). Quien recibe el curso por primera vez tiene el plazo más corto de sus destinos. ' +
       'empleadosNuevos dice a cuántos empleados les llegó el curso por primera vez (0 en borrador).',
   })
   @Post('cursos/:id/destinos')
@@ -55,6 +69,38 @@ export class DestinosController {
   @Delete('destinos/:id')
   retirar(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() actor: UsuarioSesion): Promise<void> {
     return this.destinosService.retirar(id, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Cursos que se pueden asignar a un empleado',
+    description:
+      'Los cursos publicados que quien consulta puede ver, con asignado = true si el empleado ya los recibe por algún destino. ' +
+      'Un empleado fuera de las sucursales del administrador responde 404 EMPLEADO_NO_ENCONTRADO; uno dado de baja, 422 EMPLEADO_INACTIVO.',
+  })
+  @Get('empleados/:id/cursos-asignables')
+  cursosAsignables(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: QueryCursosAsignablesDto,
+    @UsuarioActual() actor: UsuarioSesion,
+  ): Promise<PaginatedResponseDto<CursoAsignableDto>> {
+    return this.destinosService.cursosAsignables(id, query, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Asignar cursos a un empleado',
+    description:
+      'Crea un destino EMPLEADO en cada curso, todos en una transacción. Solo cursos publicados (422 CURSO_NO_PUBLICADO) que el empleado ' +
+      'todavía no recibe (409 CURSO_YA_ASIGNADO). diasParaCompletar se aplica a los cursos sin fecha límite fija; los que la tienen conservan su fecha. ' +
+      'Un empleado fuera de las sucursales del administrador responde 404.',
+  })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('empleados/:id/cursos')
+  asignarCursos(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AsignarCursosDto,
+    @UsuarioActual() actor: UsuarioSesion,
+  ): Promise<void> {
+    return this.destinosService.asignarCursos(id, dto, actor);
   }
 
   @ApiOperation({

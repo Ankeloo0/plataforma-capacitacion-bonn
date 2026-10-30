@@ -42,9 +42,9 @@ export class EmpleadosService {
     return EmpleadoResponseDto.desde(empleado);
   }
 
-  // la cuenta y los datos laborales se guardan juntos o no se guarda nada.
-  // Si el numero ya existe en la empresa, el UNIQUE de la base responde 409.
-  // Recibe en ese momento los cursos de su sucursal y su puesto, con su plazo completo.
+  //la cuenta y los datos laborales se guardan juntos o no se guarda nada.
+  //si el numero ya existe en la empresa, el UNIQUE de la base responde 409.
+  //recibe en ese momento los cursos de su sucursal y su puesto, con su plazo completo.
   async crear(datos: CrearEmpleadoDto, actor: UsuarioSesion): Promise<EmpleadoResponseDto> {
     const sucursal = await this.alcanceService.exigirSucursal(actor.alcance, datos.sucursalId);
     await this.catalogoService.exigirPuestoActivo(datos.puestoId);

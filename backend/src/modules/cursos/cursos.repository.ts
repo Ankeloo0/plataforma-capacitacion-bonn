@@ -19,6 +19,12 @@ const llegaA = (condicion: string) =>
   `EXISTS (SELECT 1 FROM cursos_destinos d JOIN sucursales s ON ${DESTINO_LLEGA_A_SUCURSAL}
            WHERE d.curso_id = c.id AND ${condicion})`;
 
+export interface EvaluacionIncompleta {
+  titulo: string;
+  activas: number;
+  porIntento: number | null;
+}
+
 export interface CursoDetalle {
   curso: Curso;
   creadoPorNombre: string | null;
@@ -135,6 +141,26 @@ export class CursosRepository {
     return filas.map((f) => f.titulo);
   }
 
+  async tieneEvaluacionFinal(id: string): Promise<boolean> {
+    const [fila] = await this.repo.query(`SELECT 1 FROM evaluaciones WHERE curso_id = $1`, [id]);
+    return Boolean(fila);
+  }
+
+  // La final y las de temas visibles sin preguntas activas, o con menos de las que piden por intento
+  async evaluacionesIncompletas(id: string): Promise<EvaluacionIncompleta[]> {
+    return this.repo.query(
+      `SELECT e.titulo, count(p.id)::int AS activas, e.preguntas_por_intento AS "porIntento"
+       FROM evaluaciones e
+       LEFT JOIN temas t ON t.id = e.tema_id
+       LEFT JOIN preguntas p ON p.evaluacion_id = e.id AND p.activo
+       WHERE e.curso_id = $1 OR (t.curso_id = $1 AND t.activo)
+       GROUP BY e.id, t.orden
+       HAVING count(p.id) < greatest(1, coalesce(e.preguntas_por_intento, 1))
+       ORDER BY t.orden NULLS LAST`,
+      [id],
+    );
+  }
+
   async archivosDeMateriales(id: string): Promise<string[]> {
     const filas: { archivo_id: string }[] = await this.repo.query(
       `SELECT m.archivo_id FROM materiales m JOIN temas t ON t.id = m.tema_id
@@ -169,6 +195,10 @@ export class CursosRepository {
        WHERE id = $1`,
       [cursoId, actorId],
     );
+  }
+
+  async marcarModificado(cursoId: string, actorId: string, manager: EntityManager): Promise<void> {
+    await manager.query(`UPDATE cursos SET actualizado_por = $2, actualizado_en = now() WHERE id = $1`, [cursoId, actorId]);
   }
 
   private conAuditoria(consulta: SelectQueryBuilder<Curso>): SelectQueryBuilder<Curso> {

@@ -17,7 +17,7 @@ import type { ActualizarMaterialDto, CrearMaterialDto } from './dto/contenido.dt
 import { MaterialResponseDto } from './dto/contenido-response.dto.js';
 import { type Material, TIPOS_MATERIAL, type TipoMaterial } from './entities/material.entity.js';
 import { MaterialesRepository } from './materiales.repository.js';
-import { CONTENIDO_MODIFICADO, mismosElementos, TemasService } from './temas.service.js';
+import { CONTENIDO_CON_AVANCE, CONTENIDO_MODIFICADO, mismosElementos, TemasService } from './temas.service.js';
 import type { Tema } from './entities/tema.entity.js';
 
 // Lo que se guarda de un archivo segun el tipo del material: duracion del video y texto del PDF
@@ -128,10 +128,11 @@ export class MaterialesService {
     return this.obtener(id);
   }
 
-  // No borrar con avance llega despues. El archivo y las imagenes de una pagina se borran
+  // con avance se oculta. El archivo y las imagenes de una pagina se borran
   // despues del commit; sus filas en materiales_imagenes se van con el material (CASCADE).
   async eliminar(id: string, actor: UsuarioSesion): Promise<void> {
     const { material, tema } = await this.buscarEditable(id, actor);
+    if (await this.materialesRepository.tienenAvance({ materialId: id })) throw new ConflictException(CONTENIDO_CON_AVANCE);
     const imagenes = await this.materialesRepository.imagenesDe(id);
     await this.dataSource.transaction(async (manager) => {
       await this.materialesRepository.eliminar(id, manager);

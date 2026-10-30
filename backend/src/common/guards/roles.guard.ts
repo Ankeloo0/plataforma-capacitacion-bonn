@@ -15,13 +15,13 @@ import type { UsuarioSesion } from '../interfaces/usuario-sesion.interface.js';
 
 // Autorizacion por rol, registrada de forma global en AppModule.
 //
-// 1. Las rutas @Public() pasan sin revisar nada.
-// 2. Sin usuario en la peticion -> 401.
-// 3. Ruta sin @Roles -> 403: toda ruta debe declarar sus roles para que un olvido no la deje abierta.
-// 4. Rol no incluido -> 403.
+//las rutas @Public() pasan sin revisar nada.
+//sin usuario en la peticion - 401.
+//ruta sin @Roles - 403: toda ruta debe declarar sus roles para que un olvido no la deje abierta.
+//rol no incluido - 403.
 //
-// Es comodidad y orden para los controllers; la pertenencia a la empresa y la propiedad
-// del recurso se validan en cada service.
+//es comodidad y orden para los controllers; la pertenencia a la empresa y la propiedad
+//del recurso se validan en cada service
 @Injectable()
 export class RolesGuard implements CanActivate {
   private readonly logger = new Logger(RolesGuard.name);

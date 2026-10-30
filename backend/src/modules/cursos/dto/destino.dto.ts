@@ -1,10 +1,13 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { Recortar } from '../../../common/utils/transformaciones.js';
 import { TIPOS_DESTINO, type TipoDestino } from '../entities/curso-destino.entity.js';
 
 const ID_INVALIDO = { message: 'El identificador no es válido.' };
+
+export const PLAZOS_EXISTENTES = { CONSERVAR: 'CONSERVAR', CAMBIAR: 'CAMBIAR' } as const;
+export type PlazoExistente = (typeof PLAZOS_EXISTENTES)[keyof typeof PLAZOS_EXISTENTES];
 
 // Cada tipo usa solo su columna (EMPRESA -> empresaId, ...); el servicio revisa la combinacion.
 // El area o el puesto filtran cualquier tipo menos EMPLEADO.
@@ -43,6 +46,11 @@ export class CrearDestinoDto {
   @Min(1, { message: 'Los días para completar van de 1 a 999.' })
   @Max(999, { message: 'Los días para completar van de 1 a 999.' })
   diasParaCompletar?: number | null;
+
+  // Si sus dias cambian el plazo de quien ya tiene el curso: conservar su fecha o darle los dias desde hoy
+  @IsOptional()
+  @IsIn(Object.values(PLAZOS_EXISTENTES), { message: 'Elige qué fecha límite deben tener quienes ya tienen el curso.' })
+  plazoExistente?: PlazoExistente;
 }
 
 export class QueryAsignadosDto extends PaginationQueryDto {
@@ -51,5 +59,32 @@ export class QueryAsignadosDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  search?: string;
+}
+
+// Asignar cursos desde el empleado: un destino EMPLEADO por curso. Los dias valen para los cursos
+// sin fecha limite fija; los que la tienen conservan su fecha.
+export class AsignarCursosDto {
+  @IsArray({ message: 'Elige al menos un curso.' })
+  @ArrayMinSize(1, { message: 'Elige al menos un curso.' })
+  @ArrayMaxSize(50, { message: 'Asigna hasta 50 cursos a la vez.' })
+  @ArrayUnique({ message: 'Un curso viene repetido.' })
+  @IsUUID('all', { each: true, ...ID_INVALIDO })
+  cursoIds: string[];
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Los días para completar deben ser un número entero.' })
+  @Min(1, { message: 'Los días para completar van de 1 a 999.' })
+  @Max(999, { message: 'Los días para completar van de 1 a 999.' })
+  diasParaCompletar?: number | null;
+}
+
+export class QueryCursosAsignablesDto extends PaginationQueryDto {
+  // Busca en el titulo
+  @Recortar()
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
   search?: string;
 }

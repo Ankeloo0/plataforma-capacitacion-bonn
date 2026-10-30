@@ -33,7 +33,7 @@ export class AdministradoresService {
     return PaginatedResponseDto.crear(administradores.map((a) => AdministradorResumenDto.resumen(a)), total, filtros);
   }
 
-  // Nace sin permisos ni sucursales
+  //nace sin permisos ni sucursales
   async crear(datos: CrearAdministradorDto, actorId: string): Promise<UsuarioResponseDto> {
     await this.empresasService.exigirActiva(datos.empresaId);
     const administrador = await this.usuariosService.crear(
@@ -80,7 +80,7 @@ export class AdministradoresService {
     return UsuarioResponseDto.desde(await this.usuariosService.quitarFoto(administrador, actor.id));
   }
 
-  // Tiene efecto en la siguiente peticion del administrador, sin cerrar su sesion
+  //tiene efecto en la siguiente peticion del administrador, sin cerrar su sesion
   async reemplazarAcceso(id: string, datos: AccesoAdministradorDto, actorId: string): Promise<AdministradorDetalleDto> {
     await this.usuariosService.obtenerAdministrador(id);
     await this.alcanceService.reemplazarAcceso(id, datos.permisos, datos.sucursalIds, actorId);

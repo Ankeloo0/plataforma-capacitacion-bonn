@@ -8,6 +8,7 @@ import {
   AsignacionesRepository,
   type CursoDelEmpleado,
   type EmpleadoAsignado,
+  type EmpleadoConOtroPlazo,
   type FiltroAsignaciones,
   type FiltroCursosDelEmpleado,
 } from './asignaciones.repository.js';
@@ -39,6 +40,18 @@ export class AsignacionesService {
     if (nuevas.length) this.logger.log(`Asignaciones: ${nuevas.length} empleados recibieron cursos sin fecha`);
   }
 
+  conOtroPlazo(destinoId: string, manager: EntityManager): Promise<EmpleadoConOtroPlazo[]> {
+    return this.asignacionesRepository.conOtroPlazo(destinoId, this.zonaHoraria, manager);
+  }
+
+  cambiarPlazo(cursoId: string, empleadoIds: string[], dias: number, manager: EntityManager): Promise<void> {
+    return this.asignacionesRepository.cambiarPlazo(cursoId, empleadoIds, dias, this.zonaHoraria, manager);
+  }
+
+  hoyMas(dias: number): Promise<string> {
+    return this.asignacionesRepository.hoyMas(dias, this.zonaHoraria);
+  }
+
   listarAsignados(
     cursoId: string,
     filtros: { search?: string; offset: number; limit: number },
@@ -54,6 +67,10 @@ export class AsignacionesService {
 
   empleadoTieneCurso(usuarioId: string, cursoId: string): Promise<boolean> {
     return this.asignacionesRepository.empleadoTieneCurso(usuarioId, cursoId);
+  }
+
+  cursosQueRecibe(empleadoId: string, cursoIds: string[]): Promise<string[]> {
+    return this.asignacionesRepository.cursosQueRecibe(empleadoId, cursoIds);
   }
 
   llegaASucursales(cursoId: string, sucursalIds: string[]): Promise<boolean> {

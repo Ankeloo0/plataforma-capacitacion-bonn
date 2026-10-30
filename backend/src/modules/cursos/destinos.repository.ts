@@ -29,6 +29,15 @@ export interface DestinoDetalle {
   creadoPorRol: Rol;
 }
 
+// Un empleado al que el curso le llega por mas de un destino
+export interface EmpleadoRepetido {
+  id: string;
+  nombre: string;
+  numeroEmpleado: string;
+  sucursal: string;
+  destinoIds: string[];
+}
+
 @Injectable()
 export class DestinosRepository {
   constructor(@InjectRepository(CursoDestino) private readonly repo: Repository<CursoDestino>) {}
@@ -42,6 +51,45 @@ export class DestinosRepository {
   async buscarDetalle(id: string, alcance: Alcance): Promise<DestinoDetalle | null> {
     const [destino] = await this.consultar('d.id = $1', [id], alcance);
     return destino ?? null;
+  }
+
+  // Empleados activos que reciben el curso por mas de un destino. Se devuelven los primeros del limite
+  // y el total; el administrador solo ve los de sus sucursales.
+  async repetidos(cursoId: string, alcance: Alcance, limite: number): Promise<{ empleados: EmpleadoRepetido[]; total: number }> {
+    const enAlcance = alcance.sinLimite ? '' : 'AND s.id = ANY($3)';
+    const filas: (EmpleadoRepetido & { total: number })[] = await this.repo.query(
+      `WITH coinciden AS (
+         SELECT d.id AS destino_id, d.creado_en, e.id AS empleado_id
+         FROM cursos_destinos d
+         CROSS JOIN empleados e
+         JOIN usuarios u   ON u.id = e.usuario_id  AND u.activo
+         JOIN sucursales s ON s.id = u.sucursal_id AND s.activo
+         JOIN empresas m   ON m.id = s.empresa_id  AND m.activo
+         JOIN puestos p    ON p.id = e.puesto_id
+         WHERE d.curso_id = $1 AND ${DESTINO_COINCIDE} ${enAlcance}
+       )
+       SELECT e.id, u.numero_empleado AS "numeroEmpleado", s.nombre AS sucursal,
+              concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno) AS nombre,
+              array_agg(c.destino_id ORDER BY c.creado_en) AS "destinoIds",
+              count(*) OVER ()::int AS total
+       FROM coinciden c
+       JOIN empleados e  ON e.id = c.empleado_id
+       JOIN usuarios u   ON u.id = e.usuario_id
+       JOIN sucursales s ON s.id = u.sucursal_id
+       GROUP BY e.id, u.numero_empleado, s.nombre, u.nombres, u.apellido_paterno, u.apellido_materno
+       HAVING count(*) > 1
+       ORDER BY u.apellido_paterno, u.apellido_materno, u.nombres, e.id
+       LIMIT $2`,
+      alcance.sinLimite ? [cursoId, limite] : [cursoId, limite, alcance.sucursalIds],
+    );
+    const empleados = filas.map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      numeroEmpleado: f.numeroEmpleado,
+      sucursal: f.sucursal,
+      destinoIds: f.destinoIds,
+    }));
+    return { empleados, total: filas[0]?.total ?? 0 };
   }
 
   crear(datos: Partial<CursoDestino>, manager: EntityManager): Promise<CursoDestino> {

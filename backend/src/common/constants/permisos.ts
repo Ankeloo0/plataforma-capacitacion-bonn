@@ -5,6 +5,7 @@ export const PERMISOS = {
   EMPLEADOS_VER: 'EMPLEADOS_VER',
   EMPLEADOS_GESTIONAR: 'EMPLEADOS_GESTIONAR',
   EMPLEADOS_RESTABLECER_PASSWORD: 'EMPLEADOS_RESTABLECER_PASSWORD',
+  EMPLEADOS_ENTRAR_COMO: 'EMPLEADOS_ENTRAR_COMO',
   CURSOS_GESTIONAR: 'CURSOS_GESTIONAR',
   CURSOS_PUBLICAR: 'CURSOS_PUBLICAR',
   CURSOS_ASIGNAR: 'CURSOS_ASIGNAR',
@@ -63,6 +64,13 @@ export const CATALOGO_PERMISOS: DescripcionPermiso[] = [
     grupo: 'EMPLEADOS',
     nombre: 'Restablecer contraseñas',
     descripcion: 'Restablecer contraseñas y desbloquear cuentas de empleados.',
+    alcance: 'SUS_SUCURSALES',
+  },
+  {
+    permiso: PERMISOS.EMPLEADOS_ENTRAR_COMO,
+    grupo: 'EMPLEADOS',
+    nombre: 'Entrar como empleado',
+    descripcion: 'Ver la plataforma como un empleado, sin su contraseña y sin poder hacer cambios en su nombre.',
     alcance: 'SUS_SUCURSALES',
   },
   {

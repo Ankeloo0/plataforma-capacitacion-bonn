@@ -80,7 +80,7 @@ export class UsuariosService {
     return PerfilResponseDto.desde(encontrado, permisos, sucursales, laborales);
   }
 
-  // Cambiar la contrasena cierra las demas sesiones del usuario.
+  //cambiar la contrasena cierra las demas sesiones del usuario.
   async cambiarPropiaPassword(id: string, actual: string, nueva: string): Promise<Usuario> {
     const usuario = await this.usuariosRepository.buscarPorId(id);
     if (!usuario) {
@@ -147,7 +147,7 @@ export class UsuariosService {
     return this.usuariosRepository.guardar(usuario);
   }
 
-  // nueva contrasena temporal y cierre de todas sus sesiones
+  //nueva contrasena temporal y cierre de todas sus sesiones
   async restablecerPassword(id: string, passwordTemporal: string, actor: UsuarioSesion): Promise<Usuario> {
     const usuario = await this.obtenerGestionable(id, actor);
     usuario.passwordHash = await bcrypt.hash(passwordTemporal, BCRYPT_COSTO);

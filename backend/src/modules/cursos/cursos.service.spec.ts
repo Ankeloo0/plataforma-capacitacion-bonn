@@ -45,6 +45,8 @@ function crear(curso = cursoDe('a1'), conDias = false) {
     cambiarEstado: vi.fn().mockResolvedValue(true),
     contarTemasVisibles: vi.fn().mockResolvedValue(2),
     temasVisiblesSinMateriales: vi.fn().mockResolvedValue([]),
+    tieneEvaluacionFinal: vi.fn().mockResolvedValue(true),
+    evaluacionesIncompletas: vi.fn().mockResolvedValue([]),
     archivosDeMateriales: vi.fn().mockResolvedValue(['video', 'pdf']),
     eliminarBorrador: vi.fn().mockResolvedValue(true),
     destinosDe: vi.fn().mockResolvedValue(new Map()),
@@ -136,6 +138,29 @@ describe('CursosService', () => {
         response: { code: 'CURSO_INCOMPLETO', message: expect.stringContaining('"Bienvenida"') },
       });
       expect(temaVacio.repo.cambiarEstado).not.toHaveBeenCalled();
+    });
+
+    it('sin evaluacion final, o con una evaluacion incompleta, no se publica ni se reactiva', async () => {
+      const sinFinal = crear();
+      sinFinal.repo.tieneEvaluacionFinal.mockResolvedValue(false);
+      await expect(sinFinal.servicio.publicar('c1', superusuario)).rejects.toMatchObject({
+        response: { code: 'CURSO_INCOMPLETO', message: 'Agrega la evaluación final del curso antes de publicarlo.' },
+      });
+
+      const incompletas = crear(cursoDe('a1', null, 'ARCHIVADO'));
+      incompletas.repo.evaluacionesIncompletas.mockResolvedValue([
+        { titulo: 'Evaluación final', activas: 0, porIntento: null },
+        { titulo: 'Repaso del tema 2', activas: 3, porIntento: 5 },
+      ]);
+      await expect(incompletas.servicio.reactivar('c1', superusuario)).rejects.toMatchObject({
+        response: {
+          code: 'CURSO_INCOMPLETO',
+          message:
+            'Revisa las evaluaciones: "Evaluación final" no tiene preguntas activas; "Repaso del tema 2" pide 5 preguntas por intento y tiene 3.',
+        },
+      });
+      expect(sinFinal.repo.cambiarEstado).not.toHaveBeenCalled();
+      expect(incompletas.repo.cambiarEstado).not.toHaveBeenCalled();
     });
 
     it('el administrador que creo el curso no lo publica sin un destino de sus sucursales', async () => {
