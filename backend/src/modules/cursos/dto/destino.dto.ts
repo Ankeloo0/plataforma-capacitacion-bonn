@@ -6,7 +6,7 @@ import { TIPOS_DESTINO, type TipoDestino } from '../entities/curso-destino.entit
 
 const ID_INVALIDO = { message: 'El identificador no es válido.' };
 
-export const PLAZOS_EXISTENTES = { CONSERVAR: 'CONSERVAR', CAMBIAR: 'CAMBIAR' } as const;
+export const PLAZOS_EXISTENTES = { CONSERVAR: 'CONSERVAR', CAMBIAR: 'CAMBIAR', IGUALAR: 'IGUALAR' } as const;
 export type PlazoExistente = (typeof PLAZOS_EXISTENTES)[keyof typeof PLAZOS_EXISTENTES];
 
 // Cada tipo usa solo su columna (EMPRESA -> empresaId, ...); el servicio revisa la combinacion.
@@ -47,7 +47,8 @@ export class CrearDestinoDto {
   @Max(999, { message: 'Los días para completar van de 1 a 999.' })
   diasParaCompletar?: number | null;
 
-  // Si sus dias cambian el plazo de quien ya tiene el curso: conservar su fecha o darle los dias desde hoy
+  // Si sus dias cambian el plazo de quien ya tiene el curso: conservar su fecha, darle los dias desde hoy,
+  // o ademas dejar con esos dias a los destinos que chocan y a todos sus empleados
   @IsOptional()
   @IsIn(Object.values(PLAZOS_EXISTENTES), { message: 'Elige qué fecha límite deben tener quienes ya tienen el curso.' })
   plazoExistente?: PlazoExistente;

@@ -44,6 +44,10 @@ export class AsignacionesService {
     return this.asignacionesRepository.conOtroPlazo(destinoId, this.zonaHoraria, manager);
   }
 
+  conCursoPorDestinos(destinoIds: string[], manager: EntityManager): Promise<string[]> {
+    return this.asignacionesRepository.conCursoPorDestinos(destinoIds, manager);
+  }
+
   cambiarPlazo(cursoId: string, empleadoIds: string[], dias: number, manager: EntityManager): Promise<void> {
     return this.asignacionesRepository.cambiarPlazo(cursoId, empleadoIds, dias, this.zonaHoraria, manager);
   }

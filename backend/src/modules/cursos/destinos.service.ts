@@ -96,7 +96,7 @@ export class DestinosService {
         },
         manager,
       );
-      if (dias !== null) await this.resolverPlazos(nuevo.id, cursoId, dias, datos.plazoExistente, manager);
+      if (dias !== null) await this.resolverPlazos(nuevo.id, cursoId, dias, datos.plazoExistente, actor, manager);
       const recibieron = await this.asignacionesService.sincronizar({ cursoId }, manager);
       return { destino: nuevo, nuevos: recibieron.length };
     });
@@ -106,17 +106,33 @@ export class DestinosService {
     return respuesta;
   }
 
-  // Quien ya tiene el curso conserva su fecha salvo que se pida otra cosa. Si el destino nuevo
-  // le daria otro plazo, quien asigna decide; sin decision responde 409 con a quienes afecta y por que destino.
+  // Quien ya tiene el curso conserva su fecha salvo que se pida otra cosa. Si el destino nuevo le daria otro plazo,
+  // quien asigna decide; sin decision responde 409 con a quienes afecta, por que destino y que pasaria al igualar.
   private async resolverPlazos(
     destinoId: string,
     cursoId: string,
     dias: number,
     decision: PlazoExistente | undefined,
+    actor: UsuarioSesion,
     manager: EntityManager,
   ): Promise<void> {
     const afectados = await this.asignacionesService.conOtroPlazo(destinoId, manager);
-    if (afectados.length === 0) return;
+    if (afectados.length === 0 || decision === PLAZOS_EXISTENTES.CONSERVAR) return;
+    const idsAfectados = afectados.map((a) => a.empleadoId);
+    if (decision === PLAZOS_EXISTENTES.CAMBIAR) {
+      await this.asignacionesService.cambiarPlazo(cursoId, idsAfectados, dias, manager);
+      return;
+    }
+
+    //igualar toca los destinos con otros dias, incluidos los sin plazo, y a todos sus empleados
+    const chocan = new Set(afectados.flatMap((a) => a.destinoIds));
+    const destinos = (await this.destinosRepository.listarPorCurso(cursoId, actor.alcance)).filter(
+      (d) => chocan.has(d.id) && d.diasParaCompletar !== dias,
+    );
+    const idsDestinos = destinos.map((d) => d.id);
+    const empleados = new Set([...idsAfectados, ...(await this.asignacionesService.conCursoPorDestinos(idsDestinos, manager))]);
+    const permitido = destinos.every((d) => puedeRetirar(d, actor));
+
     if (!decision) {
       const conteo = new Map<string, number>();
       for (const id of afectados.flatMap((a) => a.destinoIds)) conteo.set(id, (conteo.get(id) ?? 0) + 1);
@@ -130,17 +146,19 @@ export class DestinosService {
           total: afectados.length,
           porDestino: [...conteo].map(([id, empleados]) => ({ destinoId: id, empleados })),
           nuevaFecha: await this.asignacionesService.hoyMas(dias),
+          igualar: { destinos: destinos.length, otrosEmpleados: empleados.size - afectados.length, permitido },
         },
       });
     }
-    if (decision === PLAZOS_EXISTENTES.CAMBIAR) {
-      await this.asignacionesService.cambiarPlazo(
-        cursoId,
-        afectados.map((a) => a.empleadoId),
-        dias,
-        manager,
-      );
+
+    if (!permitido) {
+      throw new ForbiddenException({
+        message: 'No puedes igualar los plazos: alguno de los destinos no lo puedes cambiar.',
+        code: 'DESTINO_NO_IGUALABLE',
+      });
     }
+    await this.destinosRepository.cambiarDias(idsDestinos, dias, manager);
+    await this.asignacionesService.cambiarPlazo(cursoId, [...empleados], dias, manager);
   }
 
   //no se impide: el curso cuenta una vez, pero quien asigna debe saber a quien le llega por varios destinos

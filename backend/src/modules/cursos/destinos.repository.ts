@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type EntityManager, IsNull, Not, type Repository } from 'typeorm';
+import { type EntityManager, In, IsNull, Not, type Repository } from 'typeorm';
 import type { Rol } from '../../common/constants/roles.js';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import { DESTINO_COINCIDE } from '../asignaciones/destino-coincide.js';
@@ -98,6 +98,10 @@ export class DestinosRepository {
 
   async eliminar(id: string, manager: EntityManager): Promise<void> {
     await manager.delete(CursoDestino, { id });
+  }
+
+  async cambiarDias(ids: string[], dias: number, manager: EntityManager): Promise<void> {
+    await manager.update(CursoDestino, { id: In(ids) }, { diasParaCompletar: dias });
   }
 
   // Un curso usa fecha fija o dias por destino, nunca las dos

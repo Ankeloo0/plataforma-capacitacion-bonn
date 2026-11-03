@@ -5,6 +5,15 @@ import type { CambioDePlazos, Destino, PlazoExistente } from '../types/destinos.
 import { destinoEnLinea, plazo } from '../utils/destino';
 import styles from './DecidirPlazos.module.css';
 
+function notaIgualar({ destinos, otrosEmpleados, permitido }: CambioDePlazos['igualar'], dias: number, nuevaFecha: string): string {
+  if (!permitido) return 'No puedes cambiar alguno de estos destinos.';
+  const cambian = destinos === 1 ? `1 destino pasa a ${plazo(dias)}` : `${destinos} destinos pasan a ${plazo(dias)}`;
+  const otros = otrosEmpleados === 1 ? '1 empleado más también cambia' : `${otrosEmpleados} empleados más también cambian`;
+  return otrosEmpleados === 0
+    ? `${cambian} y la fecha de ellos pasa al ${fechaDia(nuevaFecha)}.`
+    : `${cambian}. Además de ellos, ${otros} al ${fechaDia(nuevaFecha)}, aunque no tenían este choque.`;
+}
+
 // Un destino nuevo le daria otro plazo a quien ya tiene el curso: quien asigna decide
 export function DecidirPlazos({
   cambio,
@@ -72,6 +81,21 @@ export function DecidirPlazos({
               <input type="radio" name="plazoExistente" checked={decision === 'CAMBIAR'} onChange={() => setDecision('CAMBIAR')} />
               {fechaDia(cambio.nuevaFecha)} ({plazo(dias)} desde hoy)
             </label>
+            {cambio.igualar.destinos > 0 && (
+              <label className={`${styles.opcion} ${cambio.igualar.permitido ? '' : styles.desactivada}`}>
+                <input
+                  type="radio"
+                  name="plazoExistente"
+                  checked={decision === 'IGUALAR'}
+                  disabled={!cambio.igualar.permitido}
+                  onChange={() => setDecision('IGUALAR')}
+                />
+                <span>
+                  Igualar los destinos a {plazo(dias)}
+                  <small className={styles.nota}>{notaIgualar(cambio.igualar, dias, cambio.nuevaFecha)}</small>
+                </span>
+              </label>
+            )}
           </fieldset>
           <p>Quien reciba el curso después tendrá el plazo más corto de sus destinos.</p>
         </>

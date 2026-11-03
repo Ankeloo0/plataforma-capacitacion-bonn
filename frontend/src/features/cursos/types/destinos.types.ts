@@ -44,13 +44,15 @@ export interface DatosDestino {
   plazoExistente?: PlazoExistente;
 }
 
-export type PlazoExistente = 'CONSERVAR' | 'CAMBIAR';
+export type PlazoExistente = 'CONSERVAR' | 'CAMBIAR' | 'IGUALAR';
 
 //el destino le daria otro plazo a quien ya tiene el curso (409 DESTINO_CAMBIA_PLAZOS)
 export interface CambioDePlazos {
   total: number;
   porDestino: { destinoId: string; empleados: number }[];
   nuevaFecha: string;
+  //que pasaria al igualar: destinos que cambian sus dias y empleados que no estaban en el choque
+  igualar: { destinos: number; otrosEmpleados: number; permitido: boolean };
 }
 
 // Un empleado que recibe el curso publicado, y por que destinos

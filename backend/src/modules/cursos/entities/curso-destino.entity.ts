@@ -10,7 +10,7 @@ export const TIPOS_DESTINO = {
 } as const;
 export type TipoDestino = (typeof TIPOS_DESTINO)[keyof typeof TIPOS_DESTINO];
 
-// A quien va dirigido un curso. Un destino se agrega o se retira; no se edita.
+// A quien va dirigido un curso. Un destino se agrega o se retira; solo sus dias cambian, al igualar plazos.
 @Entity('cursos_destinos')
 export class CursoDestino {
   @PrimaryGeneratedColumn('uuid')

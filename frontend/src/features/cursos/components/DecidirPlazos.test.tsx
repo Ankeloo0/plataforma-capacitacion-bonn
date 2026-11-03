@@ -26,6 +26,7 @@ const cambio = {
     { destinoId: 'd2', empleados: 4 },
   ],
   nuevaFecha: '2026-11-09',
+  igualar: { destinos: 2, otrosEmpleados: 5, permitido: true },
 };
 
 describe('DecidirPlazos', () => {
@@ -49,5 +50,30 @@ describe('DecidirPlazos', () => {
     fireEvent.click(screen.getByLabelText('9 nov 2026 (10 días desde hoy)'));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar destino' }));
     expect(alConfirmar).toHaveBeenCalledWith('CAMBIAR');
+  });
+
+  it('igualar dice cuántos destinos cambian y a cuántos empleados más afecta', () => {
+    const alConfirmar = vi.fn();
+    render(<DecidirPlazos cambio={cambio} dias={10} destinos={[empresa, sucursal]} cargando={false} error={null} alConfirmar={alConfirmar} alCancelar={vi.fn()} />);
+
+    expect(screen.getByText(/2 destinos pasan a 10 días\. Además de ellos, 5 empleados más también cambian al 9 nov 2026/)).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/Igualar los destinos a 10 días/));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar destino' }));
+    expect(alConfirmar).toHaveBeenCalledWith('IGUALAR');
+  });
+
+  it('sin permiso para cambiar algún destino, igualar se ve desactivado y dice por qué', () => {
+    const sinPermiso = { ...cambio, igualar: { ...cambio.igualar, permitido: false } };
+    render(<DecidirPlazos cambio={sinPermiso} dias={10} destinos={[empresa, sucursal]} cargando={false} error={null} alConfirmar={vi.fn()} alCancelar={vi.fn()} />);
+
+    expect(screen.getByLabelText(/Igualar los destinos a 10 días/)).toBeDisabled();
+    expect(screen.getByText('No puedes cambiar alguno de estos destinos.')).toBeInTheDocument();
+  });
+
+  it('si ningún destino tiene otros días, no ofrece igualar', () => {
+    const sinDestinos = { ...cambio, igualar: { destinos: 0, otrosEmpleados: 0, permitido: true } };
+    render(<DecidirPlazos cambio={sinDestinos} dias={10} destinos={[empresa, sucursal]} cargando={false} error={null} alConfirmar={vi.fn()} alCancelar={vi.fn()} />);
+
+    expect(screen.queryByLabelText(/Igualar los destinos/)).not.toBeInTheDocument();
   });
 });

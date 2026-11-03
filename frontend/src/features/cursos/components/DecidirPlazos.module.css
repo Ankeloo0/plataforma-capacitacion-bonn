@@ -33,3 +33,22 @@
   color: var(--texto);
   cursor: pointer;
 }
+
+.opcion input {
+  flex-shrink: 0;
+}
+
+.opcion:has(.nota) {
+  align-items: flex-start;
+}
+
+.nota {
+  display: block;
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.desactivada {
+  color: var(--texto-terciario);
+  cursor: not-allowed;
+}

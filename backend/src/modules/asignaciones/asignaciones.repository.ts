@@ -133,6 +133,23 @@ export class AsignacionesRepository {
     );
   }
 
+  //empleados activos que ya tienen el curso y coinciden con alguno de estos destinos
+  async conCursoPorDestinos(destinoIds: string[], manager: EntityManager): Promise<string[]> {
+    const filas: { empleadoId: string }[] = await manager.query(
+      `SELECT DISTINCT e.id AS "empleadoId"
+       FROM cursos_destinos d
+       JOIN cursos_asignaciones a ON a.curso_id = d.curso_id
+       JOIN empleados e  ON e.id = a.empleado_id
+       JOIN usuarios u   ON u.id = e.usuario_id  AND u.activo
+       JOIN sucursales s ON s.id = u.sucursal_id AND s.activo
+       JOIN empresas m   ON m.id = s.empresa_id  AND m.activo
+       JOIN puestos p    ON p.id = e.puesto_id
+       WHERE d.id = ANY($1) AND ${DESTINO_COINCIDE}`,
+      [destinoIds],
+    );
+    return filas.map((f) => f.empleadoId);
+  }
+
   //la nueva fecha limite se cuenta desde hoy en la zona de la plataforma
   async cambiarPlazo(cursoId: string, empleadoIds: string[], dias: number, zonaHoraria: string, manager: EntityManager): Promise<void> {
     await manager.query(
