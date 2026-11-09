@@ -5,8 +5,8 @@
 }
 
 .chip {
-  height: 36px;
-  padding: 0 var(--esp-4);
+  height: 40px;
+  padding: 0 var(--esp-5);
   border: 1px solid var(--borde);
   border-radius: var(--radio-pildora);
   background: var(--fondo);
@@ -23,9 +23,9 @@
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--color-marca);
-  background: var(--color-marca-tinte);
-  color: var(--color-marca);
+  border-color: var(--noche-900);
+  background: var(--noche-900);
+  color: var(--fondo);
   font-weight: 600;
 }
 

@@ -1,10 +1,11 @@
-import { CircleAlert, CircleCheck, Info, type LucideIcon } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, Lightbulb, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import styles from './Alerta.module.css';
 
-export type TonoAlerta = 'critico' | 'exito' | 'info';
+//nota: aviso crema para orientar, sin urgencia
+export type TonoAlerta = 'critico' | 'exito' | 'info' | 'nota';
 
-const ICONOS: Record<TonoAlerta, LucideIcon> = { critico: CircleAlert, exito: CircleCheck, info: Info };
+const ICONOS: Record<TonoAlerta, LucideIcon> = { critico: CircleAlert, exito: CircleCheck, info: Info, nota: Lightbulb };
 
 export interface AlertaProps {
   tono?: TonoAlerta;

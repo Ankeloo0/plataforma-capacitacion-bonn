@@ -6,7 +6,7 @@
 .icono {
   position: absolute;
   top: 50%;
-  left: var(--esp-3);
+  left: var(--esp-4);
   color: var(--texto-secundario);
   transform: translateY(-50%);
   pointer-events: none;
@@ -14,15 +14,14 @@
 
 .control {
   width: 100%;
-  height: 40px;
-  padding: 0 40px 0 44px;
-  border: 0;
-  border-bottom: 1.5px solid var(--gris-300);
-  border-radius: var(--radio-sm) var(--radio-sm) 0 0;
-  background: var(--gris-100);
+  height: 46px;
+  padding: 0 44px 0 46px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  background: var(--fondo);
   color: var(--texto);
   outline: none;
-  transition: background-color var(--dur-rapida) var(--curva-salida), border-color var(--dur-rapida) var(--curva-salida);
+  transition: border-color var(--dur-rapida) var(--curva-salida), box-shadow var(--dur-rapida) var(--curva-salida);
 }
 
 .control::placeholder {
@@ -34,19 +33,18 @@
 }
 
 .control:hover {
-  border-bottom-color: var(--gris-500);
+  border-color: var(--gris-500);
 }
 
 .control:focus {
-  border-bottom-color: var(--color-marca);
-  box-shadow: 0 0.5px 0 var(--color-marca);
-  background: var(--fondo);
+  border-color: var(--color-marca);
+  box-shadow: 0 0 0 3px rgb(34 83 128 / 0.16);
 }
 
 .limpiar {
   position: absolute;
   top: 50%;
-  right: var(--esp-1);
+  right: var(--esp-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -62,7 +60,7 @@
 }
 
 .limpiar:hover {
-  background: var(--gris-200);
+  background: var(--gris-100);
 }
 
 .limpiar:focus-visible {

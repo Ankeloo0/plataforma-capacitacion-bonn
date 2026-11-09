@@ -1,0 +1,43 @@
+.encabezado {
+  margin-bottom: var(--esp-10);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-5) var(--esp-8);
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+  max-width: 64ch;
+}
+
+.descripcion {
+  color: var(--texto-secundario);
+  font-size: var(--texto-lg);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+@media (max-width: 639px) {
+  .encabezado {
+    margin-bottom: var(--esp-8);
+  }
+
+  .descripcion {
+    font-size: var(--texto-base);
+  }
+}

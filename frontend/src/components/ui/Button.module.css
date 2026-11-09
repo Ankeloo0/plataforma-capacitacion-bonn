@@ -40,6 +40,7 @@
 .primario {
   background: var(--color-marca);
   color: var(--fondo);
+  box-shadow: 0 1px 2px rgb(15 31 61 / 0.12), 0 4px 12px rgb(34 83 128 / 0.18);
 }
 
 .primario:not([aria-disabled]):hover,
@@ -74,6 +75,21 @@
   color: var(--color-marca-hover);
 }
 
+.dorado {
+  background: var(--dorado-degradado);
+  color: var(--noche-900);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 8px 20px rgb(212 173 98 / 0.28);
+}
+
+.dorado:not([aria-disabled]):hover,
+.dorado:not([aria-disabled]):active {
+  background: var(--dorado-claro);
+}
+
+.dorado:focus-visible {
+  outline-color: var(--dorado-claro);
+}
+
 .peligro {
   background: var(--color-critico);
   color: var(--fondo);
@@ -87,6 +103,7 @@
 /* ── Estados ─────────────────────────────── */
 .boton[data-estado='deshabilitado'] {
   background: var(--gris-200);
+  box-shadow: none;
   border-color: transparent;
   color: var(--gris-500);
   cursor: default;

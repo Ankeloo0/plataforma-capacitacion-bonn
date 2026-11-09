@@ -2,11 +2,12 @@ import { LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { ButtonHTMLAttributes, MouseEvent } from 'react';
 import styles from './Button.module.css';
 
-export type VarianteBoton = 'primario' | 'secundario' | 'texto' | 'peligro';
+export type VarianteBoton = 'primario' | 'secundario' | 'texto' | 'peligro' | 'dorado';
 export type TamanoBoton = 'compacto' | 'normal' | 'grande';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   // Primario: la accion principal, una por vista. Peligro: solo dentro del dialogo de confirmacion.
+  // Dorado: la accion principal sobre fondo azul noche (hero, acceso).
   variante?: VarianteBoton;
   // Compacto (32 px) en tablas - normal (40 px) - grande (48 px) en el inicio de sesion.
   tamano?: TamanoBoton;

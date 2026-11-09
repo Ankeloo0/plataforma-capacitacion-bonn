@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-4);
-  margin-top: var(--esp-4);
+  margin-top: var(--esp-5);
   font-size: var(--texto-sm);
   color: var(--texto-secundario);
 }
@@ -18,10 +18,9 @@
 .limite {
   height: 32px;
   padding: 0 var(--esp-2);
-  border: 0;
-  border-bottom: 1.5px solid var(--gris-300);
-  border-radius: var(--radio-sm) var(--radio-sm) 0 0;
-  background: var(--gris-100);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  background: var(--fondo);
   color: var(--texto);
   font-variant-numeric: tabular-nums;
 }
@@ -70,7 +69,7 @@
 }
 
 .actual {
-  background: var(--color-marca);
+  background: var(--noche-900);
   color: var(--fondo);
   font-weight: 600;
 }

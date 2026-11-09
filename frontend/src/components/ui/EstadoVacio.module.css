@@ -3,28 +3,30 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--esp-2);
-  padding: var(--esp-10) var(--esp-8);
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
-  background: var(--fondo-secundario);
+  padding: var(--esp-12) var(--esp-10);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .icono {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: var(--esp-2);
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--esp-3);
   border-radius: 50%;
   background: var(--color-marca-tinte);
   color: var(--color-marca);
 }
 
 .titulo {
-  font-size: var(--texto-lg);
-  font-weight: 600;
-  line-height: 1.45;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-2xl);
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .texto {

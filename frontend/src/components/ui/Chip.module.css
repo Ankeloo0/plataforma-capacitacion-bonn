@@ -2,8 +2,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--esp-1);
-  height: 24px;
-  padding: 0 var(--esp-2) 0 6px;
+  height: 26px;
+  padding: 0 var(--esp-3) 0 var(--esp-2);
   border: 1px solid transparent;
   border-radius: var(--radio-pildora);
   font-size: var(--texto-xs);
@@ -39,7 +39,6 @@
 }
 
 .marca {
-  background: var(--fondo);
-  border-color: var(--color-marca);
+  background: var(--color-marca-tinte);
   color: var(--color-marca);
 }

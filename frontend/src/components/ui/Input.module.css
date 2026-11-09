@@ -17,17 +17,15 @@
 
 .control {
   width: 100%;
-  height: 44px;
-  padding: 0 var(--esp-3);
-  border: 0;
-  border-bottom: 1.5px solid var(--gris-300);
-  border-radius: var(--radio-sm) var(--radio-sm) 0 0;
-  background: var(--gris-100);
+  height: 46px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
   font-size: var(--texto-base);
   color: var(--texto);
   outline: none;
   transition:
-    background-color var(--dur-rapida) var(--curva-salida),
     border-color var(--dur-rapida) var(--curva-salida),
     box-shadow var(--dur-rapida) var(--curva-salida);
 }
@@ -37,29 +35,27 @@
 }
 
 .control:hover {
-  border-bottom-color: var(--gris-500);
+  border-color: var(--gris-500);
 }
 
-/* Foco: línea de 2 px azul Bonn (1.5 px de borde + 0.5 px de sombra, sin mover el contenido) y fondo blanco */
+/* Foco: borde azul Bonn con un halo suave que no mueve el contenido */
 .control:focus {
-  border-bottom-color: var(--color-marca);
-  box-shadow: 0 0.5px 0 var(--color-marca);
-  background: var(--fondo);
+  border-color: var(--color-marca);
+  box-shadow: 0 0 0 3px rgb(34 83 128 / 0.16);
 }
 
 .control[aria-invalid='true'] {
-  border-bottom-color: var(--color-critico);
+  border-color: var(--color-critico);
 }
 
 .control[aria-invalid='true']:focus {
-  box-shadow: 0 0.5px 0 var(--color-critico);
+  box-shadow: 0 0 0 3px rgb(187 9 22 / 0.14);
 }
 
-/* Deshabilitado o solo lectura: como el campo prellenado del sitio de referencia */
 .control:disabled,
 .control:read-only {
-  border-bottom-color: transparent;
-  background: var(--gris-200);
+  border-color: var(--borde-suave);
+  background: var(--gris-100);
   box-shadow: none;
   color: var(--texto-secundario);
 }
@@ -74,7 +70,7 @@
 
 .final {
   position: absolute;
-  top: 2px;
+  top: 3px;
   right: var(--esp-1);
   display: flex;
   align-items: center;
@@ -105,31 +101,30 @@
 .lista:read-only {
   appearance: none;
   padding-right: 40px;
-  border-bottom-color: var(--gris-300);
-  background: var(--gris-100)
+  border-color: var(--borde);
+  background: var(--fondo)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6670' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right var(--esp-3) center;
+    no-repeat right var(--esp-4) center;
   color: var(--texto);
   cursor: pointer;
 }
 
 .lista:hover {
-  border-bottom-color: var(--gris-500);
+  border-color: var(--gris-500);
 }
 
 .lista:focus {
-  border-bottom-color: var(--color-marca);
-  box-shadow: 0 0.5px 0 var(--color-marca);
-  background-color: var(--fondo);
+  border-color: var(--color-marca);
+  box-shadow: 0 0 0 3px rgb(34 83 128 / 0.16);
 }
 
 .lista[aria-invalid='true'] {
-  border-bottom-color: var(--color-critico);
+  border-color: var(--color-critico);
 }
 
 .lista:disabled {
-  border-bottom-color: transparent;
-  background-color: var(--gris-200);
+  border-color: var(--borde-suave);
+  background-color: var(--gris-100);
   color: var(--texto-secundario);
   cursor: not-allowed;
 }

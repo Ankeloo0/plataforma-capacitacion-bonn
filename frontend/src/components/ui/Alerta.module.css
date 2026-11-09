@@ -3,7 +3,8 @@
   align-items: flex-start;
   gap: var(--esp-2);
   padding: var(--esp-3) var(--esp-4);
-  border-radius: var(--radio-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radio-md);
   font-size: var(--texto-sm);
   line-height: 1.45;
 }
@@ -29,4 +30,14 @@
 .info {
   background: var(--color-info-fondo);
   color: var(--color-info);
+}
+
+.nota {
+  border-color: var(--crema-borde);
+  background: var(--crema);
+  color: var(--crema-texto);
+}
+
+.nota svg {
+  color: var(--dorado-texto);
 }

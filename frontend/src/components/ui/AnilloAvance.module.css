@@ -1,0 +1,96 @@
+.anillo {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+.anillo svg {
+  position: absolute;
+  inset: 0;
+}
+
+.arco {
+  transition: stroke-dashoffset 900ms var(--curva-salida);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arco {
+    transition: none;
+  }
+}
+
+.centro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.cifra {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.signo {
+  margin-left: 2px;
+  font-size: 0.42em;
+}
+
+.leyenda {
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.grande .cifra {
+  font-size: 4.25rem;
+}
+
+.chico .cifra {
+  font-size: var(--texto-lg);
+}
+
+/* Sobre azul noche: pista translucida y arco dorado */
+.noche .pista {
+  stroke: rgb(255 255 255 / 0.12);
+}
+
+.noche .paradaInicio {
+  stop-color: #f3e3bd;
+}
+
+.noche .paradaFin {
+  stop-color: var(--dorado);
+}
+
+.noche .cifra {
+  color: var(--fondo);
+}
+
+.noche .leyenda {
+  color: var(--sobre-noche-texto);
+}
+
+/* Sobre blanco: pista gris y arco azul */
+.claro .pista {
+  stroke: var(--gris-200);
+}
+
+.claro .paradaInicio {
+  stop-color: #4a8fd4;
+}
+
+.claro .paradaFin {
+  stop-color: var(--noche-700);
+}
+
+.claro .cifra {
+  color: var(--texto);
+}
+
+.claro .leyenda {
+  color: var(--texto-secundario);
+}

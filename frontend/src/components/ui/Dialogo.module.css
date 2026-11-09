@@ -1,8 +1,8 @@
 .dialogo {
   width: min(480px, calc(100vw - 2 * var(--esp-4)));
-  padding: var(--esp-6);
+  padding: var(--esp-8);
   border: 0;
-  border-radius: var(--radio-md);
+  border-radius: var(--radio-lg);
   background: var(--fondo);
   color: var(--texto);
   box-shadow: var(--sombra-2);
@@ -24,9 +24,10 @@
 }
 
 .titulo {
-  font-size: var(--texto-xl);
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-2xl);
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .texto {

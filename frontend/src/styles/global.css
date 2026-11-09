@@ -8,6 +8,7 @@
 
 body {
   margin: 0;
+  text-rendering: optimizeLegibility;
   font-family: var(--fuente-interfaz);
   font-size: var(--texto-base);
   line-height: 1.55;
@@ -46,13 +47,42 @@ textarea {
   caret-color: var(--color-marca);
 }
 
-/* Título de cada página: la única serif de la pantalla */
+/* Titulo de cada pagina: la voz editorial en serif */
 .titulo-pagina {
   font-family: var(--fuente-marca);
-  font-size: var(--titulo-pagina);
+  font-size: clamp(2rem, 1.6rem + 1.2vw, var(--titulo-pagina));
   font-weight: 500;
-  line-height: 1.15;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
   color: var(--texto);
+  text-wrap: balance;
+}
+
+/* Etiqueta en versalitas encima de un titulo: se escribe en tipo oracion y se transforma aqui */
+.etiqueta-seccion {
+  display: block;
+  font-family: var(--fuente-interfaz);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
+  color: var(--texto-terciario);
+}
+
+/* Cifra protagonista: porcentajes y totales en la serif */
+.cifra-serif {
+  font-family: var(--fuente-marca);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* Barras de desplazamiento con la paleta */
+* {
+  scrollbar-color: var(--gris-300) transparent;
+  scrollbar-width: thin;
 }
 
 .cifras-tabulares {

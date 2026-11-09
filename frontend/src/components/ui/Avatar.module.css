@@ -31,10 +31,21 @@
   font-size: var(--texto-sm);
 }
 
+.t48 {
+  width: 48px;
+  height: 48px;
+  font-size: var(--texto-base);
+}
+
 .t96 {
   width: 96px;
   height: 96px;
   font-size: var(--texto-2xl);
+}
+
+.anillo {
+  outline: 2px solid var(--dorado);
+  outline-offset: 2px;
 }
 
 .superpuesto {

@@ -1,0 +1,93 @@
+.tarjeta {
+  --relleno-tarjeta: var(--esp-10);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-6);
+  padding: var(--relleno-tarjeta) var(--relleno-tarjeta) 0;
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.titulo {
+  font-family: var(--fuente-marca);
+  font-size: var(--titulo-tarjeta);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.accion {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.cuerpo {
+  padding: var(--esp-8) var(--relleno-tarjeta) var(--relleno-tarjeta);
+}
+
+.encabezado + .cuerpo {
+  padding-top: var(--esp-6);
+}
+
+.tarjeta:not(:has(.encabezado)) .cuerpo {
+  padding-top: var(--relleno-tarjeta);
+}
+
+/* Tabla o lista a los bordes: su encabezado gris toca los lados de la tarjeta */
+.pegada {
+  overflow: hidden;
+}
+
+.pegada .cuerpo,
+.pegada .encabezado + .cuerpo {
+  padding: 0;
+}
+
+.pegada .encabezado {
+  padding-bottom: var(--esp-6);
+}
+
+/* la tabla ya esta dentro de una tarjeta: no se dibuja dos veces */
+.pegada .cuerpo > div:first-child:has(> table) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 639px) {
+  .tarjeta {
+    --relleno-tarjeta: var(--esp-5);
+  }
+
+  .pegada .cuerpo {
+    padding: 0 var(--esp-3) var(--esp-3);
+  }
+}
+
+/* la tabla pegada se alinea con el titulo de la tarjeta */
+@media (min-width: 640px) {
+  .pegada :is(th, td):first-child {
+    padding-left: var(--relleno-tarjeta);
+  }
+
+  .pegada :is(th, td):last-child {
+    padding-right: var(--relleno-tarjeta);
+  }
+}
