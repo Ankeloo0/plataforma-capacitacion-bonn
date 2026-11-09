@@ -1,6 +1,6 @@
 .pantalla {
   min-height: 100dvh;
-  background: var(--fondo-secundario);
+  background: var(--lienzo);
 }
 
 .barra {
@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  height: var(--alto-barra-superior);
+  height: 76px;
   padding: 0 var(--esp-8);
   border-bottom: 1px solid var(--borde-suave);
   background: var(--fondo);
@@ -21,8 +21,10 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--esp-2);
-  padding: var(--esp-2) var(--esp-3) var(--esp-2) var(--esp-2);
-  border-radius: var(--radio-sm);
+  height: 44px;
+  padding: 0 var(--esp-4) 0 var(--esp-3);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-pildora);
   color: var(--color-marca);
   font-weight: 600;
   text-decoration: none;
@@ -43,7 +45,9 @@
   min-width: 0;
   padding-left: var(--esp-4);
   border-left: 1px solid var(--borde-suave);
-  font-weight: 600;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-lg);
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -57,8 +61,8 @@
   height: 28px;
   padding: 0 var(--esp-3) 0 var(--esp-2);
   border-radius: var(--radio-pildora);
-  background: var(--color-marca-tinte);
-  color: var(--color-marca);
+  background: var(--noche-900);
+  color: var(--dorado);
   font-size: var(--texto-sm);
   font-weight: 600;
 }
@@ -67,7 +71,7 @@
   width: 100%;
   max-width: calc(1440px + 2 * var(--esp-8));
   margin: 0 auto;
-  padding: var(--esp-6) var(--esp-8) var(--esp-12);
+  padding: var(--esp-8) var(--esp-8) var(--esp-12);
 }
 
 .cargandoVisor {

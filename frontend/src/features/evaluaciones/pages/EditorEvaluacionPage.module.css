@@ -2,16 +2,22 @@
 .encabezado,
 .cargando,
 .preguntas {
-  max-width: 960px;
+  max-width: 1040px;
 }
 
+/* Encabezado en tarjeta blanca, como el del curso */
 .encabezado {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: var(--esp-4);
+  gap: var(--esp-5) var(--esp-6);
   margin-bottom: var(--esp-8);
+  padding: var(--esp-8);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-xl);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .identidad {
@@ -68,21 +74,22 @@
   list-style: none;
 }
 
-/* Cada pregunta, como un tema del plan: contenedor con borde, plano */
+/* Cada pregunta, como un tema del plan: tarjeta blanca */
 .pregunta {
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-md);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
   background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .cabecera {
   display: flex;
   align-items: flex-start;
   gap: var(--esp-3);
-  padding: var(--esp-3) var(--esp-3) var(--esp-3) var(--esp-4);
+  padding: var(--esp-5) var(--esp-4) var(--esp-4) var(--esp-6);
   border-bottom: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md) var(--radio-md) 0 0;
-  background: var(--fondo-secundario);
+  border-radius: var(--radio-lg) var(--radio-lg) 0 0;
+  background: var(--fondo);
 }
 
 .datosPregunta {
@@ -94,13 +101,16 @@
 }
 
 .numero {
-  font-size: var(--texto-sm);
-  color: var(--texto-secundario);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
+  color: var(--texto-terciario);
 }
 
 .enunciado {
-  font-size: var(--texto-base);
-  font-weight: 600;
+  font-size: var(--texto-lg);
+  font-weight: 500;
   line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -115,7 +125,7 @@
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: var(--esp-2) 0;
+  padding: var(--esp-3) 0 var(--esp-4);
   list-style: none;
 }
 
@@ -123,7 +133,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--esp-3);
-  padding: var(--esp-2) var(--esp-4);
+  padding: var(--esp-2) var(--esp-6);
   overflow-wrap: anywhere;
 }
 
@@ -155,8 +165,13 @@
 }
 
 @media (max-width: 639px) {
+  .encabezado {
+    padding: var(--esp-5);
+    border-radius: var(--radio-lg);
+  }
+
   .cabecera,
   .opcion {
-    padding-left: var(--esp-3);
+    padding-left: var(--esp-4);
   }
 }

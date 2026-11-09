@@ -1,36 +1,56 @@
-/* texto gris; la activa en azul Bonn con linea inferior de 2 px */
+/* Control segmentado: riel gris claro y la pestana activa en azul noche */
 .pestanas {
-  display: flex;
-  border-bottom: 1px solid var(--borde-suave);
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--esp-1);
+  max-width: 100%;
+  padding: var(--esp-1);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-pildora);
+  background: var(--fondo);
+  box-shadow: var(--sombra-control);
 }
 
 .pestana {
-  min-height: 44px;
-  padding: var(--esp-2) var(--esp-4);
-  margin-bottom: -1px;
+  min-height: 42px;
+  padding: 0 var(--esp-5);
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--radio-pildora);
   background: none;
   font: inherit;
   font-weight: 500;
-  color: var(--gris-600);
+  color: var(--texto-secundario);
+  white-space: nowrap;
   cursor: pointer;
   transition:
-    color var(--dur-rapida) var(--curva-salida),
-    border-color var(--dur-rapida) var(--curva-salida);
+    background-color var(--dur-rapida) var(--curva-salida),
+    color var(--dur-rapida) var(--curva-salida);
 }
 
 .pestana:hover {
+  background: var(--gris-50);
   color: var(--texto);
 }
 
 .pestana[aria-selected='true'] {
-  border-bottom-color: var(--color-marca);
-  color: var(--color-marca);
-  font-weight: 600;
+  background: var(--noche-900);
+  color: var(--fondo);
+  box-shadow: var(--sombra-pildora-activa);
 }
 
 .pestana:focus-visible {
   outline: 2px solid var(--color-marca);
   outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .pestanas {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .pestana {
+    padding: 0 var(--esp-4);
+  }
 }

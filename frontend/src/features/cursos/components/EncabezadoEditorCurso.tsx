@@ -6,6 +6,7 @@ import { MenuAcciones, type Accion } from '../../../components/ui/MenuAcciones';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import type { Curso } from '../types/cursos.types';
+import { PortadaCurso } from './PortadaCurso';
 import { duracion, ESTADO_CURSO } from '../utils/curso';
 import styles from '../pages/EditorCursoPage.module.css';
 
@@ -56,7 +57,11 @@ function Encabezado({ curso, totalTemas, publicando, acciones, alVistaPrevia, al
   const estado = ESTADO_CURSO[curso.estado];
   return (
     <header className={styles.encabezado}>
+      <div className={styles.portada}>
+        <PortadaCurso src={curso.portadaUrl} titulo={curso.titulo} />
+      </div>
       <div className={styles.identidad}>
+        <span className="etiqueta-seccion">{curso.esObligatorio ? 'Curso obligatorio' : 'Curso'}</span>
         <h1 className="titulo-pagina">{curso.titulo}</h1>
         <div className={styles.resumen}>
           <Chip tono={estado.tono} icono={estado.icono}>

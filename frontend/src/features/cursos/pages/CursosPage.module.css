@@ -1,3 +1,21 @@
+/* Barra de busqueda y filtros dentro de una tarjeta blanca */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-8);
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.filtros > :last-child {
+  margin-left: auto;
+}
+
 /* 3 columnas desde 1024 px, 2 entre 640 y 1023 px, 1 en celular */
 .cuadricula {
   display: grid;
@@ -25,5 +43,17 @@
 @media (min-width: 1024px) {
   .cuadricula {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 1023px) {
+  .filtros > :last-child {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .filtros {
+    padding: var(--esp-4);
   }
 }

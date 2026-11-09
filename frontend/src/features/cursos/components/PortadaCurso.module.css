@@ -6,8 +6,9 @@
   justify-content: center;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: var(--radio-sm);
-  background: var(--color-marca-tinte);
+  border-radius: var(--radio-md);
+  /* sin imagen: el azul noche de la marca con su reticula */
+  background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
 }
 
 .imagen {
@@ -18,8 +19,8 @@
 
 /* El icono crece con la tarjeta: un cuarto de su ancho */
 .generica {
-  width: 24cqi;
-  height: 24cqi;
-  color: var(--color-marca);
-  opacity: 0.55;
+  width: 22cqi;
+  height: 22cqi;
+  color: var(--dorado);
+  opacity: 0.85;
 }

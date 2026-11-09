@@ -4,10 +4,10 @@
   gap: var(--esp-3);
 }
 
-/* el unico texto en serif de la pantalla, en blanco sobre el azul Bonn */
+/* titulo en serif blanca sobre el azul noche */
 .titulo {
   font-family: var(--fuente-marca);
-  font-size: var(--texto-2xl);
+  font-size: var(--texto-3xl);
   font-weight: 500;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -25,7 +25,7 @@
   align-items: center;
   gap: var(--esp-1);
   font-size: var(--texto-sm);
-  color: rgb(255 255 255 / 0.86);
+  color: var(--sobre-noche-texto);
 }
 
 .chips {
@@ -36,7 +36,7 @@
 
 /* el chip se lee como una pildora blanca sobre el azul */
 .chips > span {
-  border-color: var(--fondo);
+  background: var(--fondo);
 }
 
 .descripcion {
@@ -46,7 +46,7 @@
   -webkit-line-clamp: 4;
   font-size: var(--texto-sm);
   line-height: 1.55;
-  color: rgb(255 255 255 / 0.86);
+  color: var(--sobre-noche-suave);
 }
 
 .cargando {

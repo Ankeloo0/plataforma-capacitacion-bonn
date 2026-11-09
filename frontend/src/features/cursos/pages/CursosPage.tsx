@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui/Button';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Paginacion } from '../../../components/ui/Paginacion';
 import { PanelLateral } from '../../../components/ui/PanelLateral';
@@ -94,12 +95,18 @@ export function CursosPage() {
 
   return (
     <>
-      <header className={pagina.encabezado}>
-        <h1 className="titulo-pagina">Cursos</h1>
-        {botonNuevo}
-      </header>
+      <EncabezadoPagina
+        etiqueta="Formación"
+        titulo="Cursos"
+        descripcion={
+          gestionar
+            ? 'Crea cursos y organízalos en temas con sus materiales y evaluaciones.'
+            : 'Los cursos que creas y los que llegan a tus sucursales.'
+        }
+        acciones={botonNuevo}
+      />
 
-      <div className={pagina.herramientas}>
+      <div className={styles.filtros}>
         <CampoBusqueda etiqueta="Buscar cursos" placeholder="Buscar por título" valor={filtros.search} alBuscar={buscar} />
         {marcas.length > 1 && (
           <Select

@@ -21,22 +21,23 @@
   flex-direction: column;
   max-height: calc(100dvh - var(--tope) - var(--esp-6));
   overflow: hidden;
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
   background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
-/* datos del curso en azul Bonn; el texto secundario se tine del azul, nunca gris */
+/* datos del curso en azul noche con su reticula; el texto secundario se tine del azul, nunca gris */
 .cabecera {
   flex-shrink: 0;
-  padding: var(--esp-6);
-  background: var(--color-marca);
+  padding: var(--esp-8) var(--esp-6) var(--esp-6);
+  background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
   color: var(--fondo);
 }
 
 .cabecera ::selection {
-  background: var(--fondo);
-  color: var(--color-marca);
+  background: var(--dorado);
+  color: var(--noche-900);
 }
 
 .temas {
@@ -56,8 +57,11 @@
 }
 
 .tituloLista {
-  font-size: var(--texto-base);
-  font-weight: 600;
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
+  color: var(--texto-terciario);
 }
 
 .iconoBoton {
@@ -130,7 +134,7 @@
   outline-offset: -2px;
 }
 
-/* el numero del tema; en el tema actual pasa a azul Bonn */
+/* el numero del tema; en el tema actual pasa a azul noche con la cifra dorada */
 .numeroTema {
   display: inline-flex;
   flex-shrink: 0;
@@ -138,7 +142,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: var(--radio-sm);
+  border-radius: 50%;
   background: var(--gris-100);
   color: var(--texto-secundario);
   font-size: var(--texto-sm);
@@ -147,12 +151,12 @@
 }
 
 .tema[aria-current] .numeroTema {
-  background: var(--color-marca);
-  color: var(--fondo);
+  background: var(--noche-900);
+  color: var(--dorado);
 }
 
 .tema[aria-current] {
-  color: var(--color-marca);
+  color: var(--noche-900);
 }
 
 .temaTexto {
@@ -275,10 +279,11 @@
   flex-direction: column;
   gap: var(--esp-6);
   min-width: 0;
-  padding: var(--esp-6) var(--esp-8) var(--esp-8);
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
+  padding: var(--esp-8) var(--esp-10) var(--esp-10);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
   background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .ubicacion {
@@ -289,9 +294,11 @@
 }
 
 .tituloTema {
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  color: var(--color-marca);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
+  color: var(--texto-terciario);
   overflow-wrap: anywhere;
 }
 
@@ -302,9 +309,10 @@
 }
 
 .tituloMaterial {
-  font-size: var(--texto-2xl);
-  font-weight: 600;
-  line-height: 1.25;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-3xl);
+  font-weight: 500;
+  line-height: 1.15;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -327,9 +335,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
-  padding: var(--esp-5) var(--esp-6);
+  padding: var(--esp-6);
+  border: 1px solid var(--borde-suave);
   border-radius: var(--radio-md);
-  background: var(--fondo-secundario);
+  background: var(--gris-50);
 }
 
 .tituloAcerca {
@@ -421,7 +430,7 @@
   }
 
   .contenido {
-    padding: var(--esp-5) var(--esp-6) var(--esp-6);
+    padding: var(--esp-6);
   }
 }
 
@@ -436,7 +445,7 @@
   }
 
   .tituloMaterial {
-    font-size: var(--texto-xl);
+    font-size: var(--texto-2xl);
   }
 
   .acerca {

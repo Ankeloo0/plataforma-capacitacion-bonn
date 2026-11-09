@@ -1,30 +1,44 @@
+/* Encabezado del curso: tarjeta blanca con la portada a la izquierda */
 .encabezado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--esp-4);
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-areas:
+    'portada identidad'
+    'portada acciones';
+  align-items: start;
+  gap: var(--esp-5) var(--esp-8);
   margin-bottom: var(--esp-8);
+  padding: var(--esp-6);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-xl);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.portada {
+  grid-area: portada;
 }
 
 .identidad {
+  grid-area: identidad;
   display: flex;
   flex-direction: column;
   gap: var(--esp-3);
   min-width: 0;
-  max-width: 880px;
+  padding-top: var(--esp-2);
 }
 
 .identidad h1 {
   overflow-wrap: anywhere;
-  text-wrap: balance;
 }
 
 .acciones {
+  grid-area: acciones;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--esp-2);
+  gap: var(--esp-3);
+  align-self: end;
 }
 
 .resumen {
@@ -55,12 +69,15 @@
   gap: var(--esp-4);
 }
 
-/* El plan de estudios se lee mejor en una columna de ancho moderado, como el temario de Udemy */
-.encabezado,
+/* El plan de estudios se lee mejor en una columna de ancho moderado */
 .cargando,
 .cargandoPlan,
 .plan {
-  max-width: 960px;
+  max-width: 1040px;
+}
+
+.encabezado {
+  max-width: 1040px;
 }
 
 .agregarTema {
@@ -68,6 +85,21 @@
 }
 
 .pestanas {
-  max-width: 960px;
-  margin-bottom: var(--esp-6);
+  margin-bottom: var(--esp-8);
+}
+
+@media (max-width: 767px) {
+  .encabezado {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'portada'
+      'identidad'
+      'acciones';
+    padding: var(--esp-4);
+    border-radius: var(--radio-lg);
+  }
+
+  .identidad {
+    padding-top: 0;
+  }
 }
