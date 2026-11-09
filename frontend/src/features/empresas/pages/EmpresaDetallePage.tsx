@@ -3,34 +3,27 @@ import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
-import { Dialogo } from '../../../components/ui/Dialogo';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import type { Accion } from '../../../components/ui/MenuAcciones';
-import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { marcasService } from '../../marcas/services/marcas.service';
-import { FormularioEmpresa } from '../components/FormularioEmpresa';
-import { FormularioSucursal } from '../components/FormularioSucursal';
 import { CertificadoEmpresa, DatosEmpresaFicha, EstadoEmpresa } from '../components/FichaEmpresa';
+import { DialogosEmpresa, PanelesEmpresa, type ConfirmacionEmpresa, type PanelEmpresa } from '../components/PanelesEmpresa';
 import { TablaSucursales } from '../components/TablaSucursales';
 import { empresasService } from '../services/empresas.service';
 import { sucursalesService } from '../services/sucursales.service';
 import type { DatosEmpresa, DatosSucursal, Sucursal } from '../types/empresas.types';
 import styles from '../../../components/ui/Pagina.module.css';
 
-type Panel = { tipo: 'editar-empresa' } | { tipo: 'nueva-sucursal' } | { tipo: 'editar-sucursal'; sucursal: Sucursal } | null;
-
-type Confirmacion = { tipo: 'desactivar-empresa' } | { tipo: 'desactivar-sucursal'; sucursal: Sucursal } | null;
-
 export function EmpresaDetallePage() {
   const { id = '' } = useParams();
   const ubicacion = useLocation();
   const vieneDeCrear = (ubicacion.state as { nuevaSucursal?: boolean } | null)?.nuevaSucursal === true;
-  const [panel, setPanel] = useState<Panel>(vieneDeCrear ? { tipo: 'nueva-sucursal' } : null);
-  const [confirmacion, setConfirmacion] = useState<Confirmacion>(null);
+  const [panel, setPanel] = useState<PanelEmpresa>(vieneDeCrear ? { tipo: 'nueva-sucursal' } : null);
+  const [confirmacion, setConfirmacion] = useState<ConfirmacionEmpresa>(null);
   const [procesando, setProcesando] = useState(false);
   const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
 
@@ -119,7 +112,7 @@ export function EmpresaDetallePage() {
     ];
   }
 
-  function abrirConfirmacion(c: Confirmacion) {
+  function abrirConfirmacion(c: ConfirmacionEmpresa) {
     setErrorConfirmacion(null);
     setConfirmacion(c);
   }
@@ -218,71 +211,26 @@ export function EmpresaDetallePage() {
         )}
       </section>
 
-      <PanelLateral abierto={panel?.tipo === 'editar-empresa'} titulo="Editar empresa" alCerrar={cerrarPanel}>
-        {datos && <FormularioEmpresa empresa={datos} alGuardar={editarEmpresa} alCancelar={cerrarPanel} />}
-      </PanelLateral>
-
-      <PanelLateral
-        abierto={panel?.tipo === 'nueva-sucursal'}
-        titulo="Nueva sucursal"
-        descripcion={datos ? `Sucursal de ${datos.nombre}.` : undefined}
+      <PanelesEmpresa
+        panel={panel}
+        empresa={datos}
+        marcas={listaMarcas}
+        sinMarcasActivas={sinMarcasActivas}
         alCerrar={cerrarPanel}
-      >
-        {sinMarcasActivas ? (
-          <Alerta>
-            No hay marcas activas. <Link to="/marcas">Registra la marca</Link> que vende la sucursal antes de crearla.
-          </Alerta>
-        ) : (
-          <FormularioSucursal marcas={listaMarcas} alGuardar={crearSucursal} alCancelar={cerrarPanel} />
-        )}
-      </PanelLateral>
+        alEditarEmpresa={editarEmpresa}
+        alCrearSucursal={crearSucursal}
+        alEditarSucursal={editarSucursal}
+      />
 
-      <PanelLateral abierto={panel?.tipo === 'editar-sucursal'} titulo="Editar sucursal" alCerrar={cerrarPanel}>
-        {panel?.tipo === 'editar-sucursal' && (
-          <FormularioSucursal
-            key={panel.sucursal.id}
-            sucursal={panel.sucursal}
-            marcas={listaMarcas}
-            alGuardar={(cambios) => editarSucursal(panel.sucursal, cambios)}
-            alCancelar={cerrarPanel}
-          />
-        )}
-      </PanelLateral>
-
-      <Dialogo
-        abierto={confirmacion?.tipo === 'desactivar-empresa'}
-        titulo={`¿Desactivar ${datos?.nombre ?? 'la empresa'}?`}
-        textoConfirmar="Desactivar empresa"
-        textoCargando="Desactivando…"
-        peligro
+      <DialogosEmpresa
+        confirmacion={confirmacion}
+        empresa={datos}
         cargando={procesando}
         error={errorConfirmacion}
-        alConfirmar={() => cambiarEstadoEmpresa(false)}
+        alDesactivarEmpresa={() => cambiarEstadoEmpresa(false)}
+        alDesactivarSucursal={(sucursal) => cambiarEstadoSucursal(sucursal, false)}
         alCancelar={() => setConfirmacion(null)}
-      >
-        <p>
-          Sus {datos?.empleadosActivos ?? 0} empleados activos no podrán iniciar sesión, y sus {datos?.sucursalesActivas ?? 0}{' '}
-          sucursales dejarán de aparecer a sus administradores.
-        </p>
-        <p>Sus datos se conservan; puedes activarla de nuevo cuando quieras.</p>
-      </Dialogo>
-
-      <Dialogo
-        abierto={confirmacion?.tipo === 'desactivar-sucursal'}
-        titulo={confirmacion?.tipo === 'desactivar-sucursal' ? `¿Desactivar ${confirmacion.sucursal.nombre}?` : ''}
-        textoConfirmar="Desactivar sucursal"
-        textoCargando="Desactivando…"
-        peligro
-        cargando={procesando}
-        error={errorConfirmacion}
-        alConfirmar={() => confirmacion?.tipo === 'desactivar-sucursal' && cambiarEstadoSucursal(confirmacion.sucursal, false)}
-        alCancelar={() => setConfirmacion(null)}
-      >
-        <p>
-          Sus {confirmacion?.tipo === 'desactivar-sucursal' ? confirmacion.sucursal.empleadosActivos : 0} empleados activos no
-          podrán iniciar sesión y sus administradores dejarán de operarla. Sus datos se conservan.
-        </p>
-      </Dialogo>
+      />
     </>
   );
 }

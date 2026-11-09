@@ -18,7 +18,7 @@
   height: 112px;
   padding: var(--esp-3);
   border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
+  border-radius: var(--radio-lg);
   background: var(--fondo);
 }
 

@@ -97,6 +97,8 @@
   --sombra-pildora-activa: 0 2px 8px rgb(15 31 61 / 0.18);
   --sombra-monograma: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 16px rgb(0 0 0 / 0.25);
   --sombra-hero: 0 24px 48px rgb(15 31 61 / 0.18);
+  /* barra fija al pie, por encima del contenido */
+  --sombra-barra-inferior: 0 -4px 12px rgb(15 31 61 / 0.06);
   /* halo de los campos con foco */
   --halo-foco: 0 0 0 3px rgb(34 83 128 / 0.16);
   --halo-foco-critico: 0 0 0 3px rgb(187 9 22 / 0.14);

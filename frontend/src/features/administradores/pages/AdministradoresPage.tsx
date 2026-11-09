@@ -1,6 +1,7 @@
 import { KeyRound, LockOpen, Pencil, Power, PowerOff, RotateCw, SearchX, ShieldCheck, UserPlus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
@@ -176,12 +177,18 @@ export function AdministradoresPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Administradores</h1>
-        <Button icono={UserPlus} onClick={() => setPanel({ tipo: 'nuevo' })}>
-          Nuevo administrador
-        </Button>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Cuenta"
+        titulo="Administradores"
+        descripcion="Quién opera cada sucursal y qué puede hacer en ella."
+        acciones={
+          <>
+            <Button icono={UserPlus} onClick={() => setPanel({ tipo: 'nuevo' })}>
+              Nuevo administrador
+            </Button>
+          </>
+        }
+      />
 
       <div className={styles.herramientas}>
         <CampoBusqueda etiqueta="Buscar administradores" placeholder="Buscar por nombre o usuario" valor={filtros.search} alBuscar={buscar} />

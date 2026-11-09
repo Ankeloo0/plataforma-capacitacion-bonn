@@ -1,5 +1,6 @@
 import { ListTree, Pencil, Plus, Power, PowerOff, RotateCw } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
@@ -132,21 +133,24 @@ export function CatalogoPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Áreas y puestos</h1>
-        <Button
-          icono={Plus}
-          onClick={nuevo}
-          disabled={vista === 'puestos' && sinAreasActivas}
-          motivoDeshabilitado="Primero crea o activa un área"
-        >
-          {textoNuevo}
-        </Button>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Organización"
+        titulo="Áreas y puestos"
+        descripcion="Un solo catálogo para todas las empresas y marcas. El puesto es el tipo de empleado: define qué cursos recibe."
+        acciones={
+          <>
+            <Button
+              icono={Plus}
+              onClick={nuevo}
+              disabled={vista === 'puestos' && sinAreasActivas}
+              motivoDeshabilitado="Primero crea o activa un área"
+            >
+              {textoNuevo}
+            </Button>
+          </>
+        }
+      />
 
-      <p className={propios.explicacion}>
-        Un solo catálogo para todas las empresas y marcas. El puesto es el tipo de empleado: define qué cursos recibe.
-      </p>
 
       <Pestanas
         etiqueta="Catálogo"

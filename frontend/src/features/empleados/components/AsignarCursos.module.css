@@ -31,7 +31,7 @@
 }
 
 .casilla:hover {
-  background: var(--fondo-secundario);
+  background: var(--gris-50);
 }
 
 .casilla input {

@@ -1,6 +1,7 @@
 import { RotateCw, SearchX, UserPlus, Users } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
@@ -85,14 +86,20 @@ export function EmpleadosPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Empleados</h1>
-        {gestionar && (
-          <Button icono={UserPlus} disabled={!listoParaAlta} motivoDeshabilitado="Cargando sucursales y puestos" onClick={() => setAccion({ tipo: 'nuevo' })}>
-            Nuevo empleado
-          </Button>
-        )}
-      </header>
+      <EncabezadoPagina
+        etiqueta="Organización"
+        titulo="Empleados"
+        descripcion="Los empleados de cada sucursal, con su puesto y los cursos que les llegan."
+        acciones={
+          <>
+            {gestionar && (
+              <Button icono={UserPlus} disabled={!listoParaAlta} motivoDeshabilitado="Cargando sucursales y puestos" onClick={() => setAccion({ tipo: 'nuevo' })}>
+                Nuevo empleado
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <div className={styles.herramientas}>
         <CampoBusqueda etiqueta="Buscar empleados" placeholder="Buscar por nombre o número" valor={filtros.search} alBuscar={buscar} />

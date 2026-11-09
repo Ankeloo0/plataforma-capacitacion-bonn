@@ -1,5 +1,6 @@
 import { CircleCheck, CircleMinus, Pencil, Plus, Power, PowerOff, RotateCw, SearchX, Tag } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
@@ -98,12 +99,18 @@ export function MarcasPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Marcas</h1>
-        <Button icono={Plus} onClick={() => setPanel({ tipo: 'nueva' })}>
-          Nueva marca
-        </Button>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Organización"
+        titulo="Marcas"
+        descripcion="Cada sucursal vende una marca, y los cursos se comparten por marca."
+        acciones={
+          <>
+            <Button icono={Plus} onClick={() => setPanel({ tipo: 'nueva' })}>
+              Nueva marca
+            </Button>
+          </>
+        }
+      />
 
       <div className={styles.herramientas}>
         <CampoBusqueda etiqueta="Buscar marcas" placeholder="Buscar por nombre" valor={search} alBuscar={setSearch} />

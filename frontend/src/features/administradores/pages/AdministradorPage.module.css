@@ -1,8 +1,14 @@
+/* Encabezado en tarjeta, con la foto del administrador */
 .encabezado {
   display: flex;
   align-items: center;
-  gap: var(--esp-4);
-  margin-bottom: var(--esp-8);
+  gap: var(--esp-5);
+  margin-bottom: var(--esp-10);
+  padding: var(--esp-6) var(--esp-8);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-xl);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .identidad {
@@ -80,10 +86,11 @@
   flex-direction: column;
   min-width: 0;
   margin: 0;
-  padding: var(--esp-2) 0;
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
+  padding: var(--esp-3) var(--esp-2);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
   background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 /* La leyenda de un fieldset no participa del flex: se separa con float para que quede dentro de la tarjeta */
@@ -91,11 +98,11 @@
   float: left;
   width: 100%;
   padding: var(--esp-3) var(--esp-4) var(--esp-2);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas);
   text-transform: uppercase;
-  color: var(--texto-secundario);
+  color: var(--texto-terciario);
 }
 
 .casilla {
@@ -103,13 +110,13 @@
   align-items: flex-start;
   gap: var(--esp-3);
   padding: var(--esp-3) var(--esp-4);
-  border-radius: var(--radio-sm);
+  border-radius: var(--radio-md);
   cursor: pointer;
   transition: background-color var(--dur-rapida) var(--curva-salida);
 }
 
 .casilla:hover {
-  background: var(--fondo-secundario);
+  background: var(--gris-50);
 }
 
 .casilla input {
@@ -164,17 +171,18 @@
   align-items: center;
   gap: var(--esp-2);
   width: min(320px, 100%);
-  height: 40px;
-  padding: 0 var(--esp-3);
-  border-bottom: 1.5px solid var(--gris-300);
-  border-radius: var(--radio-sm) var(--radio-sm) 0 0;
-  background: var(--gris-100);
+  height: 46px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  background: var(--fondo);
   color: var(--texto-terciario);
+  transition: border-color var(--dur-rapida) var(--curva-salida), box-shadow var(--dur-rapida) var(--curva-salida);
 }
 
 .busqueda:focus-within {
-  border-bottom-color: var(--color-marca);
-  background: var(--fondo);
+  border-color: var(--color-marca);
+  box-shadow: var(--halo-foco);
 }
 
 .busqueda input {
@@ -201,7 +209,7 @@
   padding: var(--esp-4) var(--esp-8);
   border-top: 1px solid var(--borde-suave);
   background: var(--fondo);
-  box-shadow: 0 -4px 12px rgb(19 28 36 / 0.06);
+  box-shadow: var(--sombra-barra-inferior);
 }
 
 .resumen {
@@ -228,5 +236,12 @@
   .barra {
     left: 0;
     padding: var(--esp-3) var(--esp-4);
+  }
+}
+
+@media (max-width: 639px) {
+  .encabezado {
+    padding: var(--esp-5);
+    border-radius: var(--radio-lg);
   }
 }

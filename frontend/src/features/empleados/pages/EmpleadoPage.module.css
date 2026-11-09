@@ -4,12 +4,25 @@
   gap: var(--esp-5);
 }
 
+/* Encabezado en tarjeta, con la foto del empleado */
 .encabezado {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--esp-5);
   margin-bottom: var(--esp-10);
+  padding: var(--esp-6) var(--esp-8);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-xl);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+@media (max-width: 639px) {
+  .encabezado {
+    padding: var(--esp-5);
+    border-radius: var(--radio-lg);
+  }
 }
 
 .identidad {

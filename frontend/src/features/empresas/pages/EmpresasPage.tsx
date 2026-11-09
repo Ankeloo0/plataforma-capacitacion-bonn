@@ -1,6 +1,7 @@
 import { Building2, CircleCheck, CircleMinus, Plus, RotateCw, SearchX } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
@@ -72,12 +73,18 @@ export function EmpresasPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Empresas</h1>
-        <Button icono={Plus} onClick={() => setCreando(true)}>
-          Nueva empresa
-        </Button>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Organización"
+        titulo="Empresas"
+        descripcion="Las empresas que usan la plataforma, con sus sucursales y los datos de sus certificados."
+        acciones={
+          <>
+            <Button icono={Plus} onClick={() => setCreando(true)}>
+              Nueva empresa
+            </Button>
+          </>
+        }
+      />
 
       <div className={styles.herramientas}>
         <CampoBusqueda etiqueta="Buscar empresas" placeholder="Buscar por nombre, razón social o prefijo" valor={filtros.search} alBuscar={buscar} />
