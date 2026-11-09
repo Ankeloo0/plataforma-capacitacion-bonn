@@ -11,6 +11,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CursosModule } from './modules/cursos/cursos.module.js';
 import { EmpleadosModule } from './modules/empleados/empleados.module.js';
+import { CertificadosModule } from './modules/certificados/certificados.module.js';
 import { EvaluacionesModule } from './modules/evaluaciones/evaluaciones.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { MustChangePasswordGuard } from './modules/auth/guards/must-change-password.guard.js';
@@ -20,6 +21,7 @@ import configuration from './config/configuration.js';
 import { envValidationSchema } from './config/env.validation.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MarcasModule } from './modules/marcas/marcas.module.js';
+import { NotificacionesModule } from './modules/notificaciones/notificaciones.module.js';
 
 @Module({
   imports: [
@@ -54,7 +56,9 @@ import { MarcasModule } from './modules/marcas/marcas.module.js';
     EmpleadosModule,
     CursosModule,
     EvaluacionesModule,
+    CertificadosModule,
     AprendizajeModule,
+    NotificacionesModule,
   ],
   // Se ejecutan en este orden: sesion, contrasena temporal, rol y permiso
   providers: [

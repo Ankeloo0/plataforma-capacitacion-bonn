@@ -4,8 +4,9 @@ import { Cron } from '@nestjs/schedule';
 import type { Response } from 'express';
 import { fileTypeFromBuffer, fileTypeFromFile } from 'file-type';
 import { randomUUID } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import sharp from 'sharp';
+import { QueryFailedError } from 'typeorm';
 import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
@@ -19,6 +20,10 @@ const FOTO_LADO_PX = 512;
 // Portadas: hasta 50 MB al subir; se guardan con el lado mayor de 1280 px como maximo
 export const PORTADA_TAMANO_MAXIMO_BYTES = 50 * 1024 * 1024;
 const PORTADA_LADO_MAYOR_PX = 1280;
+//logotipo y firma de una empresa: PNG porque pdfmake no incrusta WebP, y conserva la transparencia
+export const IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024;
+const IMAGEN_EMPRESA_LADO_MAYOR_PX = 1200;
+const PG_REFERENCIA_EN_USO = '23503';
 const IMAGEN_TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 
 // Archivos de materiales: el limite de Multer es el mayor; el de cada tipo se revisa con su tipo real
@@ -82,6 +87,53 @@ export class ArchivosService {
         .toBuffer(),
     );
     return this.guardarWebp(contenido, 'portadas', imagen.originalname, usuarioId);
+  }
+
+  async guardarImagenEmpresa(archivo: Express.Multer.File | undefined, usuarioId: string): Promise<Archivo> {
+    const imagen = await this.validarImagen(archivo, IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES, 'La imagen');
+    const contenido = await this.convertir(() =>
+      sharp(imagen.buffer)
+        .rotate()
+        .resize(IMAGEN_EMPRESA_LADO_MAYOR_PX, IMAGEN_EMPRESA_LADO_MAYOR_PX, { fit: 'inside', withoutEnlargement: true })
+        .png()
+        .toBuffer(),
+    );
+    const storageKey = `${this.carpetaDelMes('empresas')}/${randomUUID()}.png`;
+    await this.almacenamiento.guardar(contenido, storageKey);
+    try {
+      return await this.archivosRepository.crear({
+        storageKey,
+        nombreOriginal: imagen.originalname.slice(0, 255),
+        mimeType: 'image/png',
+        tamanoBytes: String(contenido.length),
+        creadoPor: usuarioId,
+      });
+    } catch (error) {
+      await this.almacenamiento.eliminar(storageKey);
+      throw error;
+    }
+  }
+
+  //si el archivo ya no esta en disco, el certificado sale sin esa imagen: no se le niega al empleado
+  async leerImagen(archivoId: string | null): Promise<Buffer | null> {
+    if (!archivoId) return null;
+    const archivo = await this.archivosRepository.buscarPorId(archivoId);
+    if (!archivo) return null;
+    try {
+      return await readFile(this.almacenamiento.rutaAbsoluta(archivo.storageKey));
+    } catch (error) {
+      this.logger.warn(`No se pudo leer ${archivo.storageKey}: ${String(error)}`);
+      return null;
+    }
+  }
+
+  //los certificados ya emitidos conservan su logotipo y su firma: la FK impide borrar los que usan
+  async eliminarSiNoSeUsa(archivoId: string): Promise<void> {
+    try {
+      await this.eliminar(archivoId);
+    } catch (error) {
+      if (!(error instanceof QueryFailedError) || (error.driverError as { code?: string }).code !== PG_REFERENCIA_EN_USO) throw error;
+    }
   }
 
   async guardarMaterial(archivo: Express.Multer.File | undefined, usuarioId: string): Promise<ArchivoSubidoDto> {
@@ -284,6 +336,7 @@ export class ArchivosService {
     const uso = await this.archivosRepository.buscarUso(archivoId);
     if (!uso) return false;
     if (sesion.rol === ROLES.SUPERUSUARIO) return true;
+    if (uso.tipo === 'EMPRESA') return false;
     if (uso.tipo !== 'FOTO') {
       if (sesion.rol === ROLES.EMPLEADO) return uso.visible && this.asignacionesService.empleadoTieneCurso(sesion.id, uso.cursoId);
       if (uso.creadorDelCurso === sesion.id) return true;

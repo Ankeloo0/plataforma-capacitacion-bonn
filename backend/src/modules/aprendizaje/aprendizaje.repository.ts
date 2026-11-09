@@ -13,6 +13,29 @@ export interface ConteoAvance {
   temasCompletados: number;
 }
 
+//tiene preguntas activas, y no menos de las que pide por intento
+const SE_PUEDE_PRESENTAR = `(SELECT count(*) FROM preguntas p WHERE p.evaluacion_id = e.id AND p.activo)
+                            >= greatest(1, coalesce(e.preguntas_por_intento, 1))`;
+
+const APROBADA = `EXISTS (SELECT 1 FROM intentos i WHERE i.evaluacion_id = e.id AND i.empleado_id = $1 AND i.aprobado)`;
+
+export interface EvaluacionDelEmpleado {
+  id: string;
+  //null = la evaluacion final
+  temaId: string | null;
+  titulo: string;
+  tiempoLimiteMinutos: number | null;
+  maxIntentos: number | null;
+  //cuantas preguntas lleva cada intento
+  preguntas: number;
+  usados: number;
+  adicionales: number;
+  aprobada: boolean;
+  //el abierto y con tiempo; uno vencido ya no se puede continuar
+  intentoAbiertoId: string | null;
+  ultimaCalificacion: number | null;
+}
+
 @Injectable()
 export class AprendizajeRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -22,7 +45,7 @@ export class AprendizajeRepository {
     return fila?.id ?? null;
   }
 
-  //el avance de cada curso en una sola consulta. Aprobar evaluaciones llega con los intentos: por ahora 0.
+  //el avance de cada curso en una sola consulta
   async conteos(empleadoId: string, cursoIds: string[]): Promise<Map<string, ConteoAvance>> {
     if (cursoIds.length === 0) return new Map();
     const filas: (ConteoAvance & { id: string })[] = await this.dataSource.query(
@@ -35,19 +58,45 @@ export class AprendizajeRepository {
                WHERE t.curso_id = c.id AND pm.empleado_id = $1 AND pm.completado_en IS NOT NULL) AS completados,
               (SELECT count(*)::int FROM evaluaciones e LEFT JOIN temas t ON t.id = e.tema_id
                WHERE (e.curso_id = c.id OR (t.curso_id = c.id AND t.activo))
-                 AND EXISTS (SELECT 1 FROM preguntas p WHERE p.evaluacion_id = e.id AND p.activo)) AS evaluaciones,
-              0 AS aprobadas,
+                 AND ${SE_PUEDE_PRESENTAR}) AS evaluaciones,
+              (SELECT count(*)::int FROM evaluaciones e LEFT JOIN temas t ON t.id = e.tema_id
+               WHERE (e.curso_id = c.id OR (t.curso_id = c.id AND t.activo))
+                 AND ${SE_PUEDE_PRESENTAR} AND ${APROBADA}) AS aprobadas,
               (SELECT count(*)::int FROM temas t
                WHERE t.curso_id = c.id AND t.activo
                  AND NOT EXISTS (SELECT 1 FROM materiales m
                                  WHERE m.tema_id = t.id AND m.activo
                                    AND NOT EXISTS (SELECT 1 FROM progreso_materiales pm
                                                    WHERE pm.material_id = m.id AND pm.empleado_id = $1
-                                                     AND pm.completado_en IS NOT NULL))) AS "temasCompletados"
+                                                     AND pm.completado_en IS NOT NULL))
+                 AND NOT EXISTS (SELECT 1 FROM evaluaciones e
+                                 WHERE e.tema_id = t.id AND ${SE_PUEDE_PRESENTAR} AND NOT ${APROBADA})) AS "temasCompletados"
        FROM unnest($2::uuid[]) AS c(id)`,
       [empleadoId, cursoIds],
     );
     return new Map(filas.map(({ id, ...conteo }) => [id, conteo]));
+  }
+
+  //la final y las de temas visibles que se pueden presentar, con lo que lleva el empleado en cada una
+  async evaluaciones(empleadoId: string, cursoId: string): Promise<EvaluacionDelEmpleado[]> {
+    return this.dataSource.query(
+      `SELECT e.id, e.tema_id AS "temaId", e.titulo, e.tiempo_limite_minutos AS "tiempoLimiteMinutos", e.max_intentos AS "maxIntentos",
+              coalesce(e.preguntas_por_intento,
+                       (SELECT count(*)::int FROM preguntas p WHERE p.evaluacion_id = e.id AND p.activo)) AS preguntas,
+              (SELECT count(*)::int FROM intentos i WHERE i.evaluacion_id = e.id AND i.empleado_id = $1) AS usados,
+              (SELECT coalesce(sum(a.cantidad), 0)::int FROM intentos_adicionales a
+               WHERE a.evaluacion_id = e.id AND a.empleado_id = $1) AS adicionales,
+              ${APROBADA} AS aprobada,
+              (SELECT i.id FROM intentos i
+               WHERE i.evaluacion_id = e.id AND i.empleado_id = $1 AND i.finalizado_en IS NULL
+                 AND (i.expira_en IS NULL OR i.expira_en > now())) AS "intentoAbiertoId",
+              (SELECT i.calificacion::float FROM intentos i
+               WHERE i.evaluacion_id = e.id AND i.empleado_id = $1 AND i.finalizado_en IS NOT NULL
+               ORDER BY i.numero DESC LIMIT 1) AS "ultimaCalificacion"
+       FROM evaluaciones e LEFT JOIN temas t ON t.id = e.tema_id
+       WHERE (e.curso_id = $2 OR (t.curso_id = $2 AND t.activo)) AND ${SE_PUEDE_PRESENTAR}`,
+      [empleadoId, cursoId],
+    );
   }
 
   // Los materiales del curso que el empleado ya completo, incluidos los ocultos

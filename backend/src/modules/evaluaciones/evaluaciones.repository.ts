@@ -44,6 +44,11 @@ export class EvaluacionesRepository {
     return new Map(filas.map((f) => [f.id, f.activas]));
   }
 
+  async tieneIntentos(id: string): Promise<boolean> {
+    const [fila] = await this.repo.query(`SELECT 1 FROM intentos WHERE evaluacion_id = $1 LIMIT 1`, [id]);
+    return Boolean(fila);
+  }
+
   crear(datos: Partial<Evaluacion>, manager: EntityManager): Promise<Evaluacion> {
     return manager.save(manager.create(Evaluacion, datos));
   }

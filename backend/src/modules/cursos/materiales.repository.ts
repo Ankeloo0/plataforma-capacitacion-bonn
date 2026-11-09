@@ -42,7 +42,10 @@ export class MaterialesRepository {
       'materialId' in condicion
         ? await this.repo.query(`SELECT 1 FROM progreso_materiales WHERE material_id = $1 LIMIT 1`, [condicion.materialId])
         : await this.repo.query(
-            `SELECT 1 FROM progreso_materiales p JOIN materiales m ON m.id = p.material_id WHERE m.tema_id = $1 LIMIT 1`,
+            `SELECT 1 FROM progreso_materiales p JOIN materiales m ON m.id = p.material_id WHERE m.tema_id = $1
+             UNION ALL
+             SELECT 1 FROM intentos i JOIN evaluaciones e ON e.id = i.evaluacion_id WHERE e.tema_id = $1
+             LIMIT 1`,
             [condicion.temaId],
           );
     return Boolean(fila);

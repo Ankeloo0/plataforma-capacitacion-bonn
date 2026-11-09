@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
-import type { EntityManager } from 'typeorm';
+import { InjectDataSource } from '@nestjs/typeorm';
+import type { DataSource, EntityManager } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import {
   type AsignacionNueva,
@@ -12,6 +13,7 @@ import {
   type FiltroAsignaciones,
   type FiltroCursosDelEmpleado,
 } from './asignaciones.repository.js';
+import { NotificacionesService } from '../notificaciones/notificaciones.service.js';
 
 //quien recibe un curso lo deciden sus destinos (v_cursos_asignados); aqui solo se guarda desde
 //cuando lo tiene cada empleado y hasta cuando debe completarlo (cursos_asignaciones).
@@ -22,21 +24,25 @@ export class AsignacionesService {
 
   constructor(
     private readonly asignacionesRepository: AsignacionesRepository,
+    private readonly notificacionesService: NotificacionesService,
+    @InjectDataSource() private readonly dataSource: DataSource,
     config: ConfigService,
   ) {
     this.zonaHoraria = config.get<string>('zonaHoraria', 'America/Mexico_City');
   }
 
   //se llama en la transaccion de cada cambio que altera a quien llega un curso.
-  //devuelve a quienes lo reciben por primera vez.
-  sincronizar(filtro: FiltroAsignaciones, manager?: EntityManager): Promise<AsignacionNueva[]> {
-    return this.asignacionesRepository.sincronizar(filtro, this.zonaHoraria, manager);
+  //devuelve a quienes lo reciben por primera vez, que reciben su aviso en la misma transaccion
+  async sincronizar(filtro: FiltroAsignaciones, manager: EntityManager): Promise<AsignacionNueva[]> {
+    const nuevas = await this.asignacionesRepository.sincronizar(filtro, this.zonaHoraria, manager);
+    await this.notificacionesService.cursosAsignados(nuevas, manager);
+    return nuevas;
   }
 
   //por si algun cambio no la llamo
   @Cron('30 3 * * *', { name: 'sincronizar-asignaciones' })
   async sincronizarTodo(): Promise<void> {
-    const nuevas = await this.sincronizar({});
+    const nuevas = await this.dataSource.transaction((manager) => this.sincronizar({}, manager));
     if (nuevas.length) this.logger.log(`Asignaciones: ${nuevas.length} empleados recibieron cursos sin fecha`);
   }
 

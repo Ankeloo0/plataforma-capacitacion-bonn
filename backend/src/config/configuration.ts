@@ -24,6 +24,9 @@ export default () => ({
   swagger: {
     enabled: process.env.SWAGGER_ENABLED === 'true',
   },
+  notificaciones: {
+    diasAntesDeVencer: Number(process.env.NOTIF_DIAS_ANTES_VENCER ?? 7),
+  },
   storage: {
     localPath: process.env.STORAGE_LOCAL_PATH ?? '/storage',
   },

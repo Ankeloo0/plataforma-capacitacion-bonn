@@ -55,6 +55,21 @@ export class PreguntasRepository {
     await manager.update(Pregunta, { id }, { activo, actualizadoPor: actorId });
   }
 
+  async estaEnUso(id: string, manager: EntityManager): Promise<boolean> {
+    const [fila] = await manager.query(`SELECT 1 FROM intento_preguntas WHERE pregunta_id = $1 LIMIT 1`, [id]);
+    return Boolean(fila);
+  }
+
+  //de esas preguntas, las que ya salieron en algun intento
+  async usadas(ids: string[]): Promise<Set<string>> {
+    if (ids.length === 0) return new Set();
+    const filas: { pregunta_id: string }[] = await this.repo.query(
+      `SELECT DISTINCT pregunta_id FROM intento_preguntas WHERE pregunta_id = ANY($1)`,
+      [ids],
+    );
+    return new Set(filas.map((f) => f.pregunta_id));
+  }
+
   // Sus opciones se borran en cascada
   async eliminar(id: string, manager: EntityManager): Promise<void> {
     await manager.delete(Pregunta, { id });

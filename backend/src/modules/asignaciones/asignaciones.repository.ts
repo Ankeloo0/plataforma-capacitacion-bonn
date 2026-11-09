@@ -52,6 +52,7 @@ export interface CursoDelEmpleado {
   asignadoEn: Date | null;
   temas: number;
   vencido: boolean;
+  completado: boolean;
 }
 
 export interface FiltroCursosDelEmpleado {
@@ -60,8 +61,12 @@ export interface FiltroCursosDelEmpleado {
   obligatorio?: boolean;
   //con fecha limite que todavia no pasa
   porVencer?: boolean;
-  //con algun material visible completado y sin vencer
+  //con algun material visible completado, sin vencer y sin certificado
   enProceso?: boolean;
+  //con certificado
+  completados?: boolean;
+  //sin certificado
+  pendientes?: boolean;
   offset: number;
   limit: number;
 }
@@ -72,8 +77,7 @@ export class AsignacionesRepository {
 
   // Primero borra a quien ya no coincide con ningun destino y despues agrega a quien recibe el curso
   // y no tiene fila. Una fila que ya existe no cambia: a nadie se le recorta el plazo.
-  async sincronizar(filtro: FiltroAsignaciones, zonaHoraria: string, manager?: EntityManager): Promise<AsignacionNueva[]> {
-    const m = manager ?? this.dataSource.manager;
+  async sincronizar(filtro: FiltroAsignaciones, zonaHoraria: string, m: EntityManager): Promise<AsignacionNueva[]> {
 
     //para borrar no se mira si el curso esta publicado ni si el empleado esta activo:
     //archivar y reactivar conserva la fecha
@@ -226,9 +230,11 @@ export class AsignacionesRepository {
       donde += ` AND c.titulo ILIKE $${params.length}`;
     }
     if (filtros.obligatorio) donde += ' AND c.es_obligatorio';
-    if (filtros.porVencer) donde += ' AND v.fecha_limite >= hoy.dia';
+    if (filtros.porVencer) donde += ` AND v.fecha_limite >= hoy.dia AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)`;
+    if (filtros.completados) donde += ` AND EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)`;
+    if (filtros.pendientes) donde += ` AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)`;
     if (filtros.enProceso) {
-      donde += ` AND coalesce(v.fecha_limite >= hoy.dia, true)
+      donde += ` AND coalesce(v.fecha_limite >= hoy.dia, true) AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)
                  AND EXISTS (SELECT 1 FROM progreso_materiales pm
                              JOIN materiales m ON m.id = pm.material_id AND m.activo
                              JOIN temas t ON t.id = m.tema_id AND t.activo
@@ -247,9 +253,10 @@ export class AsignacionesRepository {
               c.duracion_horas::float AS "duracionHoras", c.es_obligatorio AS "esObligatorio",
               to_char(v.fecha_limite, 'YYYY-MM-DD') AS "fechaLimite", v.asignado_en AS "asignadoEn",
               (SELECT count(*)::int FROM temas t WHERE t.curso_id = c.id AND t.activo) AS temas,
-              coalesce(v.fecha_limite < hoy.dia, false) AS vencido
+              coalesce(v.fecha_limite < hoy.dia, false) AS vencido,
+              EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id) AS completado
        ${desde}
-       ORDER BY c.es_obligatorio DESC, v.fecha_limite ASC NULLS LAST, v.asignado_en DESC NULLS LAST, c.titulo, c.id
+       ORDER BY EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id), c.es_obligatorio DESC, v.fecha_limite ASC NULLS LAST, v.asignado_en DESC NULLS LAST, c.titulo, c.id
        OFFSET $${params.length + 1} LIMIT $${params.length + 2}`,
       [...params, filtros.offset, filtros.limit],
     );

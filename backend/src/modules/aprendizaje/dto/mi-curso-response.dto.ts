@@ -2,10 +2,11 @@ import type { CursoDelEmpleado } from '../../asignaciones/asignaciones.repositor
 import { urlArchivo } from '../../archivos/archivos.service.js';
 import type { MaterialResponseDto, TemaResponseDto } from '../../cursos/dto/contenido-response.dto.js';
 import type { ConteoAvance } from '../aprendizaje.repository.js';
-import { type EstadoTema, porcentajeAvance } from '../avance.js';
+import type { EvaluacionConEstado } from '../aprendizaje.service.js';
+import { type EstadoEvaluacion, type EstadoTema, porcentajeAvance } from '../avance.js';
 
 //completado llega con los certificados
-export const ESTADOS_MI_CURSO = { NO_INICIADO: 'NO_INICIADO', EN_PROCESO: 'EN_PROCESO', VENCIDO: 'VENCIDO' } as const;
+export const ESTADOS_MI_CURSO = { NO_INICIADO: 'NO_INICIADO', EN_PROCESO: 'EN_PROCESO', VENCIDO: 'VENCIDO', COMPLETADO: 'COMPLETADO' } as const;
 export type EstadoMiCurso = (typeof ESTADOS_MI_CURSO)[keyof typeof ESTADOS_MI_CURSO];
 
 export class MiCursoResponseDto {
@@ -25,7 +26,7 @@ export class MiCursoResponseDto {
   temasCompletados: number;
   // De 0 a 100
   avance: number;
-  // vencido si la fecha ya paso; en proceso si tiene avance
+  // completado si tiene certificado; vencido si la fecha ya paso; en proceso si tiene avance
   estado: EstadoMiCurso;
 
   static desde(c: CursoDelEmpleado, conteo: ConteoAvance): MiCursoResponseDto {
@@ -42,7 +43,32 @@ export class MiCursoResponseDto {
       temas: c.temas,
       temasCompletados: conteo.temasCompletados,
       avance,
-      estado: c.vencido ? ESTADOS_MI_CURSO.VENCIDO : avance > 0 ? ESTADOS_MI_CURSO.EN_PROCESO : ESTADOS_MI_CURSO.NO_INICIADO,
+      estado: c.completado ? ESTADOS_MI_CURSO.COMPLETADO : c.vencido ? ESTADOS_MI_CURSO.VENCIDO : avance > 0 ? ESTADOS_MI_CURSO.EN_PROCESO : ESTADOS_MI_CURSO.NO_INICIADO,
+    };
+  }
+}
+
+//sin las respuestas ni las preguntas: solo lo que muestra la lista de temas
+export class EvaluacionDelCursoDto {
+  id: string;
+  titulo: string;
+  estado: EstadoEvaluacion;
+  tiempoLimiteMinutos: number | null;
+  preguntas: number;
+  //null = ilimitados
+  intentosRestantes: number | null;
+  //la del ultimo intento calificado
+  calificacion: number | null;
+
+  static desde(e: EvaluacionConEstado): EvaluacionDelCursoDto {
+    return {
+      id: e.id,
+      titulo: e.titulo,
+      estado: e.estado,
+      tiempoLimiteMinutos: e.tiempoLimiteMinutos,
+      preguntas: e.preguntas,
+      intentosRestantes: e.intentosRestantes,
+      calificacion: e.ultimaCalificacion,
     };
   }
 }
@@ -51,6 +77,8 @@ export class MiCursoResponseDto {
 //los anteriores de su tema
 export type TemaConAvance = Omit<TemaResponseDto, 'materiales'> & {
   estado: EstadoTema;
+  //null si el tema no tiene evaluacion que se pueda presentar
+  evaluacion: EvaluacionDelCursoDto | null;
   //posicionSegundos: donde se quedo en un video; null si no lo ha reproducido o no es video
   materiales: (MaterialResponseDto & { completado: boolean; bloqueado: boolean; posicionSegundos: number | null })[];
 };
@@ -58,18 +86,25 @@ export type TemaConAvance = Omit<TemaResponseDto, 'materiales'> & {
 export class MiCursoDetalleResponseDto extends MiCursoResponseDto {
   // Temas visibles en orden con su estado, cada uno con sus materiales visibles y si ya los completo
   contenido: TemaConAvance[];
+  evaluacionFinal: EvaluacionDelCursoDto | null;
 
   static conContenido(
     c: CursoDelEmpleado,
     conteo: ConteoAvance,
     contenido: TemaResponseDto[],
-    avance: { estados: Map<string, EstadoTema>; completados: Set<string>; bloqueados: Set<string>; posiciones: Map<string, number> },
+    avance: { estados: Map<string, EstadoTema>; completados: Set<string>; bloqueados: Set<string>; posiciones: Map<string, number>; evaluaciones: EvaluacionConEstado[] },
   ): MiCursoDetalleResponseDto {
-    const { estados, completados, bloqueados, posiciones } = avance;
+    const { estados, completados, bloqueados, posiciones, evaluaciones } = avance;
+    const deTema = (temaId: string | null) => {
+      const evaluacion = evaluaciones.find((e) => e.temaId === temaId);
+      return evaluacion ? EvaluacionDelCursoDto.desde(evaluacion) : null;
+    };
     return Object.assign(MiCursoResponseDto.desde(c, conteo), {
+      evaluacionFinal: deTema(null),
       contenido: contenido.map((tema) =>
         Object.assign({}, tema, {
           estado: estados.get(tema.id)!,
+          evaluacion: deTema(tema.id),
           materiales: tema.materiales.map((m) =>
             Object.assign({}, m, {
               completado: completados.has(m.id),

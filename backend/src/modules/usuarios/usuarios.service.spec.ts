@@ -4,6 +4,7 @@ import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.inter
 import type { DataSource } from 'typeorm';
 import type { ArchivosService } from '../archivos/archivos.service.js';
 import type { AsignacionesService } from '../asignaciones/asignaciones.service.js';
+import type { NotificacionesService } from '../notificaciones/notificaciones.service.js';
 import type { AlcanceService } from './alcance.service.js';
 import type { Usuario } from './entities/usuario.entity.js';
 import type { UsuariosRepository } from './usuarios.repository.js';
@@ -48,15 +49,17 @@ function crear(encontrado: Usuario | null) {
   const alcance = { cargar: vi.fn(), sucursalesDe: vi.fn() };
   const archivos = { guardarFoto: vi.fn().mockResolvedValue({ id: 'nueva' }), eliminar: vi.fn() };
   const asignaciones = { sincronizar: vi.fn() };
+  const notificaciones = { passwordRestablecida: vi.fn() };
   const dataSource = { transaction: vi.fn((trabajo: (m: object) => Promise<unknown>) => trabajo({})) };
   const servicio = new UsuariosService(
     repo as unknown as UsuariosRepository,
     alcance as unknown as AlcanceService,
     archivos as unknown as ArchivosService,
     asignaciones as unknown as AsignacionesService,
+    notificaciones as unknown as NotificacionesService,
     dataSource as unknown as DataSource,
   );
-  return { servicio, repo, archivos };
+  return { servicio, repo, archivos, notificaciones };
 }
 
 describe('UsuariosService', () => {
@@ -138,9 +141,9 @@ describe('UsuariosService', () => {
   });
 
   describe('restablecerPassword', () => {
-    it('pide cambiarla, cierra las sesiones, desbloquea y registra quien lo hizo', async () => {
-      const objetivo = usuario({ versionToken: 2, intentosFallidos: 3, bloqueadoHasta: new Date() });
-      const { servicio } = crear(objetivo);
+    it('pide cambiarla, cierra las sesiones, desbloquea, registra quien lo hizo y le avisa', async () => {
+      const objetivo = usuario({ id: 'x', versionToken: 2, intentosFallidos: 3, bloqueadoHasta: new Date() });
+      const { servicio, notificaciones } = crear(objetivo);
 
       const resultado = await servicio.restablecerPassword('x', 'Nueva1234', superusuario);
 
@@ -152,6 +155,7 @@ describe('UsuariosService', () => {
         actualizadoPor: 's1',
       });
       expect(await bcrypt.compare('Nueva1234', resultado.passwordHash)).toBe(true);
+      expect(notificaciones.passwordRestablecida).toHaveBeenCalledWith('x', {});
     });
   });
 

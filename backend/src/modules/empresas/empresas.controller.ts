@@ -1,9 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ROLES } from '../../common/constants/roles.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
 import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
+import { IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES } from '../archivos/archivos.service.js';
 import { ActualizarEmpresaDto, CrearEmpresaDto, QueryEmpresasDto } from './dto/empresa.dto.js';
 import { EmpresaResponseDto } from './dto/empresa-response.dto.js';
 import { EmpresasService } from './empresas.service.js';
@@ -40,6 +42,50 @@ export class EmpresasController {
     @UsuarioActual('id') actorId: string,
   ): Promise<EmpresaResponseDto> {
     return this.empresasService.actualizar(id, dto, actorId);
+  }
+
+  @ApiOperation({
+    summary: 'Cambiar el logotipo',
+    description: 'JPG, PNG o WebP de hasta 5 MB; se guarda en PNG. Solo afecta a los certificados que se emitan desde ahora.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { imagen: { type: 'string', format: 'binary' } } } })
+  @Put(':id/logo')
+  @UseInterceptors(FileInterceptor('imagen', { limits: { fileSize: IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES, files: 1 } }))
+  cambiarLogo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() archivo: Express.Multer.File | undefined,
+    @UsuarioActual('id') actorId: string,
+  ): Promise<EmpresaResponseDto> {
+    return this.empresasService.cambiarImagen(id, 'logoArchivoId', archivo, actorId);
+  }
+
+  @ApiOperation({ summary: 'Quitar el logotipo', description: 'Los certificados nuevos llevan el nombre de la empresa en su lugar.' })
+  @Delete(':id/logo')
+  quitarLogo(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
+    return this.empresasService.quitarImagen(id, 'logoArchivoId', actorId);
+  }
+
+  @ApiOperation({
+    summary: 'Cambiar la firma',
+    description: 'JPG, PNG o WebP de hasta 5 MB; se guarda en PNG. Solo afecta a los certificados que se emitan desde ahora.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { imagen: { type: 'string', format: 'binary' } } } })
+  @Put(':id/firma')
+  @UseInterceptors(FileInterceptor('imagen', { limits: { fileSize: IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES, files: 1 } }))
+  cambiarFirma(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() archivo: Express.Multer.File | undefined,
+    @UsuarioActual('id') actorId: string,
+  ): Promise<EmpresaResponseDto> {
+    return this.empresasService.cambiarImagen(id, 'firmaArchivoId', archivo, actorId);
+  }
+
+  @ApiOperation({ summary: 'Quitar la firma' })
+  @Delete(':id/firma')
+  quitarFirma(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
+    return this.empresasService.quitarImagen(id, 'firmaArchivoId', actorId);
   }
 
   @ApiOperation({ summary: 'Activar una empresa' })

@@ -102,6 +102,12 @@ export class EvaluacionesService {
         code: 'EVALUACION_FINAL_OBLIGATORIA',
       });
     }
+    if (await this.evaluacionesRepository.tieneIntentos(id)) {
+      throw new ConflictException({
+        message: 'Algún empleado ya presentó esta evaluación: no se puede eliminar. Puedes ocultar su tema.',
+        code: 'CONTENIDO_CON_AVANCE',
+      });
+    }
     await this.dataSource.transaction(async (manager) => {
       await this.evaluacionesRepository.eliminar(id, manager);
       await this.cursosService.marcarModificado(curso.id, actor.id, manager);
@@ -141,7 +147,8 @@ export class EvaluacionesService {
 
   private async respuesta(evaluacion: Evaluacion, cursoId: string): Promise<EvaluacionResponseDto> {
     const preguntas = await this.preguntasRepository.listarPorEvaluacion(evaluacion.id);
-    return EvaluacionResponseDto.conPreguntas(evaluacion, cursoId, preguntas);
+    const usadas = await this.preguntasRepository.usadas(preguntas.map((p) => p.id));
+    return EvaluacionResponseDto.conPreguntas(evaluacion, cursoId, preguntas, usadas);
   }
 }
 

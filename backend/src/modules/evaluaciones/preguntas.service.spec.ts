@@ -47,6 +47,8 @@ describe('PreguntasService', () => {
       buscarPorId: vi.fn().mockResolvedValue(guardada),
       actualizarSiNoCambio: vi.fn().mockResolvedValue(true),
       reemplazarOpciones: vi.fn(),
+      estaEnUso: vi.fn().mockResolvedValue(false),
+      usadas: vi.fn().mockResolvedValue(new Set()),
       cambiarActivo: vi.fn(),
       eliminar: vi.fn(),
     };

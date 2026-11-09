@@ -1,3 +1,4 @@
+import { urlArchivo } from '../../archivos/archivos.service.js';
 import type { EmpresaConResumen } from '../empresas.repository.js';
 
 export class EmpresaResponseDto {
@@ -5,6 +6,10 @@ export class EmpresaResponseDto {
   nombre: string;
   razonSocial: string | null;
   prefijoFolio: string;
+  logoUrl: string | null;
+  firmaUrl: string | null;
+  firmanteNombre: string | null;
+  firmanteCargo: string | null;
   activo: boolean;
   sucursalesActivas: number;
   administradores: number;
@@ -21,6 +26,10 @@ export class EmpresaResponseDto {
       nombre: empresa.nombre,
       razonSocial: empresa.razonSocial,
       prefijoFolio: empresa.prefijoFolio,
+      logoUrl: urlArchivo(empresa.logoArchivoId),
+      firmaUrl: urlArchivo(empresa.firmaArchivoId),
+      firmanteNombre: empresa.firmanteNombre,
+      firmanteCargo: empresa.firmanteCargo,
       activo: empresa.activo,
       sucursalesActivas: datos.sucursalesActivas,
       administradores: datos.administradores,

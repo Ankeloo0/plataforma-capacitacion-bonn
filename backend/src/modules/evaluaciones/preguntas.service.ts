@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { EntityManager } from 'typeorm';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import type { ActualizarPreguntaDto, CrearPreguntaDto } from './dto/evaluacion.dto.js';
 import { PreguntaResponseDto } from './dto/evaluacion-response.dto.js';
@@ -8,7 +9,7 @@ import { PreguntasRepository } from './preguntas.repository.js';
 
 // Preguntas de una evaluacion. Se validan al guardarlas,
 // asi una evaluacion nunca tiene preguntas invalidas.
-// Que una pregunta con respuestas no se edite ni se borre llega con los intentos.
+// Una que ya salio en un intento no se edita ni se borra: se desactiva y se crea otra.
 @Injectable()
 export class PreguntasService {
   constructor(
@@ -34,6 +35,7 @@ export class PreguntasService {
     exigirValida(datos);
     const { pregunta, curso } = await this.buscarEditable(id, actor);
     await this.evaluacionesService.guardarCambio(curso, pregunta.evaluacionId, actor, async (manager) => {
+      await this.exigirSinUso(id, manager);
       const actualizada = await this.preguntasRepository.actualizarSiNoCambio(
         id,
         new Date(datos.actualizadoEn),
@@ -57,9 +59,10 @@ export class PreguntasService {
 
   async eliminar(id: string, actor: UsuarioSesion): Promise<void> {
     const { pregunta, curso } = await this.buscarEditable(id, actor);
-    await this.evaluacionesService.guardarCambio(curso, pregunta.evaluacionId, actor, (manager) =>
-      this.preguntasRepository.eliminar(id, manager),
-    );
+    await this.evaluacionesService.guardarCambio(curso, pregunta.evaluacionId, actor, async (manager) => {
+      await this.exigirSinUso(id, manager);
+      await this.preguntasRepository.eliminar(id, manager);
+    });
   }
 
   private async buscarEditable(id: string, actor: UsuarioSesion): Promise<EvaluacionEditable & { pregunta: Pregunta }> {
@@ -68,8 +71,19 @@ export class PreguntasService {
     return { ...(await this.evaluacionesService.buscarEditable(pregunta.evaluacionId, actor)), pregunta };
   }
 
+  //dentro de guardarCambio: iniciar un intento espera a que termine y al reves
+  private async exigirSinUso(id: string, manager: EntityManager): Promise<void> {
+    if (await this.preguntasRepository.estaEnUso(id, manager)) {
+      throw new ConflictException({
+        message: 'Esta pregunta ya salió en una evaluación presentada: desactívala y crea una nueva.',
+        code: 'PREGUNTA_EN_USO',
+      });
+    }
+  }
+
   private async obtener(id: string): Promise<PreguntaResponseDto> {
-    return PreguntaResponseDto.desde((await this.preguntasRepository.buscarPorId(id))!);
+    const usadas = await this.preguntasRepository.usadas([id]);
+    return PreguntaResponseDto.desde((await this.preguntasRepository.buscarPorId(id))!, usadas.has(id));
   }
 }
 

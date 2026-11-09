@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { ReferenciaDto } from '../../common/dto/referencia.dto.js';
+import { ArchivosService } from '../archivos/archivos.service.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { ActualizarEmpresaDto, CrearEmpresaDto, QueryEmpresasDto } from './dto/empresa.dto.js';
 import { EmpresaResponseDto } from './dto/empresa-response.dto.js';
@@ -11,11 +12,14 @@ import { EmpresasRepository } from './empresas.repository.js';
 
 export const EMPRESA_NO_ENCONTRADA = { message: 'La empresa no existe.', code: 'EMPRESA_NO_ENCONTRADA' };
 
+export type ImagenEmpresa = 'logoArchivoId' | 'firmaArchivoId';
+
 @Injectable()
 export class EmpresasService {
   constructor(
     private readonly empresasRepository: EmpresasRepository,
     private readonly asignacionesService: AsignacionesService,
+    private readonly archivosService: ArchivosService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
@@ -52,8 +56,39 @@ export class EmpresasService {
     if (datos.razonSocial !== undefined) empresa.razonSocial = datos.razonSocial;
     // Los certificados ya emitidos conservan su folio
     if (datos.prefijoFolio !== undefined) empresa.prefijoFolio = datos.prefijoFolio;
+    if (datos.firmanteNombre !== undefined) empresa.firmanteNombre = datos.firmanteNombre;
+    if (datos.firmanteCargo !== undefined) empresa.firmanteCargo = datos.firmanteCargo;
     empresa.actualizadoPor = actorId;
     await this.empresasRepository.guardar(empresa);
+    return this.obtener(id);
+  }
+
+  //la nueva se guarda antes de cambiar la empresa; si eso falla, se borra para no dejar basura
+  async cambiarImagen(id: string, campo: ImagenEmpresa, archivo: Express.Multer.File | undefined, actorId: string): Promise<EmpresaResponseDto> {
+    const empresa = await this.buscar(id);
+    const nueva = await this.archivosService.guardarImagenEmpresa(archivo, actorId);
+    const anterior = empresa[campo];
+    empresa[campo] = nueva.id;
+    empresa.actualizadoPor = actorId;
+    try {
+      await this.empresasRepository.guardar(empresa);
+    } catch (error) {
+      await this.archivosService.eliminar(nueva.id);
+      throw error;
+    }
+    if (anterior) await this.archivosService.eliminarSiNoSeUsa(anterior);
+    return this.obtener(id);
+  }
+
+  async quitarImagen(id: string, campo: ImagenEmpresa, actorId: string): Promise<EmpresaResponseDto> {
+    const empresa = await this.buscar(id);
+    const anterior = empresa[campo];
+    if (anterior) {
+      empresa[campo] = null;
+      empresa.actualizadoPor = actorId;
+      await this.empresasRepository.guardar(empresa);
+      await this.archivosService.eliminarSiNoSeUsa(anterior);
+    }
     return this.obtener(id);
   }
 

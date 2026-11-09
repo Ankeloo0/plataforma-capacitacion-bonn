@@ -9,5 +9,6 @@ import { AprendizajeService } from './aprendizaje.service.js';
   imports: [AsignacionesModule, CursosModule],
   controllers: [AprendizajeController],
   providers: [AprendizajeRepository, AprendizajeService],
+  exports: [AprendizajeService],
 })
 export class AprendizajeModule {}

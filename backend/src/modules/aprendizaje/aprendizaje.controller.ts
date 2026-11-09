@@ -19,8 +19,8 @@ export class AprendizajeController {
     summary: 'Mis cursos',
     description:
       'Los cursos publicados que el empleado recibe por algún destino, una sola vez aunque lleguen por varios. ' +
-      'Obligatorios y próximos a vencer primero. Filtros: título, obligatorio, porVencer (con fecha límite que todavía no pasa) y enProceso (con avance y sin vencer). ' +
-      'Cada curso trae su avance de 0 a 100, sus temas completados y su estado: NO_INICIADO, EN_PROCESO o VENCIDO.',
+      'Obligatorios y próximos a vencer primero. Filtros: título, obligatorio, porVencer (con fecha límite que todavía no pasa), enProceso (con avance y sin vencer) y completados (con certificado). ' +
+      'Cada curso trae su avance de 0 a 100, sus temas completados y su estado: NO_INICIADO, EN_PROCESO, VENCIDO o COMPLETADO.',
   })
   @Get()
   listar(@Query() query: QueryMisCursosDto, @UsuarioActual() actor: UsuarioSesion): Promise<PaginatedResponseDto<MiCursoResponseDto>> {

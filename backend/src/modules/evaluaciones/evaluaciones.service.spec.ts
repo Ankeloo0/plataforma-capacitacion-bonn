@@ -35,10 +35,11 @@ function crear(estado = 'BORRADOR', evaluacion = evaluacionDe(), antesYDespues: 
     actualizarSiNoCambio: vi.fn().mockResolvedValue(true),
     eliminar: vi.fn(),
     bloquear: vi.fn(),
+    tieneIntentos: vi.fn().mockResolvedValue(false),
     sePuedePresentar: vi.fn(),
   };
   for (const valor of antesYDespues) repo.sePuedePresentar.mockResolvedValueOnce(valor);
-  const preguntas = { listarPorEvaluacion: vi.fn().mockResolvedValue([]) };
+  const preguntas = { listarPorEvaluacion: vi.fn().mockResolvedValue([]), usadas: vi.fn().mockResolvedValue(new Set()) };
   const cursos = {
     buscarVisible: vi.fn().mockResolvedValue({ id: 'c1', estado }),
     buscarEditable: vi.fn().mockResolvedValue({ id: 'c1', estado }),

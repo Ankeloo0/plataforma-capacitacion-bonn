@@ -5,13 +5,23 @@ import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { MaterialResponseDto } from '../cursos/dto/contenido-response.dto.js';
 import { TIPOS_MATERIAL } from '../cursos/entities/material.entity.js';
 import { TemasService } from '../cursos/temas.service.js';
-import { AprendizajeRepository, type ConteoAvance } from './aprendizaje.repository.js';
-import { estadoDeTemas, ESTADOS_TEMA, materialesBloqueados } from './avance.js';
+import { AprendizajeRepository, type ConteoAvance, type EvaluacionDelEmpleado } from './aprendizaje.repository.js';
+import {
+  estadoDeEvaluacion,
+  estadoDeTemas,
+  type EstadoEvaluacion,
+  ESTADOS_TEMA,
+  evaluacionHabilitada,
+  intentosRestantes,
+  materialesBloqueados,
+} from './avance.js';
 import type { QueryMisCursosDto } from './dto/mis-cursos.dto.js';
 import { MiCursoDetalleResponseDto, MiCursoResponseDto } from './dto/mi-curso-response.dto.js';
 
 const CURSO_NO_ENCONTRADO = { message: 'Este curso no existe o no lo tienes asignado.', code: 'CURSO_NO_ENCONTRADO' };
 const MATERIAL_NO_ENCONTRADO = { message: 'Este material no existe o ya no está disponible.', code: 'MATERIAL_NO_ENCONTRADO' };
+
+export type EvaluacionConEstado = EvaluacionDelEmpleado & { estado: EstadoEvaluacion; intentosRestantes: number | null };
 
 const SIN_AVANCE: ConteoAvance = { materiales: 0, completados: 0, evaluaciones: 0, aprobadas: 0, temasCompletados: 0 };
 
@@ -30,6 +40,8 @@ export class AprendizajeService {
       obligatorio: filtros.obligatorio,
       porVencer: filtros.porVencer,
       enProceso: filtros.enProceso,
+      completados: filtros.completados,
+      pendientes: filtros.pendientes,
       offset: filtros.offset,
       limit: filtros.limit,
     });
@@ -48,13 +60,18 @@ export class AprendizajeService {
     const { cursos } = await this.asignacionesService.cursosDeEmpleado(actor.id, { cursoId, offset: 0, limit: 1 });
     if (cursos.length === 0) throw new NotFoundException(CURSO_NO_ENCONTRADO);
     const empleadoId = await this.exigirEmpleado(actor.id);
-    const contenido = await this.temasService.contenidoVisible(cursoId);
-    const completados = new Set(await this.aprendizajeRepository.completados(empleadoId, cursoId));
+    const { contenido, completados, estados, evaluaciones } = await this.avanceDe(empleadoId, cursoId);
     const posiciones = await this.aprendizajeRepository.posiciones(empleadoId, cursoId);
     const conteo = (await this.aprendizajeRepository.conteos(empleadoId, [cursoId])).get(cursoId) ?? SIN_AVANCE;
-    const estados = estadoDeTemas(contenido, completados);
     const bloqueados = materialesBloqueados(contenido, estados, completados);
-    return MiCursoDetalleResponseDto.conContenido(cursos[0], conteo, contenido, { estados, completados, bloqueados, posiciones });
+    return MiCursoDetalleResponseDto.conContenido(cursos[0], conteo, contenido, { estados, completados, bloqueados, posiciones, evaluaciones });
+  }
+
+  //null si el empleado no recibe el curso
+  async evaluacionesDelCurso(cursoId: string, usuarioId: string): Promise<EvaluacionConEstado[] | null> {
+    if (!(await this.asignacionesService.empleadoTieneCurso(usuarioId, cursoId))) return null;
+    const { evaluaciones } = await this.avanceDe(await this.exigirEmpleado(usuarioId), cursoId);
+    return evaluaciones;
   }
 
   //cada vez que el empleado abre un material
@@ -93,8 +110,7 @@ export class AprendizajeService {
     const material = tema.materiales.find((m) => m.id === materialId)!;
 
     const empleadoId = await this.exigirEmpleado(actor.id);
-    const completados = new Set(await this.aprendizajeRepository.completados(empleadoId, cursoId));
-    const estados = estadoDeTemas(contenido, completados);
+    const { completados, estados } = await this.avanceDe(empleadoId, cursoId);
     if (estados.get(tema.id) === ESTADOS_TEMA.BLOQUEADO) {
       throw new UnprocessableEntityException({
         message: 'Este tema todavía está bloqueado: completa los temas anteriores para abrirlo.',
@@ -110,8 +126,23 @@ export class AprendizajeService {
     return { empleadoId, material };
   }
 
+  //un tema con evaluacion pendiente no esta completado, aunque tenga todos sus materiales
+  private async avanceDe(empleadoId: string, cursoId: string) {
+    const contenido = await this.temasService.contenidoVisible(cursoId);
+    const completados = new Set(await this.aprendizajeRepository.completados(empleadoId, cursoId));
+    const filas = await this.aprendizajeRepository.evaluaciones(empleadoId, cursoId);
+    const pendientes = new Set(filas.filter((e) => e.temaId && !e.aprobada).map((e) => e.temaId!));
+    const estados = estadoDeTemas(contenido, completados, pendientes);
+    const evaluaciones: EvaluacionConEstado[] = filas.map((e) => ({
+      ...e,
+      estado: estadoDeEvaluacion(e, evaluacionHabilitada(e.temaId, contenido, estados, completados)),
+      intentosRestantes: intentosRestantes(e),
+    }));
+    return { contenido, completados, estados, evaluaciones };
+  }
+
   //la sesion es de un empleado (rol EMPLEADO); su fila en empleados guarda el avance
-  private async exigirEmpleado(usuarioId: string): Promise<string> {
+  async exigirEmpleado(usuarioId: string): Promise<string> {
     const empleadoId = await this.aprendizajeRepository.empleadoDe(usuarioId);
     if (!empleadoId) throw new NotFoundException(CURSO_NO_ENCONTRADO);
     return empleadoId;

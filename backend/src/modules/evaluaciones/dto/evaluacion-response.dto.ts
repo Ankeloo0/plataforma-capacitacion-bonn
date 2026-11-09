@@ -18,17 +18,20 @@ export class PreguntaResponseDto {
   tipo: TipoPregunta;
   enunciado: string;
   activo: boolean;
+  //ya salio en algun intento: no se edita ni se elimina, se desactiva y se crea otra
+  enUso: boolean;
   actualizadoEn: string;
   // En el orden del editor
   opciones: OpcionResponseDto[];
 
-  static desde(pregunta: Pregunta): PreguntaResponseDto {
+  static desde(pregunta: Pregunta, enUso: boolean): PreguntaResponseDto {
     return {
       id: pregunta.id,
       evaluacionId: pregunta.evaluacionId,
       tipo: pregunta.tipo,
       enunciado: pregunta.enunciado,
       activo: pregunta.activo,
+      enUso,
       actualizadoEn: pregunta.actualizadoEn.toISOString(),
       opciones: (pregunta.opciones ?? []).map((o) => OpcionResponseDto.desde(o)),
     };
@@ -68,10 +71,10 @@ export class EvaluacionResponseDto extends EvaluacionResumenDto {
   instrucciones: string | null;
   preguntas: PreguntaResponseDto[];
 
-  static conPreguntas(evaluacion: Evaluacion, cursoId: string, preguntas: Pregunta[]): EvaluacionResponseDto {
+  static conPreguntas(evaluacion: Evaluacion, cursoId: string, preguntas: Pregunta[], usadas: Set<string>): EvaluacionResponseDto {
     return Object.assign(EvaluacionResumenDto.desde(evaluacion, cursoId, preguntas.filter((p) => p.activo).length), {
       instrucciones: evaluacion.instrucciones,
-      preguntas: preguntas.map((p) => PreguntaResponseDto.desde(p)),
+      preguntas: preguntas.map((p) => PreguntaResponseDto.desde(p, usadas.has(p.id))),
     });
   }
 }

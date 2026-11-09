@@ -27,6 +27,17 @@ export class QueryMisCursosDto extends PaginationQueryDto {
   @IsOptional()
   @IsBoolean({ message: 'enProceso debe ser true o false' })
   enProceso?: boolean;
+
+  @ABooleano()
+  @IsOptional()
+  @IsBoolean({ message: 'completados debe ser true o false' })
+  completados?: boolean;
+
+  //sin certificado: lo que le falta por terminar
+  @ABooleano()
+  @IsOptional()
+  @IsBoolean({ message: 'pendientes debe ser true o false' })
+  pendientes?: boolean;
 }
 
 // El segundo del video donde se quedo; un dia es mas de lo que dura cualquier video

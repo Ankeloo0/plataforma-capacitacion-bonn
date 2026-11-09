@@ -7,6 +7,7 @@ import { BCRYPT_COSTO } from '../../common/constants/seguridad.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
+import { NotificacionesService } from '../notificaciones/notificaciones.service.js';
 import { alcanceIncluye, AlcanceService } from './alcance.service.js';
 import type { ActualizarCuentaDto, CrearCuentaDto } from './dto/datos-cuenta.dto.js';
 import { PerfilResponseDto } from './dto/perfil-response.dto.js';
@@ -33,6 +34,7 @@ export class UsuariosService {
     private readonly alcanceService: AlcanceService,
     private readonly archivosService: ArchivosService,
     private readonly asignacionesService: AsignacionesService,
+    private readonly notificacionesService: NotificacionesService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
@@ -156,7 +158,11 @@ export class UsuariosService {
     usuario.intentosFallidos = 0;
     usuario.bloqueadoHasta = null;
     usuario.actualizadoPor = actor.id;
-    return this.usuariosRepository.guardar(usuario);
+    return this.dataSource.transaction(async (manager) => {
+      const guardado = await this.usuariosRepository.guardar(usuario, manager);
+      await this.notificacionesService.passwordRestablecida(usuario.id, manager);
+      return guardado;
+    });
   }
 
   async activar(id: string, actor: UsuarioSesion): Promise<Usuario> {

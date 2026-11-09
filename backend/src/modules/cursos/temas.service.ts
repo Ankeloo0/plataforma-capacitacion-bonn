@@ -103,7 +103,7 @@ export class TemasService {
     return this.obtener(id);
   }
 
-  // con avance se oculta (los intentos se revisaran cuando existan).
+  // con avance o con intentos en su evaluacion se oculta.
   // Los archivos de sus materiales se borran despues del commit: si la transaccion falla, siguen ahi.
   async eliminar(id: string, actor: UsuarioSesion): Promise<void> {
     const tema = await this.buscarEditable(id, actor);

@@ -8,6 +8,7 @@ import { Archivo, ESTADOS_ARCHIVO, type EstadoArchivo } from './entities/archivo
 // visible: false si el material o su tema estan ocultos
 export type UsoDeArchivo =
   | { tipo: 'FOTO'; duenoId: string; sucursalDelDueno: string | null }
+  | { tipo: 'EMPRESA' }
   | { tipo: 'PORTADA' | 'MATERIAL'; cursoId: string; creadorDelCurso: string; visible: boolean };
 
 // Los archivos de materiales se suben antes de crear el material
@@ -75,6 +76,8 @@ export class ArchivosRepository {
   async buscarUso(id: string): Promise<UsoDeArchivo | null> {
     const [foto] = await this.repo.query(`SELECT id, sucursal_id FROM usuarios WHERE foto_archivo_id = $1 LIMIT 1`, [id]);
     if (foto) return { tipo: 'FOTO', duenoId: foto.id, sucursalDelDueno: foto.sucursal_id };
+    const [empresa] = await this.repo.query(`SELECT 1 FROM empresas WHERE logo_archivo_id = $1 OR firma_archivo_id = $1 LIMIT 1`, [id]);
+    if (empresa) return { tipo: 'EMPRESA' };
     const [curso] = await this.repo.query(`SELECT id, creado_por FROM cursos WHERE imagen_archivo_id = $1 LIMIT 1`, [id]);
     if (curso) return { tipo: 'PORTADA', cursoId: curso.id, creadorDelCurso: curso.creado_por, visible: true };
     const [material] = await this.repo.query(
