@@ -1,6 +1,15 @@
-/* El PNG trae fondo blanco opaco; multiply lo funde con fondos claros como --fondo-secundario */
+/* Nombre provisional en Spectral azul Bonn */
 .logo {
   display: block;
-  width: auto;
-  mix-blend-mode: multiply;
+  width: max-content;
+  color: var(--color-marca);
+  font-family: var(--fuente-marca);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.blanco {
+  color: var(--fondo);
 }

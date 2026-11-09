@@ -1,5 +1,6 @@
 import { Ellipsis, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useId, useRef, useState, type CSSProperties } from 'react';
+import { useCierreExterno } from '../../hooks/useCierreExterno';
 import styles from './MenuAcciones.module.css';
 
 export interface Accion {
@@ -18,29 +19,8 @@ export function MenuAcciones({ etiqueta, acciones }: { etiqueta: string; accione
   const boton = useRef<HTMLButtonElement>(null);
   const idLista = useId();
 
-  useEffect(() => {
-    if (!abierto) return;
-    function alPresionar(evento: MouseEvent) {
-      if (!contenedor.current?.contains(evento.target as Node)) setAbierto(false);
-    }
-    function alTeclear(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') {
-        setAbierto(false);
-        boton.current?.focus();
-      }
-    }
-    const cerrar = () => setAbierto(false);
-    document.addEventListener('mousedown', alPresionar);
-    document.addEventListener('keydown', alTeclear);
-    window.addEventListener('scroll', cerrar, true);
-    window.addEventListener('resize', cerrar);
-    return () => {
-      document.removeEventListener('mousedown', alPresionar);
-      document.removeEventListener('keydown', alTeclear);
-      window.removeEventListener('scroll', cerrar, true);
-      window.removeEventListener('resize', cerrar);
-    };
-  }, [abierto]);
+  const cerrar = useCallback(() => setAbierto(false), []);
+  useCierreExterno(abierto, { contenedor, boton, cerrar, alDesplazar: true });
 
   return (
     <div className={styles.menu} ref={contenedor}>

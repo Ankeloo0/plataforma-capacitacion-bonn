@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { useDialogoModal } from '../../hooks/useDialogoModal';
 import styles from './PanelLateral.module.css';
 
 export interface PanelLateralProps {
@@ -10,18 +11,10 @@ export interface PanelLateralProps {
   children: ReactNode;
 }
 
-// Crear o editar sin salir de la pantalla. Con showModal el navegador
-// atrapa el foco, cierra con Escape y lo devuelve al elemento que lo abrio.
+// Crear o editar sin salir de la pantalla
 export function PanelLateral({ abierto, titulo, descripcion, alCerrar, children }: PanelLateralProps) {
-  const dialogo = useRef<HTMLDialogElement>(null);
+  const dialogo = useDialogoModal(abierto);
   const idTitulo = useId();
-
-  useEffect(() => {
-    const d = dialogo.current;
-    if (!d) return;
-    if (abierto && !d.open) d.showModal();
-    if (!abierto && d.open) d.close();
-  }, [abierto]);
 
   return (
     <dialog

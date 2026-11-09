@@ -32,7 +32,7 @@ describe('PanelLayout', () => {
     abrir('/empresas');
 
     const opciones = menuLateral().getAllByRole('link').map((o) => o.textContent);
-    expect(opciones).toEqual(['Empresas', 'Empleados', 'Áreas y puestos', 'Marcas', 'Cursos', 'Certificados', 'Administradores', 'Mi perfil']);
+    expect(opciones).toEqual(['Dashboard', 'Empresas', 'Empleados', 'Áreas y puestos', 'Marcas', 'Cursos', 'Certificados', 'Administradores', 'Mi perfil']);
     expect(menuLateral().getByRole('link', { name: 'Empresas' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -43,6 +43,12 @@ describe('PanelLayout', () => {
     expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Mi perfil']);
     expect(screen.getAllByText('Administrador')[0]).toBeInTheDocument();
     expect(screen.getAllByText('Sucursal Centro')[0]).toBeInTheDocument();
+  });
+
+  it('con "Ver reportes" el inicio del administrador es el Dashboard', () => {
+    conSesion({ rol: 'ADMIN', permisos: ['REPORTES_VER'] });
+    abrir('/panel');
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Dashboard', 'Mi perfil']);
   });
 
   it('con "Gestionar marcas" el administrador ve la opción Marcas', () => {

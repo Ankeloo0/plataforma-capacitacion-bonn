@@ -1,6 +1,7 @@
-import { CircleAlert } from 'lucide-react';
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
+import { CampoFormulario } from './CampoFormulario';
 import styles from './Input.module.css';
+import { useCampo } from './useCampo';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   // Siempre visible. El placeholder nunca sustituye a la etiqueta; solo da un ejemplo ("p. ej. jperez").
@@ -18,58 +19,23 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 // la forma del sitio de referencia reforzada para uso administrativo.
 //
 // `required` agrega el asterisco. Funciona con react-hook-form: `<Input {...register('numeroEmpleado')} />`.
-export function Input({
-  etiqueta,
-  ayuda,
-  error,
-  final,
-  id,
-  required,
-  className,
-  ref,
-  'aria-describedby': descritoPorExterno,
-  ...props
-}: InputProps) {
-  const idGenerado = useId();
-  const idCampo = id ?? idGenerado;
-  const idAyuda = `${idCampo}-ayuda`;
-  const idError = `${idCampo}-error`;
-  const descritoPor = [error ? idError : ayuda ? idAyuda : undefined, descritoPorExterno].filter(Boolean).join(' ') || undefined;
+export function Input({ etiqueta, ayuda, error, final, id, required, className, ref, 'aria-describedby': externo, ...props }: InputProps) {
+  const campo = useCampo(id, ayuda, error, externo);
 
   return (
-    <div className={[styles.campo, className].filter(Boolean).join(' ')}>
-      <label htmlFor={idCampo} className={styles.etiqueta}>
-        {etiqueta}
-        {required && <span aria-hidden="true"> *</span>}
-      </label>
-
+    <CampoFormulario {...campo} etiqueta={etiqueta} ayuda={ayuda} error={error} required={required} className={className}>
       <div className={styles.envoltura}>
         <input
           {...props}
           ref={ref}
-          id={idCampo}
+          id={campo.idCampo}
           required={required}
           className={[styles.control, final && styles.conFinal].filter(Boolean).join(' ')}
           aria-invalid={error ? true : undefined}
-          aria-describedby={descritoPor}
+          aria-describedby={campo.descritoPor}
         />
         {final && <div className={styles.final}>{final}</div>}
       </div>
-
-      {ayuda && !error && (
-        <p id={idAyuda} className={styles.ayuda}>
-          {ayuda}
-        </p>
-      )}
-      {/* Región viva: el lector de pantalla anuncia el error en cuanto aparece */}
-      <div aria-live="polite">
-        {error && (
-          <p id={idError} className={styles.error}>
-            <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>{error}</span>
-          </p>
-        )}
-      </div>
-    </div>
+    </CampoFormulario>
   );
 }

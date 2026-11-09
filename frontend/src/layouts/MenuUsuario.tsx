@@ -1,8 +1,9 @@
 import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Avatar } from '../components/ui/Avatar';
 import { useAuthStore } from '../features/auth/stores/auth.store';
+import { useCierreExterno } from '../hooks/useCierreExterno';
 import styles from './PanelLayout.module.css';
 
 // Boton que muestra y oculta una lista de enlaces (patron disclosure, no role="menu")
@@ -14,24 +15,8 @@ export function MenuUsuario() {
   const boton = useRef<HTMLButtonElement>(null);
   const idLista = useId();
 
-  useEffect(() => {
-    if (!abierto) return;
-    function alPresionar(evento: MouseEvent) {
-      if (!contenedor.current?.contains(evento.target as Node)) setAbierto(false);
-    }
-    function alTeclear(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') {
-        setAbierto(false);
-        boton.current?.focus();
-      }
-    }
-    document.addEventListener('mousedown', alPresionar);
-    document.addEventListener('keydown', alTeclear);
-    return () => {
-      document.removeEventListener('mousedown', alPresionar);
-      document.removeEventListener('keydown', alTeclear);
-    };
-  }, [abierto]);
+  const cerrar = useCallback(() => setAbierto(false), []);
+  useCierreExterno(abierto, { contenedor, boton, cerrar });
 
   if (!usuario) return null;
 

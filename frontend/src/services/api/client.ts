@@ -36,25 +36,30 @@ export function alDenegarPermiso(manejador: () => void): void {
   manejarPermisoDenegado = manejador;
 }
 
+type RespuestaDeError = AxiosError<{ message?: string | string[]; code?: string; detalle?: unknown }>;
+
+//sin respuesta (sin red, servidor apagado) el estado es 0 y el mensaje lo explica
+function aApiError(error: RespuestaDeError): ApiError {
+  const data = error.response?.data;
+  const message = Array.isArray(data?.message) ? data.message.join('. ') : data?.message;
+  return {
+    statusCode: error.response?.status ?? 0,
+    message: message ?? 'No se pudo conectar con el servidor. Revisa que estés conectado a la red de la empresa.',
+    code: data?.code,
+    detalle: data?.detalle,
+  };
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string | string[]; code?: string; detalle?: unknown }>) => {
-    if (error.response?.status === 401 && !RUTAS_SIN_REDIRECCION.includes(error.config?.url ?? '')) {
+  (error: RespuestaDeError) => {
+    const apiError = aApiError(error);
+    if (apiError.statusCode === 401 && !RUTAS_SIN_REDIRECCION.includes(error.config?.url ?? '')) {
       manejarSesionExpirada?.();
     }
-    if (error.response?.status === 403 && error.response.data?.code === 'SIN_PERMISO') {
+    if (apiError.statusCode === 403 && apiError.code === 'SIN_PERMISO') {
       manejarPermisoDenegado?.();
     }
-
-    const data = error.response?.data;
-    const message = Array.isArray(data?.message) ? data.message.join('. ') : data?.message;
-
-    const apiError: ApiError = {
-      statusCode: error.response?.status ?? 0,
-      message: message ?? 'No se pudo conectar con el servidor. Revisa que estés conectado a la red de la empresa.',
-      code: data?.code,
-      detalle: data?.detalle,
-    };
     return Promise.reject(apiError);
   },
 );

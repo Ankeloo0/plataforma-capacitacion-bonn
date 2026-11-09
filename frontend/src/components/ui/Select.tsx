@@ -1,6 +1,7 @@
-import { CircleAlert } from 'lucide-react';
-import { useId, type Ref, type SelectHTMLAttributes } from 'react';
+import type { Ref, SelectHTMLAttributes } from 'react';
+import { CampoFormulario } from './CampoFormulario';
 import styles from './Input.module.css';
+import { useCampo } from './useCampo';
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   etiqueta: string;
@@ -13,26 +14,19 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 // Misma forma que Input
-export function Select({ etiqueta, ayuda, error, opciones, textoVacio, id, required, className, ref, ...props }: SelectProps) {
-  const idGenerado = useId();
-  const idCampo = id ?? idGenerado;
-  const idAyuda = `${idCampo}-ayuda`;
-  const idError = `${idCampo}-error`;
+export function Select({ etiqueta, ayuda, error, opciones, textoVacio, id, required, className, ref, 'aria-describedby': externo, ...props }: SelectProps) {
+  const campo = useCampo(id, ayuda, error, externo);
 
   return (
-    <div className={[styles.campo, className].filter(Boolean).join(' ')}>
-      <label htmlFor={idCampo} className={styles.etiqueta}>
-        {etiqueta}
-        {required && <span aria-hidden="true"> *</span>}
-      </label>
+    <CampoFormulario {...campo} etiqueta={etiqueta} ayuda={ayuda} error={error} required={required} className={className}>
       <select
         {...props}
         ref={ref}
-        id={idCampo}
+        id={campo.idCampo}
         required={required}
         className={`${styles.control} ${styles.lista}`}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? idError : ayuda ? idAyuda : undefined}
+        aria-describedby={campo.descritoPor}
       >
         {textoVacio !== undefined && <option value="">{textoVacio}</option>}
         {opciones.map((opcion) => (
@@ -41,19 +35,6 @@ export function Select({ etiqueta, ayuda, error, opciones, textoVacio, id, requi
           </option>
         ))}
       </select>
-      {ayuda && !error && (
-        <p id={idAyuda} className={styles.ayuda}>
-          {ayuda}
-        </p>
-      )}
-      <div aria-live="polite">
-        {error && (
-          <p id={idError} className={styles.error}>
-            <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>{error}</span>
-          </p>
-        )}
-      </div>
-    </div>
+    </CampoFormulario>
   );
 }

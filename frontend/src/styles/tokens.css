@@ -21,6 +21,13 @@
   --borde: var(--gris-300);
   --borde-suave: var(--gris-200);
 
+  /* Sobre azul Bonn (barra lateral e indicador principal): el texto y las lineas salen del blanco */
+  --azul-degradado: linear-gradient(180deg, var(--color-marca) 55%, var(--color-marca-hover));
+  --sobre-azul-texto: rgb(255 255 255 / 0.88);
+  --sobre-azul-suave: rgb(255 255 255 / 0.72);
+  --sobre-azul-velo: rgb(255 255 255 / 0.1);
+  --sobre-azul-linea: rgb(255 255 255 / 0.2);
+
   /* Estados */
   --color-exito: #287c42;   --color-exito-fondo: #e6fae9;
   --color-aviso: #7e6f04;   --color-aviso-fondo: #f8f4de;
@@ -52,6 +59,8 @@
   --sombra-1: 0 1px 2px rgb(19 28 36 / 0.06), 0 2px 8px rgb(19 28 36 / 0.06);
   --sombra-2: 0 4px 12px rgb(19 28 36 / 0.08), 0 12px 32px rgb(19 28 36 / 0.10);
   --foco: 0 0 0 2px var(--fondo), 0 0 0 4px var(--color-marca);
+  /* fondo detras de dialogos, panel lateral y cajon */
+  --velo: rgb(19 28 36 / 0.32);
 
   /* Movimiento */
   --dur-rapida: 150ms; --dur-media: 200ms; --dur-lenta: 250ms;

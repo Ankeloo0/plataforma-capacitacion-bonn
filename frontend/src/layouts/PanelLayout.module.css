@@ -6,7 +6,7 @@
     'lateral superior'
     'lateral contenido';
   min-height: 100dvh;
-  background: var(--fondo);
+  background: var(--fondo-secundario);
 }
 
 .saltar {
@@ -38,20 +38,13 @@
   flex-direction: column;
   height: 100dvh;
   padding: var(--esp-5) var(--esp-4) var(--esp-4);
-  border-right: 1px solid var(--borde-suave);
-  background: var(--fondo-secundario);
+  /* el azul baja hacia el pie: da cuerpo a la columna sin dibujar nada */
+  background: var(--azul-degradado);
+  color: var(--sobre-azul-texto);
 }
 
-.logo {
-  display: block;
-  align-self: flex-start;
-  width: auto;
-  height: 70px;
-  margin: 0 auto;
-}
-
-.lateral .logo {
-  margin-bottom: var(--esp-8);
+.logoLateral {
+  margin: var(--esp-2) var(--esp-3) var(--esp-10);
 }
 
 .menu {
@@ -70,7 +63,7 @@
   min-height: 40px;
   padding: 0 var(--esp-3);
   border-radius: var(--radio-pildora);
-  color: var(--gris-800);
+  color: var(--sobre-azul-texto);
   font-weight: 500;
   text-decoration: none;
   transition: background-color var(--dur-rapida) var(--curva-salida), color var(--dur-rapida) var(--curva-salida);
@@ -78,23 +71,30 @@
 
 .opcion svg {
   flex-shrink: 0;
-  color: var(--texto-secundario);
+  color: var(--sobre-azul-suave);
 }
 
 .opcion:hover {
-  background: var(--gris-100);
+  background: var(--sobre-azul-velo);
+  color: var(--fondo);
+}
+
+.opcion:hover svg {
+  color: var(--fondo);
 }
 
 .opcion:focus-visible {
-  outline: 2px solid var(--color-marca);
+  outline: 2px solid var(--fondo);
   outline-offset: 2px;
 }
 
+/* La opcion activa es la unica superficie blanca de la columna */
 .activa,
 .activa:hover {
-  background: var(--color-marca-tinte);
+  background: var(--fondo);
   color: var(--color-marca);
   font-weight: 600;
+  box-shadow: var(--sombra-1);
 }
 
 .activa svg {
@@ -107,7 +107,13 @@
   gap: var(--esp-3);
   margin-top: auto;
   padding: var(--esp-4) var(--esp-3) 0;
-  border-top: 1px solid var(--borde-suave);
+  border-top: 1px solid var(--sobre-azul-linea);
+  color: var(--fondo);
+}
+
+/* El avatar puede tener el mismo azul que la columna: un anillo blanco lo separa */
+.pie > :first-child {
+  box-shadow: 0 0 0 2px var(--fondo);
 }
 
 .pieTexto {
@@ -130,7 +136,7 @@
   -webkit-line-clamp: 2;
   font-size: var(--texto-xs);
   line-height: 1.4;
-  color: var(--texto-secundario);
+  color: var(--sobre-azul-suave);
 }
 
 .pieNombre {
@@ -142,7 +148,7 @@
 .pieRol {
   font-size: var(--texto-xs);
   line-height: 1.4;
-  color: var(--texto-secundario);
+  color: var(--sobre-azul-suave);
 }
 
 /* Barra superior */
@@ -153,7 +159,6 @@
   grid-area: superior;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--esp-4);
   padding: 0 var(--esp-8);
   border-bottom: 1px solid var(--borde-suave);
@@ -190,8 +195,17 @@
 
 .logoSuperior {
   display: none;
-  margin-right: auto;
+  flex-shrink: 0;
   border-radius: var(--radio-sm);
+}
+
+/* Campana y cuenta, siempre a la derecha */
+.cuenta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-left: auto;
 }
 
 .logoSuperior:focus-visible {
@@ -199,10 +213,6 @@
   outline-offset: 4px;
 }
 
-.logoSuperior .logo {
-  height: 32px;
-  margin: 0;
-}
 
 /* Menu de usuario */
 .usuario {
@@ -315,12 +325,13 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--fondo-secundario);
+  background: var(--azul-degradado);
+  color: var(--sobre-azul-texto);
   box-shadow: var(--sombra-2);
 }
 
 .cajon::backdrop {
-  background: rgb(19 28 36 / 0.32);
+  background: var(--velo);
 }
 
 .cajon[open] {
@@ -347,8 +358,20 @@
   margin-bottom: var(--esp-6);
 }
 
-.cajonEncabezado .logo {
-  margin: 0 var(--esp-3);
+.logoCajon {
+  margin-left: var(--esp-3);
+}
+
+.cerrarCajon {
+  color: var(--fondo);
+}
+
+.cerrarCajon:hover {
+  background: var(--sobre-azul-velo);
+}
+
+.cerrarCajon:focus-visible {
+  outline-color: var(--fondo);
 }
 
 @media (max-width: 1023px) {
@@ -382,6 +405,11 @@
 }
 
 @media (max-width: 639px) {
+  /* el logotipo sigue en el menu lateral; aqui deja lugar al selector */
+  .logoSuperior {
+    display: none;
+  }
+
   .superior {
     padding: 0 var(--esp-4);
   }

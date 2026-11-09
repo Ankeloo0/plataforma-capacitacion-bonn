@@ -1,7 +1,7 @@
 import type { Rol } from '../features/auth/types/auth.types';
 
 const INICIO_POR_ROL: Record<Rol, string> = {
-  SUPERUSUARIO: '/empresas',
+  SUPERUSUARIO: '/panel',
   ADMIN: '/panel',
   EMPLEADO: '/',
 };

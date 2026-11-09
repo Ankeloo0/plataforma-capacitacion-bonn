@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { useDialogoModal } from '../../hooks/useDialogoModal';
 import { Alerta } from './Alerta';
 import { Button } from './Button';
 import styles from './Dialogo.module.css';
@@ -33,16 +34,9 @@ export function Dialogo({
   alConfirmar,
   alCancelar,
 }: DialogoProps) {
-  const dialogo = useRef<HTMLDialogElement>(null);
+  const dialogo = useDialogoModal(abierto);
   const idTitulo = useId();
   const idTexto = useId();
-
-  useEffect(() => {
-    const d = dialogo.current;
-    if (!d) return;
-    if (abierto && !d.open) d.showModal();
-    if (!abierto && d.open) d.close();
-  }, [abierto]);
 
   return (
     <dialog

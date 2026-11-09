@@ -6,6 +6,7 @@ import { LogoPlataforma } from '../components/ui/LogoPlataforma';
 import { Toaster } from '../components/ui/Toaster';
 import { NOMBRE_ROL } from '../config/menu.config';
 import { CampanaAvisos } from '../features/notificaciones/components/CampanaAvisos';
+import { SelectorSucursales } from '../features/selector-sucursales/components/SelectorSucursales';
 import { rutaInicio } from '../utils/rutas';
 import { useAuthStore } from '../features/auth/stores/auth.store';
 import { MenuUsuario } from './MenuUsuario';
@@ -45,7 +46,7 @@ export function PanelLayout() {
       </a>
 
       <aside className={styles.lateral}>
-        <LogoPlataforma className={styles.logo} />
+        <LogoPlataforma alto={44} tono="blanco" className={styles.logoLateral} />
         <NavegacionPanel usuario={usuario} />
         {pie}
       </aside>
@@ -61,8 +62,8 @@ export function PanelLayout() {
       >
         <div className={styles.cajonContenido}>
           <div className={styles.cajonEncabezado}>
-            <LogoPlataforma className={styles.logo} />
-            <button type="button" className={styles.iconoBoton} aria-label="Cerrar menú" onClick={() => cajon.current?.close()}>
+            <LogoPlataforma alto={36} tono="blanco" className={styles.logoCajon} />
+            <button type="button" className={`${styles.iconoBoton} ${styles.cerrarCajon}`} aria-label="Cerrar menú" onClick={() => cajon.current?.close()}>
               <X size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
@@ -81,12 +82,15 @@ export function PanelLayout() {
           <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
 
-        <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Grupo Bonn, ir al inicio">
-          <LogoPlataforma className={styles.logo} />
+        <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Cursos, ir al inicio">
+          <LogoPlataforma alto={32} />
         </Link>
-        {/* el superusuario no recibe avisos */}
-        {usuario.rol === 'ADMIN' && <CampanaAvisos />}
-        <MenuUsuario />
+        <SelectorSucursales />
+        <div className={styles.cuenta}>
+          {/* el superusuario no recibe avisos */}
+          {usuario.rol === 'ADMIN' && <CampanaAvisos />}
+          <MenuUsuario />
+        </div>
       </header>
 
       <main id="contenido" className={styles.contenido} tabIndex={-1}>

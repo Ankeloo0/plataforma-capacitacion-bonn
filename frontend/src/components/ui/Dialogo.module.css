@@ -9,7 +9,7 @@
 }
 
 .dialogo::backdrop {
-  background: rgb(19 28 36 / 0.32);
+  background: var(--velo);
 }
 
 .dialogo[open] {
