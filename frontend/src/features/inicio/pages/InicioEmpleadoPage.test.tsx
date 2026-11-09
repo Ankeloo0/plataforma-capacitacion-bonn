@@ -45,7 +45,7 @@ describe('Inicio del empleado con sus cursos', () => {
     empleado();
     const vencido = curso({ id: 'c2', titulo: 'Recepción del vehículo', esObligatorio: true, fechaLimite: '2026-10-01', estado: 'VENCIDO' });
     vi.spyOn(aprendizajeService, 'listar').mockImplementation(async (f: FiltrosMisCursos) =>
-      f.filtro === 'obligatorios' ? { ...pagina([vencido]), meta: { page: 1, limit: 1, total: 2, totalPages: 2 } } : pagina([vencido, curso({})]),
+      f.filtro === 'obligatoriosPendientes' ? { ...pagina([vencido]), meta: { page: 1, limit: 1, total: 2, totalPages: 2 } } : pagina([vencido, curso({})]),
     );
     abrir();
 

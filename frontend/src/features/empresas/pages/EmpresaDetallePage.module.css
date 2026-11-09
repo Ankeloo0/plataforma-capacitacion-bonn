@@ -1,0 +1,16 @@
+.seccion {
+  margin-bottom: var(--esp-10);
+}
+
+.nota {
+  max-width: var(--ancho-lectura);
+  margin-bottom: var(--esp-4);
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.imagenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 320px));
+  gap: var(--esp-6);
+}

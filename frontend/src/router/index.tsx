@@ -10,11 +10,15 @@ import { CatalogoPage } from '../features/catalogo/pages/CatalogoPage';
 import { CursosPage } from '../features/cursos/pages/CursosPage';
 import { EditorCursoPage } from '../features/cursos/pages/EditorCursoPage';
 import { VistaPreviaCursoPage } from '../features/cursos/pages/VistaPreviaCursoPage';
+import { CertificadosPage } from '../features/certificados/pages/CertificadosPage';
+import { MisCertificadosPage } from '../features/certificados/pages/MisCertificadosPage';
 import { EditorEvaluacionPage } from '../features/evaluaciones/pages/EditorEvaluacionPage';
+import { PresentarEvaluacionPage } from '../features/evaluaciones/pages/PresentarEvaluacionPage';
 import { EmpleadoPage } from '../features/empleados/pages/EmpleadoPage';
 import { EmpleadosPage } from '../features/empleados/pages/EmpleadosPage';
 import { InicioEmpleadoPage } from '../features/inicio/pages/InicioEmpleadoPage';
 import { MarcasPage } from '../features/marcas/pages/MarcasPage';
+import { AvisosPage } from '../features/notificaciones/pages/AvisosPage';
 import { PerfilPage } from '../features/perfil/pages/PerfilPage';
 import { EmpleadoLayout } from '../layouts/EmpleadoLayout';
 import { PanelLayout } from '../layouts/PanelLayout';
@@ -32,6 +36,11 @@ const rutas: RouteObject[] = [
     children: [
       { path: '/cambiar-password', element: <CambiarPasswordPage /> },
       { element: <LayoutSegunRol />, children: [{ path: '/perfil', element: <PerfilPage /> }] },
+      {
+        //el superusuario no recibe avisos
+        element: <RoleRoute roles={['ADMIN', 'EMPLEADO']} />,
+        children: [{ element: <LayoutSegunRol />, children: [{ path: '/avisos', element: <AvisosPage /> }] }],
+      },
       {
         element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} />,
         children: [
@@ -64,6 +73,10 @@ const rutas: RouteObject[] = [
                 ],
               },
               {
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['CERTIFICADOS_VER']} />,
+                children: [{ path: '/certificados', element: <CertificadosPage /> }],
+              },
+              {
                 element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['EMPLEADOS_VER']} />,
                 children: [
                   { path: '/empleados', element: <EmpleadosPage /> },
@@ -87,16 +100,23 @@ const rutas: RouteObject[] = [
       {
         element: <RoleRoute roles={['EMPLEADO']} />,
         children: [
-          { element: <EmpleadoLayout />, children: [{ path: '/', element: <InicioEmpleadoPage /> }] },
+          {
+            element: <EmpleadoLayout />,
+            children: [
+              { path: '/', element: <InicioEmpleadoPage /> },
+              { path: '/mis-certificados', element: <MisCertificadosPage /> },
+            ],
+          },
           //fuera del layout: el curso ocupa toda la pantalla
           { path: '/mis-cursos/:id', element: <MiCursoPage /> },
+          { path: '/evaluaciones/:id', element: <PresentarEvaluacionPage /> },
         ],
       },
     ],
   },
 ];
 
-// Catalogo de componentes: solo en desarrollo, cargado de forma diferida para que no llegue a produccion
+//catalogo de componentes: solo en desarrollo, cargado de forma diferida para que no llegue a produccion
 if (import.meta.env.DEV) {
   rutas.push({
     path: '/componentes',

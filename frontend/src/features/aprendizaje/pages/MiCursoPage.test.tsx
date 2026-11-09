@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
 import type { Material } from '../../cursos/types/contenido.types';
 import { aprendizajeService } from '../services/aprendizaje.service';
-import type { MiCursoDetalle, TemaDelEmpleado } from '../types/aprendizaje.types';
+import type { EvaluacionDelCurso, MiCursoDetalle, TemaDelEmpleado } from '../types/aprendizaje.types';
 import { MiCursoPage } from './MiCursoPage';
 
 const material = (
@@ -37,6 +37,7 @@ const tema = (datos: Partial<TemaDelEmpleado> = {}): TemaDelEmpleado => ({
   activo: true,
   actualizadoEn: '2026-10-08T15:00:00Z',
   estado: 'DISPONIBLE',
+  evaluacion: null,
   materiales: [material()],
   ...datos,
 });
@@ -55,6 +56,7 @@ const detalle = (datos: Partial<MiCursoDetalle> = {}): MiCursoDetalle => ({
   avance: 0,
   estado: 'NO_INICIADO',
   contenido: [tema()],
+  evaluacionFinal: null,
   ...datos,
 });
 
@@ -284,6 +286,45 @@ describe('Curso del empleado', () => {
       video.currentTime = 130;
       fireEvent.pause(video);
       expect(guardar).not.toHaveBeenCalled();
+    });
+  });
+  describe('Evaluaciones en el visor', () => {
+    const evaluacion = (datos: Partial<EvaluacionDelCurso> = {}): EvaluacionDelCurso => ({
+      id: 'e1',
+      titulo: 'Repaso del tema',
+      estado: 'DISPONIBLE',
+      tiempoLimiteMinutos: 20,
+      preguntas: 5,
+      intentosRestantes: null,
+      calificacion: null,
+      ...datos,
+    });
+
+    it('con los materiales completos, la evaluación del tema es lo que sigue y lleva a presentarla', async () => {
+      vi.spyOn(aprendizajeService, 'completar').mockResolvedValue();
+      vi.spyOn(aprendizajeService, 'obtener').mockResolvedValue(
+        detalle({ contenido: [tema({ materiales: [material({ completado: true })], evaluacion: evaluacion() })] }),
+      );
+      abrir();
+      expect(await screen.findByRole('link', { name: 'Repaso del tema' })).toHaveAttribute('href', '/evaluaciones/e1');
+      expect(screen.getByText('5 preguntas · 20 min')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Ir a la evaluación/ })).toBeInTheDocument();
+    });
+
+    it('bloqueada no se abre y explica por qué', async () => {
+      vi.spyOn(aprendizajeService, 'obtener').mockResolvedValue(detalle({ contenido: [tema({ evaluacion: evaluacion({ estado: 'BLOQUEADA' }) })] }));
+      abrir();
+      expect(await screen.findByText(/bloqueada: Completa los materiales de este tema/)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Repaso del tema/ })).not.toBeInTheDocument();
+    });
+
+    it('la final aparece al terminar la lista, con su calificación si está aprobada', async () => {
+      vi.spyOn(aprendizajeService, 'obtener').mockResolvedValue(
+        detalle({ evaluacionFinal: evaluacion({ id: 'f1', titulo: 'Evaluación final', estado: 'APROBADA', calificacion: 90 }) }),
+      );
+      abrir();
+      expect(await screen.findByRole('link', { name: /Evaluación final/ })).toHaveAttribute('href', '/evaluaciones/f1');
+      expect(screen.getByText('Aprobada · 90')).toBeInTheDocument();
     });
   });
 });

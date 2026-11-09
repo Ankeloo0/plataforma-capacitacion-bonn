@@ -1,7 +1,3 @@
-/*
- * Tokens de diseño de la plataforma.
- * Ningún componente usa colores, tamaños ni sombras sueltos: solo estas variables.
- */
 :root {
   /* Marca */
   --color-marca: #225380;

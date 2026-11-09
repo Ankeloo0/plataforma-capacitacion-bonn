@@ -5,6 +5,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { LogoPlataforma } from '../components/ui/LogoPlataforma';
 import { Toaster } from '../components/ui/Toaster';
 import { NOMBRE_ROL } from '../config/menu.config';
+import { CampanaAvisos } from '../features/notificaciones/components/CampanaAvisos';
 import { rutaInicio } from '../utils/rutas';
 import { useAuthStore } from '../features/auth/stores/auth.store';
 import { MenuUsuario } from './MenuUsuario';
@@ -83,6 +84,8 @@ export function PanelLayout() {
         <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Grupo Bonn, ir al inicio">
           <LogoPlataforma className={styles.logo} />
         </Link>
+        {/* el superusuario no recibe avisos */}
+        {usuario.rol === 'ADMIN' && <CampanaAvisos />}
         <MenuUsuario />
       </header>
 

@@ -17,6 +17,8 @@ const esquema = z.object({
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,6}$/, 'De 2 a 6 letras sin acentos o números, por ejemplo GB.'),
+  firmanteNombre: z.string().trim().max(150, 'Máximo 150 caracteres.'),
+  firmanteCargo: z.string().trim().max(150, 'Máximo 150 caracteres.'),
 });
 
 type Datos = z.infer<typeof esquema>;
@@ -43,13 +45,16 @@ export function FormularioEmpresa({
       nombre: empresa?.nombre ?? '',
       razonSocial: empresa?.razonSocial ?? '',
       prefijoFolio: empresa?.prefijoFolio ?? '',
+      firmanteNombre: empresa?.firmanteNombre ?? '',
+      firmanteCargo: empresa?.firmanteCargo ?? '',
     },
   });
 
   async function enviar(datos: Datos) {
     setErrorServidor(null);
     try {
-      await alGuardar({ nombre: datos.nombre, razonSocial: datos.razonSocial || null, prefijoFolio: datos.prefijoFolio });
+      const base = { nombre: datos.nombre, razonSocial: datos.razonSocial || null, prefijoFolio: datos.prefijoFolio };
+      await alGuardar(empresa ? { ...base, firmanteNombre: datos.firmanteNombre || null, firmanteCargo: datos.firmanteCargo || null } : base);
     } catch (error) {
       const { code, message } = error as ApiError;
       if (code === 'EMPRESA_NOMBRE_DUPLICADO') setError('nombre', { message }, { shouldFocus: true });
@@ -78,6 +83,18 @@ export function FormularioEmpresa({
         error={errors.prefijoFolio?.message}
         {...register('prefijoFolio')}
       />
+      {empresa && (
+        <>
+          <Input
+            etiqueta="Firmante del certificado"
+            placeholder="p. ej. Laura Peña Ruiz"
+            ayuda="Sin firmante, el certificado se emite sin bloque de firma. Los ya emitidos no cambian."
+            error={errors.firmanteNombre?.message}
+            {...register('firmanteNombre')}
+          />
+          <Input etiqueta="Cargo del firmante" placeholder="p. ej. Dirección de Recursos Humanos" error={errors.firmanteCargo?.message} {...register('firmanteCargo')} />
+        </>
+      )}
       {errorServidor && <Alerta>{errorServidor}</Alerta>}
       <div className={styles.acciones}>
         <Button type="submit" cargando={isSubmitting} textoCargando="Guardando…">

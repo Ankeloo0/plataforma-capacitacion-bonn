@@ -30,6 +30,18 @@ export const empresasService = {
     return data;
   },
 
+  async cambiarImagen(id: string, campo: 'logo' | 'firma', archivo: File): Promise<Empresa> {
+    const formulario = new FormData();
+    formulario.append('imagen', archivo);
+    const { data } = await apiClient.put<Empresa>(`/empresas/${id}/${campo}`, formulario);
+    return data;
+  },
+
+  async quitarImagen(id: string, campo: 'logo' | 'firma'): Promise<Empresa> {
+    const { data } = await apiClient.delete<Empresa>(`/empresas/${id}/${campo}`);
+    return data;
+  },
+
   async cambiarEstado(id: string, activo: boolean): Promise<Empresa> {
     const { data } = await apiClient.post<Empresa>(`/empresas/${id}/${activo ? 'activar' : 'desactivar'}`);
     return data;

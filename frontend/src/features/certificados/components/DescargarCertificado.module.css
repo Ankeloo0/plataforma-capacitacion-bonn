@@ -1,0 +1,38 @@
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  min-height: 40px;
+  padding: 0 var(--esp-5);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.enlace:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.principal {
+  background: var(--color-marca);
+  color: var(--fondo);
+}
+
+.principal:hover {
+  background: var(--color-marca-hover);
+}
+
+.secundario {
+  border-color: var(--color-marca);
+  background: var(--fondo);
+  color: var(--color-marca);
+}
+
+.secundario:hover {
+  background: var(--color-marca-tinte);
+}

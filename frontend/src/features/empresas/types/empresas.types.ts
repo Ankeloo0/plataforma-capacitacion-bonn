@@ -5,6 +5,10 @@ export interface Empresa extends Auditoria {
   nombre: string;
   razonSocial: string | null;
   prefijoFolio: string;
+  logoUrl: string | null;
+  firmaUrl: string | null;
+  firmanteNombre: string | null;
+  firmanteCargo: string | null;
   activo: boolean;
   sucursalesActivas: number;
   administradores: number;
@@ -22,6 +26,9 @@ export interface DatosEmpresa {
   nombre: string;
   razonSocial: string | null;
   prefijoFolio: string;
+  //solo al editar
+  firmanteNombre?: string | null;
+  firmanteCargo?: string | null;
 }
 
 export interface Sucursal extends Auditoria {

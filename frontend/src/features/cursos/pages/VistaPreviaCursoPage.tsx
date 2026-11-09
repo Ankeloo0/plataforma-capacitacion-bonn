@@ -9,6 +9,10 @@ import { useConsulta } from '../../../hooks/useConsulta';
 import { CabeceraCurso } from '../components/CabeceraCurso';
 import { CargandoVisor, PantallaCurso } from '../components/PantallaCurso';
 import { VisorCurso } from '../components/VisorCurso';
+import { evaluacionesService } from '../../evaluaciones/services/evaluaciones.service';
+import type { EvaluacionResumen } from '../../evaluaciones/types/evaluaciones.types';
+import { faltante } from '../../evaluaciones/utils/evaluacion';
+import type { EvaluacionVisor } from '../components/FilaEvaluacion';
 import { contenidoService } from '../services/contenido.service';
 import { cursosService } from '../services/cursos.service';
 import styles from './VistaPreviaCursoPage.module.css';
@@ -18,6 +22,7 @@ export function VistaPreviaCursoPage() {
   const { id = '' } = useParams();
   const curso = useConsulta(useCallback(() => cursosService.obtener(id), [id]));
   const temas = useConsulta(useCallback(() => contenidoService.listarTemas(id), [id]));
+  const evaluaciones = useConsulta(useCallback(() => evaluacionesService.listar(id), [id]));
   const editor = `/cursos/${id}/editar`;
 
   if (curso.estado === 'error' && !curso.datos) {
@@ -34,6 +39,10 @@ export function VistaPreviaCursoPage() {
   const datos = curso.datos;
   //el empleado no ve lo oculto
   const visibles = temas.datos?.filter((t) => t.activo).map((t) => ({ ...t, materiales: t.materiales.filter((m) => m.activo) }));
+
+  //solo las que un empleado podria presentar
+  const presentables = (evaluaciones.datos ?? []).filter((e) => !faltante(e));
+  const final = presentables.find((e) => e.temaId === null);
 
   return (
     <PantallaCurso
@@ -76,7 +85,15 @@ export function VistaPreviaCursoPage() {
         </EstadoVacio>
       )}
 
-      {visibles && visibles.length > 0 && <VisorCurso temas={visibles} cabecera={<CabeceraCurso curso={datos} temas={visibles} />} />}
+      {visibles && visibles.length > 0 && <VisorCurso
+          evaluaciones={{
+            deTema: Object.fromEntries(presentables.filter((e) => e.temaId).map((e) => [e.temaId!, aFila(e)])),
+            final: final ? aFila(final) : null,
+          }} temas={visibles} cabecera={<CabeceraCurso curso={datos} temas={visibles} />} />}
     </PantallaCurso>
   );
+}
+
+function aFila(e: EvaluacionResumen): EvaluacionVisor {
+  return { id: e.id, titulo: e.titulo, preguntas: e.preguntasPorIntento ?? e.preguntasActivas, tiempoLimiteMinutos: e.tiempoLimiteMinutos };
 }

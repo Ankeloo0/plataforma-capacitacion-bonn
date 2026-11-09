@@ -1,0 +1,119 @@
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.lista {
+  margin: 0 0 var(--esp-5);
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.aviso {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--esp-4);
+  padding: var(--esp-4) var(--esp-3);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+/* Sin leer: fondo tinte, punto y titulo en negritas; nunca solo el color */
+.noLeido {
+  background: var(--color-marca-tinte);
+}
+
+.icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gris-100);
+  color: var(--gris-800);
+}
+
+.noLeido .icono {
+  background: var(--fondo);
+  color: var(--color-marca);
+}
+
+.cuerpo {
+  min-width: 0;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: var(--texto-base);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.noLeido .titulo {
+  font-weight: 700;
+}
+
+.punto {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-marca);
+}
+
+.mensaje {
+  margin-top: var(--esp-1);
+  max-width: 65ch;
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.fecha {
+  margin-top: var(--esp-1);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--esp-2);
+}
+
+.enlace {
+  color: var(--color-marca);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.enlace:focus-visible {
+  border-radius: var(--radio-sm);
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .aviso {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .acciones {
+    grid-column: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-4);
+  }
+}

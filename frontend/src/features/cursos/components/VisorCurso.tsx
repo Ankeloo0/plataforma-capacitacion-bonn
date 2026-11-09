@@ -1,9 +1,11 @@
 import { ArrowLeft, ArrowRight, ChevronDown, CircleCheck, Lock, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
 import type { Tema, TipoMaterial } from '../types/contenido.types';
 import { detalleMaterial, TIPOS_MATERIAL } from '../utils/material';
+import { type EvaluacionVisor, FilaEvaluacion } from './FilaEvaluacion';
 import { VisorMaterial } from './VisorMaterial';
 import styles from './VisorCurso.module.css';
 
@@ -29,9 +31,28 @@ export interface ProgresoVisor {
   soloLectura?: boolean;
 }
 
+export interface EvaluacionesVisor {
+  //por id de tema
+  deTema: Record<string, EvaluacionVisor>;
+  final: EvaluacionVisor | null;
+}
+
+const ESTADOS_PENDIENTES = ['DISPONIBLE', 'EN_CURSO', 'AGOTADA'];
+
 //temas a la izquierda y el material elegido a la derecha; recibe solo lo visible.
 //cabecera: los datos del curso, arriba de la lista de temas
-export function VisorCurso({ temas, cabecera, progreso }: { temas: Tema[]; cabecera?: ReactNode; progreso?: ProgresoVisor }) {
+export function VisorCurso({
+  temas,
+  cabecera,
+  progreso,
+  evaluaciones,
+}: {
+  temas: Tema[];
+  cabecera?: ReactNode;
+  progreso?: ProgresoVisor;
+  evaluaciones?: EvaluacionesVisor;
+}) {
+  const navigate = useNavigate();
   const [posicion, setPosicion] = useState<Posicion>(() => dondeSeQuedo(temas, progreso));
   //temas desplegados en la lista; empieza con el actual
   const [desplegados, setDesplegados] = useState<number[]>(() => [dondeSeQuedo(temas, progreso).tema]);
@@ -49,6 +70,14 @@ export function VisorCurso({ temas, cabecera, progreso }: { temas: Tema[]; cabec
   const bloqueado = (i: number) => progreso?.estados[temas[i].id] === 'BLOQUEADO';
   const completado = (materialId: string) => progreso?.completados.has(materialId) ?? false;
   const materialBloqueado = (materialId: string) => progreso?.bloqueados.has(materialId) ?? false;
+
+  //lo que toca hacer: la evaluacion del tema al completar sus materiales, o la final al terminar todo
+  const pendiente = (e: EvaluacionVisor | null | undefined) => (e?.estado && ESTADOS_PENDIENTES.includes(e.estado) ? e : null);
+  const temaTerminado = (t: Tema) => t.materiales.every((m) => completado(m.id));
+  const evaluacionDeTema = (t: Tema) => (temaTerminado(t) ? pendiente(evaluaciones?.deTema[t.id]) : null);
+  const finalPendiente = pendiente(evaluaciones?.final);
+  const alFinalDelTema = !siguiente || siguiente.tema !== posicion.tema;
+  const evaluacionSiguiente = alFinalDelTema ? (evaluacionDeTema(tema) ?? (!siguiente ? finalPendiente : null)) : null;
 
   //cada material que se abre cuenta una consulta; el ref evita contarla dos veces en desarrollo (StrictMode)
   const abierto = useRef<string | null>(null);
@@ -132,7 +161,7 @@ export function VisorCurso({ temas, cabecera, progreso }: { temas: Tema[]; cabec
                     <EstadoTema estado={progreso?.estados[t.id]} />
                     {!bloqueado(i) && <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" className={styles.flecha} />}
                   </button>
-                  {!bloqueado(i) && desplegados.includes(i) && t.materiales.length > 0 && (
+                  {!bloqueado(i) && desplegados.includes(i) && (t.materiales.length > 0 || evaluaciones?.deTema[t.id]) && (
                     <ol id={`visor-materiales-${i}`} className={styles.materiales} aria-label={`Materiales del tema ${i + 1}`}>
                       {t.materiales.map((m, j) => {
                         const elegido = i === posicion.tema && j === posicion.material;
@@ -161,10 +190,30 @@ export function VisorCurso({ temas, cabecera, progreso }: { temas: Tema[]; cabec
                           </li>
                         );
                       })}
+                      {evaluaciones?.deTema[t.id] && (
+                        <li>
+                          <FilaEvaluacion
+                            evaluacion={evaluaciones.deTema[t.id]}
+                            motivoBloqueo="Completa los materiales de este tema para presentarla."
+                            resaltada={evaluacionDeTema(t) !== null && evaluacionDeTema(t)?.estado !== 'AGOTADA'}
+                          />
+                        </li>
+                      )}
                     </ol>
                   )}
                 </li>
               ))}
+              {evaluaciones?.final && (
+                <li className={`${styles.seccion} ${styles.evaluacionFinal}`}>
+                  <div className={styles.materiales}>
+                    <FilaEvaluacion
+                      evaluacion={evaluaciones.final}
+                      motivoBloqueo="Completa todos los temas para presentar la evaluación final."
+                      resaltada={finalPendiente !== null && finalPendiente.estado !== 'AGOTADA'}
+                    />
+                  </div>
+                </li>
+              )}
             </ol>
           </nav>
         </aside>
@@ -239,7 +288,18 @@ export function VisorCurso({ temas, cabecera, progreso }: { temas: Tema[]; cabec
               Material anterior
             </Button>
           )}
-          {siguiente && materialSiguiente ? (
+          {evaluacionSiguiente ? (
+            <div className={styles.siguiente}>
+              <span className={styles.avance}>
+                <span className={styles.avanceEtiqueta}>A continuación</span>
+                <span className={styles.avanceTitulo}>{evaluacionSiguiente.titulo}</span>
+              </span>
+              <Button onClick={() => void navigate(`/evaluaciones/${evaluacionSiguiente.id}`)} className={styles.botonSiguiente}>
+                {evaluacionSiguiente.estado === 'EN_CURSO' ? 'Continuar evaluación' : 'Ir a la evaluación'}
+                <ArrowRight size={20} strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            </div>
+          ) : siguiente && materialSiguiente ? (
             <div className={styles.siguiente}>
               <span className={styles.avance}>
                 <span className={styles.avanceEtiqueta}>A continuación</span>

@@ -22,14 +22,16 @@ const OPCIONES_FILTRO: { valor: FiltrosMisCursos['filtro']; etiqueta: string }[]
   { valor: 'obligatorios', etiqueta: 'Obligatorios' },
   { valor: 'enProceso', etiqueta: 'En proceso' },
   { valor: 'porVencer', etiqueta: 'Por vencer' },
+  { valor: 'completados', etiqueta: 'Completados' },
 ];
 
-const FILTROS = ['obligatorios', 'enProceso', 'porVencer'];
+const FILTROS = ['obligatorios', 'enProceso', 'porVencer', 'completados'];
 
 //sin busqueda, el vacio dice que filtro no tiene cursos
 const VACIO_DEL_FILTRO: Partial<Record<FiltrosMisCursos['filtro'], string>> = {
   porVencer: 'No tienes cursos por vencer',
   enProceso: 'No tienes cursos en proceso',
+  completados: 'Aún no tienes cursos completados',
 };
 
 function leerFiltros(params: URLSearchParams): FiltrosMisCursos {
@@ -42,7 +44,7 @@ function leerFiltros(params: URLSearchParams): FiltrosMisCursos {
   };
 }
 
-const OBLIGATORIOS: FiltrosMisCursos = { page: 1, limit: 1, search: '', filtro: 'obligatorios' };
+const OBLIGATORIOS: FiltrosMisCursos = { page: 1, limit: 1, search: '', filtro: 'obligatoriosPendientes' };
 
 // Inicio del empleado: su saludo, lo obligatorio pendiente y sus cursos en tarjetas.
 // Obligatorios y proximos a vencer primero; los filtros viven en la URL.

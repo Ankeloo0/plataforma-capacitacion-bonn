@@ -1,0 +1,55 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.etiqueta {
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.vista {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 112px;
+  padding: var(--esp-3);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+}
+
+.imagen {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.vacio {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+  text-align: center;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.ayuda,
+.error {
+  font-size: var(--texto-sm);
+}
+
+.ayuda {
+  color: var(--texto-secundario);
+}
+
+.error {
+  color: var(--color-critico);
+}

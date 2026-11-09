@@ -515,3 +515,24 @@
   align-items: center;
   gap: var(--esp-3);
 }
+
+/* evaluaciones en la lista de temas */
+.iconoEvaluacion {
+  flex-shrink: 0;
+  align-self: center;
+  width: 2.25em;
+  color: var(--color-marca);
+}
+
+.evaluacionCerrada {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.evaluacionFinal {
+  padding-top: var(--esp-3);
+}

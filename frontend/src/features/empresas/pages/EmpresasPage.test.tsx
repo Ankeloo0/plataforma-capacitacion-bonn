@@ -16,6 +16,10 @@ const empresa = (datos: Partial<Empresa> = {}): Empresa => ({
   nombre: 'Grupo Bonn',
   razonSocial: 'Automotriz Bonn S.A. de C.V.',
   prefijoFolio: 'GB',
+  logoUrl: null,
+  firmaUrl: null,
+  firmanteNombre: null,
+  firmanteCargo: null,
   activo: true,
   sucursalesActivas: 2,
   administradores: 1,
@@ -115,6 +119,25 @@ describe('Empresas y sucursales', () => {
 
     expect(await screen.findByText('Otra empresa ya usa ese prefijo de folio. Elige otro.')).toBeInTheDocument();
     expect(screen.getByLabelText(/Prefijo del folio/)).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('en el detalle se ve el firmante y el logotipo se guarda al elegirlo; un tipo no permitido no se sube', async () => {
+    vi.spyOn(empresasService, 'obtener').mockResolvedValue(empresa({ firmanteNombre: 'Laura Peña', firmanteCargo: 'RH' }));
+    vi.spyOn(sucursalesService, 'listarDeEmpresa').mockResolvedValue([]);
+    vi.spyOn(marcasService, 'listar').mockResolvedValue([]);
+    const cambiar = vi.spyOn(empresasService, 'cambiarImagen').mockResolvedValue(empresa({ logoUrl: '/api/v1/archivos/a1/contenido' }));
+    abrir('/empresas/e1');
+
+    expect(await screen.findByText(/Firma Laura Peña, RH\./)).toBeInTheDocument();
+    const entrada = screen.getByLabelText('Archivo de logotipo');
+    fireEvent.change(entrada, { target: { files: [new File(['x'], 'logo.svg', { type: 'image/svg+xml' })] } });
+    expect(await screen.findByText('Elige una imagen JPG, PNG o WebP.')).toBeInTheDocument();
+    expect(cambiar).not.toHaveBeenCalled();
+
+    const archivo = new File(['x'], 'logo.png', { type: 'image/png' });
+    fireEvent.change(entrada, { target: { files: [archivo] } });
+    expect(await screen.findByRole('img', { name: 'Logotipo' })).toHaveAttribute('src', '/api/v1/archivos/a1/contenido');
+    expect(cambiar).toHaveBeenCalledWith('e1', 'logo', archivo);
   });
 
   it('en el detalle lista las sucursales con su marca y marca las que no tienen administrador', async () => {

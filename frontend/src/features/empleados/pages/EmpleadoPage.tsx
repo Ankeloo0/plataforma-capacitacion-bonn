@@ -17,9 +17,10 @@ import { sucursalesService } from '../../empresas/services/sucursales.service';
 import { GestionEmpleado } from '../components/GestionEmpleado';
 import { accionesDeEmpleado, nombreEmpleado, puedeAsignarCursos, type AccionEmpleado } from '../utils/empleado';
 import { empleadosService } from '../services/empleados.service';
+import { IntentosAgotados } from '../../evaluaciones/components/IntentosAgotados';
 import styles from './EmpleadoPage.module.css';
 
-// Ficha del empleado. Cursos, evaluaciones y certificados se agregan con los cursos.
+// Ficha del empleado. Sus cursos y certificados se agregan con los cursos.
 export function EmpleadoPage() {
   const { id = '' } = useParams();
   const usuario = useAuthStore((s) => s.usuario);
@@ -117,6 +118,8 @@ export function EmpleadoPage() {
               </div>
             </dl>
           </section>
+
+          {puede(usuario, 'INTENTOS_OTORGAR') && <IntentosAgotados empleadoId={empleado.id} activo={empleado.activo} />}
 
           <section aria-labelledby="titulo-cuenta">
             <h2 id="titulo-cuenta" className={`${pagina.seccionTitulo} ${styles.tituloSeccion}`}>

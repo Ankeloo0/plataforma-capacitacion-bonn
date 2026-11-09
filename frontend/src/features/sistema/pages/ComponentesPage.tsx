@@ -17,8 +17,8 @@ import { Chip } from '../../../components/ui/Chip';
 import { Input } from '../../../components/ui/Input';
 import styles from './ComponentesPage.module.css';
 
-// Catalogo de los componentes base con todos sus estados (Iteracion 0, T0.5).
-// Solo existe en desarrollo: sirve para revisar la identidad de la plataforma antes de construir pantallas.
+//catalogo de los componentes base con todos sus estados
+//solo existe en desarrollo: sirve para revisar la identidad de la plataforma antes de construir pantallas.
 export function ComponentesPage() {
   const [guardando, setGuardando] = useState(false);
   const [numero, setNumero] = useState('10234');

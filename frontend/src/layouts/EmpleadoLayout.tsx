@@ -1,13 +1,15 @@
 import { NavLink, Outlet } from 'react-router';
 import { LogoPlataforma } from '../components/ui/LogoPlataforma';
 import { Toaster } from '../components/ui/Toaster';
+import { CampanaAvisos } from '../features/notificaciones/components/CampanaAvisos';
 import styles from './EmpleadoLayout.module.css';
 import { MenuUsuario } from './MenuUsuario';
 
 // Navegacion del empleado: horizontal arriba, sin barra lateral.
-// Sus cursos estan en Inicio; "Mis certificados" se agrega despues.
+// Sus cursos estan en Inicio.
 const OPCIONES = [
   { etiqueta: 'Inicio', ruta: '/' },
+  { etiqueta: 'Mis certificados', ruta: '/mis-certificados' },
   { etiqueta: 'Mi perfil', ruta: '/perfil' },
 ];
 
@@ -33,7 +35,10 @@ export function EmpleadoLayout() {
               ))}
             </ul>
           </nav>
-          <MenuUsuario />
+          <div className={styles.cuenta}>
+            <CampanaAvisos />
+            <MenuUsuario />
+          </div>
         </div>
       </header>
       <main id="contenido" className={styles.contenido} tabIndex={-1}>

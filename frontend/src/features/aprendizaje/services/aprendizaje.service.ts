@@ -9,9 +9,11 @@ export const aprendizajeService = {
         page: filtros.page,
         limit: filtros.limit,
         search: filtros.search || undefined,
-        obligatorio: filtros.filtro === 'obligatorios' || undefined,
+        obligatorio: filtros.filtro === 'obligatorios' || filtros.filtro === 'obligatoriosPendientes' || undefined,
+        pendientes: filtros.filtro === 'obligatoriosPendientes' || undefined,
         porVencer: filtros.filtro === 'porVencer' || undefined,
         enProceso: filtros.filtro === 'enProceso' || undefined,
+        completados: filtros.filtro === 'completados' || undefined,
       },
     });
     return data;

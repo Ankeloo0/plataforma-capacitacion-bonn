@@ -18,10 +18,12 @@ import { fechaHora } from '../../../utils/formato';
 import { marcasService } from '../../marcas/services/marcas.service';
 import { FormularioEmpresa } from '../components/FormularioEmpresa';
 import { FormularioSucursal } from '../components/FormularioSucursal';
+import { ImagenCertificado } from '../components/ImagenCertificado';
 import { empresasService } from '../services/empresas.service';
 import { sucursalesService } from '../services/sucursales.service';
 import type { DatosEmpresa, DatosSucursal, Sucursal } from '../types/empresas.types';
 import styles from '../../../components/ui/Pagina.module.css';
+import estilosCertificado from './EmpresaDetallePage.module.css';
 
 type Panel = { tipo: 'editar-empresa' } | { tipo: 'nueva-sucursal' } | { tipo: 'editar-sucursal'; sucursal: Sucursal } | null;
 
@@ -50,6 +52,16 @@ export function EmpresaDetallePage() {
     empresa.reemplazar(await empresasService.actualizar(id, datos));
     cerrarPanel();
     mostrarToast('Empresa actualizada');
+  }
+
+  async function cambiarImagen(campo: 'logo' | 'firma', archivo: File) {
+    empresa.reemplazar(await empresasService.cambiarImagen(id, campo, archivo));
+    mostrarToast(campo === 'logo' ? 'Logotipo actualizado' : 'Firma actualizada');
+  }
+
+  async function quitarImagen(campo: 'logo' | 'firma') {
+    empresa.reemplazar(await empresasService.quitarImagen(id, campo));
+    mostrarToast(campo === 'logo' ? 'Logotipo quitado' : 'Firma quitada');
   }
 
   async function cambiarEstadoEmpresa(activo: boolean) {
@@ -211,6 +223,38 @@ export function EmpresaDetallePage() {
           <Skeleton alto={40} />
           <Skeleton alto={40} />
         </div>
+      )}
+
+      {datos && (
+        <section aria-labelledby="titulo-certificado" className={estilosCertificado.seccion}>
+          <div className={styles.seccion}>
+            <h2 id="titulo-certificado" className={styles.seccionTitulo}>
+              Certificado
+            </h2>
+          </div>
+          <p className={estilosCertificado.nota}>
+            {datos.firmanteNombre
+              ? `Firma ${datos.firmanteNombre}${datos.firmanteCargo ? `, ${datos.firmanteCargo}` : ''}.`
+              : 'Sin firmante: los certificados se emiten sin bloque de firma. Agrégalo con Editar.'}{' '}
+            Los cambios solo aplican a los certificados que se emitan desde ahora.
+          </p>
+          <div className={estilosCertificado.imagenes}>
+            <ImagenCertificado
+              etiqueta="Logotipo"
+              url={datos.logoUrl}
+              textoVacio={`Sin logotipo: se escribe "${datos.nombre}"`}
+              alCambiar={(archivo) => cambiarImagen('logo', archivo)}
+              alQuitar={() => quitarImagen('logo')}
+            />
+            <ImagenCertificado
+              etiqueta="Firma"
+              url={datos.firmaUrl}
+              textoVacio="Sin firma: queda solo la línea"
+              alCambiar={(archivo) => cambiarImagen('firma', archivo)}
+              alQuitar={() => quitarImagen('firma')}
+            />
+          </div>
+        </section>
       )}
 
       <section aria-labelledby="titulo-sucursales">

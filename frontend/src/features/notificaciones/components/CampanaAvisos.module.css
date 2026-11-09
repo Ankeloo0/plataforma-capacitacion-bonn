@@ -1,0 +1,44 @@
+.campana {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--gris-800);
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.campana:hover {
+  background: var(--gris-100);
+}
+
+.campana:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.activa {
+  color: var(--color-marca);
+  background: var(--color-marca-tinte);
+}
+
+/* Punto con el numero sobre la campana, maximo "9+" */
+.contador {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--fondo);
+  border-radius: var(--radio-pildora);
+  background: var(--color-critico);
+  color: var(--fondo);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
