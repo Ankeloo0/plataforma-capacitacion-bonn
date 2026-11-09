@@ -26,7 +26,6 @@ export function CampoArchivo({
   const entrada = useRef<HTMLInputElement>(null);
   const idEtiqueta = useId();
   const idAyuda = useId();
-  const [encima, setEncima] = useState(false);
   const { accept, ayuda } = ARCHIVO_POR_TIPO[tipo];
   const Icono = TIPOS_MATERIAL[tipo].icono;
   const elegir = () => entrada.current?.click();
@@ -105,30 +104,7 @@ export function CampoArchivo({
       </div>
     );
   } else {
-    contenido = (
-      <div
-        className={`${styles.zona} ${encima ? styles.encima : ''}`}
-        onDragOver={(evento) => {
-          evento.preventDefault();
-          setEncima(true);
-        }}
-        onDragLeave={() => setEncima(false)}
-        onDrop={(evento) => {
-          evento.preventDefault();
-          setEncima(false);
-          const archivo = evento.dataTransfer.files[0];
-          if (archivo) alElegir(archivo);
-        }}
-      >
-        <span className={styles.iconoZona}>
-          <CloudUpload size={24} strokeWidth={1.75} aria-hidden="true" />
-        </span>
-        <p className={styles.textoZona}>Arrastra el archivo aquí o</p>
-        <Button variante="secundario" tamano="compacto" onClick={elegir} aria-describedby={idAyuda}>
-          Elegir archivo
-        </Button>
-      </div>
-    );
+    contenido = <ZonaArchivo idAyuda={idAyuda} alElegir={alElegir} alAbrirSelector={elegir} />;
   }
 
   return (
@@ -154,6 +130,35 @@ export function CampoArchivo({
           evento.target.value = '';
         }}
       />
+    </div>
+  );
+}
+
+//sin archivo: se suelta en la zona o se elige con el boton
+function ZonaArchivo({ idAyuda, alElegir, alAbrirSelector }: { idAyuda: string; alElegir: (archivo: File) => void; alAbrirSelector: () => void }) {
+  const [encima, setEncima] = useState(false);
+  return (
+    <div
+      className={`${styles.zona} ${encima ? styles.encima : ''}`}
+      onDragOver={(evento) => {
+        evento.preventDefault();
+        setEncima(true);
+      }}
+      onDragLeave={() => setEncima(false)}
+      onDrop={(evento) => {
+        evento.preventDefault();
+        setEncima(false);
+        const archivo = evento.dataTransfer.files[0];
+        if (archivo) alElegir(archivo);
+      }}
+    >
+      <span className={styles.iconoZona}>
+        <CloudUpload size={24} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <p className={styles.textoZona}>Arrastra el archivo aquí o</p>
+      <Button variante="secundario" tamano="compacto" onClick={alAbrirSelector} aria-describedby={idAyuda}>
+        Elegir archivo
+      </Button>
     </div>
   );
 }

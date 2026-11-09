@@ -1,45 +1,32 @@
-import { Archive, Clock, ExternalLink, Eye, EyeOff, Layers, ListTree, Pencil, Plus, RotateCcw, RotateCw, Send, Settings2, Trash2 } from 'lucide-react';
+import { Archive, ExternalLink, Eye, EyeOff, Pencil, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
-import { Chip } from '../../../components/ui/Chip';
 import { Dialogo } from '../../../components/ui/Dialogo';
-import { EstadoVacio } from '../../../components/ui/EstadoVacio';
-import { MenuAcciones, type Accion } from '../../../components/ui/MenuAcciones';
+import type { Accion } from '../../../components/ui/MenuAcciones';
 import pagina from '../../../components/ui/Pagina.module.css';
-import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Pestanas } from '../../../components/ui/Pestanas';
-import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { puede } from '../../../utils/permisos';
 import { useAuthStore } from '../../auth/stores/auth.store';
-import { EvaluacionFinal } from '../../evaluaciones/components/EvaluacionFinal';
-import { FormularioEvaluacion } from '../../evaluaciones/components/FormularioEvaluacion';
 import { evaluacionesService } from '../../evaluaciones/services/evaluaciones.service';
 import type { DatosEvaluacion } from '../../evaluaciones/types/evaluaciones.types';
 import { AsignadosCurso } from '../components/AsignadosCurso';
+import { ConfirmacionEditorCurso, type ConfirmacionEditor } from '../components/ConfirmacionEditorCurso';
 import { DestinosCurso } from '../components/DestinosCurso';
-import { FormularioCurso, type CambiosCurso } from '../components/FormularioCurso';
-import { FormularioMaterial } from '../components/FormularioMaterial';
-import { FormularioTema } from '../components/FormularioTema';
-import { PlanDeEstudios } from '../components/PlanDeEstudios';
+import { EncabezadoEditorCurso } from '../components/EncabezadoEditorCurso';
+import type { CambiosCurso } from '../components/FormularioCurso';
+import { PanelesEditorCurso, type PanelEditor } from '../components/PanelesEditorCurso';
+import { SeccionPlan } from '../components/SeccionPlan';
 import { contenidoService } from '../services/contenido.service';
 import { cursosService } from '../services/cursos.service';
 import { destinosService } from '../services/destinos.service';
 import type { DatosMaterial, DatosTema, Material, Tema, TipoMaterial } from '../types/contenido.types';
-import { conEmpleadosNuevos, duracion, ESTADO_CURSO, guardarPortada } from '../utils/curso';
+import { conEmpleadosNuevos, guardarPortada } from '../utils/curso';
 import styles from './EditorCursoPage.module.css';
-
-type Panel =
-  | { tipo: 'curso' }
-  | { tipo: 'tema'; tema?: Tema }
-  | { tipo: 'material'; tema: Tema; material?: Material }
-  // sin tema, la evaluacion final
-  | { tipo: 'evaluacion'; tema?: Tema }
-  | null;
 
 type Pestana = 'plan' | 'destinos' | 'asignados';
 
@@ -52,12 +39,12 @@ const PESTANAS: { valor: Pestana; etiqueta: string }[] = [
 // Un video de 500 MB tarda minutos en comprimirse; revisar cada 5 s basta en la red local
 const SEGUNDOS_ENTRE_REVISIONES = 5;
 
-type Confirmacion =
-  | { tipo: 'tema'; tema: Tema }
-  | { tipo: 'material'; material: Material }
-  | { tipo: 'archivar' }
-  | { tipo: 'eliminarCurso' }
-  | null;
+const TOAST_CONFIRMACION: Record<NonNullable<ConfirmacionEditor>['tipo'], string> = {
+  tema: 'Tema eliminado',
+  material: 'Material eliminado',
+  archivar: 'Curso archivado',
+  eliminarCurso: 'Borrador eliminado',
+};
 
 // Editor de contenido del curso (brief en .impeccable/surfaces). Cada cambio se guarda
 // al momento y recalcula la duracion del curso, asi que despues de cada uno se vuelven a pedir los datos.
@@ -72,8 +59,8 @@ export function EditorCursoPage() {
   const destinos = useConsulta(useCallback(() => (puedeAsignar ? destinosService.listar(id) : Promise.resolve([])), [id, puedeAsignar]));
   const [pestana, setPestana] = useState<Pestana>('plan');
 
-  const [panel, setPanel] = useState<Panel>(null);
-  const [confirmacion, setConfirmacion] = useState<Confirmacion>(null);
+  const [panel, setPanel] = useState<PanelEditor>(null);
+  const [confirmacion, setConfirmacion] = useState<ConfirmacionEditor>(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<ApiError | null>(null);
@@ -279,70 +266,19 @@ export function EditorCursoPage() {
   }
 
   const datos = curso.datos;
-  const lista = temas.datos;
   const editable = datos?.puedeEditar ?? false;
-  const estado = datos ? ESTADO_CURSO[datos.estado] : null;
-  const botonTema = (
-    <Button icono={Plus} onClick={() => setPanel({ tipo: 'tema' })}>
-      Agregar tema
-    </Button>
-  );
 
   return (
     <>
-      <nav aria-label="Ruta" className={pagina.migas}>
-        <ol>
-          <li>
-            <Link to="/cursos">Cursos</Link>
-          </li>
-          <li aria-current="page">{datos?.titulo ?? '…'}</li>
-        </ol>
-      </nav>
-
-      {!datos || !estado ? (
-        <div className={styles.cargando} aria-busy="true" aria-label="Cargando curso">
-          <Skeleton ancho={420} alto={44} />
-          <Skeleton ancho={280} alto={24} />
-        </div>
-      ) : (
-        <header className={styles.encabezado}>
-          <div className={styles.identidad}>
-            <h1 className="titulo-pagina">{datos.titulo}</h1>
-            <div className={styles.resumen}>
-              <Chip tono={estado.tono} icono={estado.icono}>
-                {estado.etiqueta}
-              </Chip>
-              <span className={styles.dato}>
-                <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span className="cifras-tabulares">{datos.duracionHoras > 0 ? duracion(datos.duracionHoras) : 'Sin duración'}</span>
-              </span>
-              {lista && (
-                <span className={styles.dato}>
-                  <Layers size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span className="cifras-tabulares">{lista.length === 1 ? '1 tema' : `${lista.length} temas`}</span>
-                </span>
-              )}
-              {!editable && <span className={styles.dato}>Solo consulta</span>}
-            </div>
-          </div>
-          <div className={styles.acciones}>
-            <Button variante="secundario" icono={Eye} onClick={() => navegar(`/cursos/${id}/vista-previa`)}>
-              Vista previa
-            </Button>
-            {editable && (
-              <Button variante="secundario" icono={Settings2} onClick={() => setPanel({ tipo: 'curso' })}>
-                Datos del curso
-              </Button>
-            )}
-            {datos.estado === 'BORRADOR' && datos.puedePublicar && (
-              <Button icono={Send} cargando={publicando} textoCargando="Publicando…" onClick={publicar}>
-                Publicar
-              </Button>
-            )}
-            {accionesCurso().length > 0 && <MenuAcciones etiqueta="Más acciones del curso" acciones={accionesCurso()} />}
-          </div>
-        </header>
-      )}
+      <EncabezadoEditorCurso
+        curso={datos}
+        totalTemas={temas.datos?.length}
+        publicando={publicando}
+        acciones={accionesCurso()}
+        alVistaPrevia={() => navegar(`/cursos/${id}/vista-previa`)}
+        alEditarDatos={() => setPanel({ tipo: 'curso' })}
+        alPublicar={publicar}
+      />
 
       {errorAccion && (
         <div className={pagina.errorCarga}>
@@ -369,108 +305,32 @@ export function EditorCursoPage() {
         </div>
       )}
 
-      {pestana === 'plan' && temas.estado === 'error' && !lista && (
-        <div className={pagina.errorCarga}>
-          <Alerta>{temas.error.message}</Alerta>
-          <Button variante="secundario" icono={RotateCw} onClick={temas.recargar}>
-            Reintentar
-          </Button>
-        </div>
+      {pestana === 'plan' && (
+        <SeccionPlan
+          temas={temas}
+          evaluaciones={evaluaciones.datos}
+          editable={editable}
+          accionesTema={accionesTema}
+          accionesMaterial={accionesMaterial}
+          alAgregarTema={() => setPanel({ tipo: 'tema' })}
+          alAgregarMaterial={(tema) => setPanel({ tipo: 'material', tema })}
+          alAgregarEvaluacion={(tema) => setPanel({ tipo: 'evaluacion', tema })}
+          alReordenarTemas={reordenarTemas}
+          alReordenarMateriales={reordenarMateriales}
+        />
       )}
 
-      {pestana === 'plan' && !lista && temas.estado === 'cargando' && (
-        <div className={styles.cargandoPlan} aria-busy="true" aria-label="Cargando temas">
-          {[1, 2].map((n) => (
-            <Skeleton key={n} alto={180} />
-          ))}
-        </div>
-      )}
-
-      {pestana === 'plan' && lista && lista.length === 0 && (
-        <EstadoVacio icono={ListTree} titulo="Este curso todavía no tiene temas" accion={editable ? botonTema : undefined}>
-          <p>
-            {editable
-              ? 'Organiza el curso en temas y agrega a cada uno sus videos, PDF, imágenes, documentos o enlaces. La duración se calcula sola con los videos.'
-              : 'Cuando se le agreguen temas, aparecerán aquí.'}
-          </p>
-        </EstadoVacio>
-      )}
-
-      {pestana === 'plan' && lista && lista.length > 0 && (
-        <section className={styles.plan} aria-label="Plan de estudios" aria-busy={temas.estado === 'cargando'}>
-          <PlanDeEstudios
-            temas={lista}
-            editable={editable}
-            accionesTema={accionesTema}
-            accionesMaterial={accionesMaterial}
-            alAgregarMaterial={(tema) => setPanel({ tipo: 'material', tema })}
-            evaluaciones={evaluaciones.datos ?? []}
-            alAgregarEvaluacion={(tema) => setPanel({ tipo: 'evaluacion', tema })}
-            alReordenarTemas={reordenarTemas}
-            alReordenarMateriales={reordenarMateriales}
-          />
-          {editable && <div className={styles.agregarTema}>{botonTema}</div>}
-          {evaluaciones.datos && (
-            <EvaluacionFinal
-              evaluacion={evaluaciones.datos.find((e) => e.temaId === null)}
-              editable={editable}
-              alCrear={() => setPanel({ tipo: 'evaluacion' })}
-            />
-          )}
-        </section>
-      )}
-
-      <PanelLateral abierto={panel?.tipo === 'curso'} titulo="Datos del curso" alCerrar={cerrarPanel}>
-        {panel?.tipo === 'curso' && datos && <FormularioCurso curso={datos} alGuardar={guardarCurso} alCancelar={cerrarPanel} />}
-      </PanelLateral>
-
-      <PanelLateral
-        abierto={panel?.tipo === 'tema'}
-        titulo={panel?.tipo === 'tema' && panel.tema ? 'Editar tema' : 'Nuevo tema'}
-        descripcion={panel?.tipo === 'tema' && !panel.tema ? 'Se agrega al final del curso; después puedes moverlo.' : undefined}
+      <PanelesEditorCurso
+        panel={panel}
+        curso={datos}
         alCerrar={cerrarPanel}
-      >
-        {panel?.tipo === 'tema' && (
-          <FormularioTema tema={panel.tema} alGuardar={(d) => guardarTema(panel.tema, d)} alCancelar={cerrarPanel} />
-        )}
-      </PanelLateral>
-
-      <PanelLateral
-        abierto={panel?.tipo === 'material'}
-        titulo={panel?.tipo === 'material' && panel.material ? 'Editar material' : 'Nuevo material'}
-        descripcion={panel?.tipo === 'material' ? `Tema: ${panel.tema.titulo}` : undefined}
-        alCerrar={pedirCierre}
-      >
-        {panel?.tipo === 'material' && (
-          <FormularioMaterial
-            material={panel.material}
-            alGuardar={(tipo, d) => guardarMaterial(panel.tema, panel.material, tipo, d)}
-            alCancelar={pedirCierre}
-            alCambiarSubiendo={setSubiendo}
-          />
-        )}
-      </PanelLateral>
-
-      <PanelLateral
-        abierto={panel?.tipo === 'evaluacion'}
-        titulo={panel?.tipo === 'evaluacion' && panel.tema ? 'Nueva evaluación del tema' : 'Nueva evaluación final'}
-        descripcion={
-          panel?.tipo === 'evaluacion'
-            ? panel.tema
-              ? `Tema: ${panel.tema.titulo}. Opcional: si existe, el empleado debe aprobarla para pasar al siguiente tema.`
-              : 'Obligatoria para publicar el curso.'
-            : undefined
-        }
-        alCerrar={cerrarPanel}
-      >
-        {panel?.tipo === 'evaluacion' && (
-          <FormularioEvaluacion
-            tituloSugerido={panel.tema ? `Evaluación: ${panel.tema.titulo}`.slice(0, 150) : 'Evaluación final'}
-            alGuardar={(d) => crearEvaluacion(panel.tema, d)}
-            alCancelar={cerrarPanel}
-          />
-        )}
-      </PanelLateral>
+        alPedirCierre={pedirCierre}
+        alCambiarSubiendo={setSubiendo}
+        alGuardarCurso={guardarCurso}
+        alGuardarTema={guardarTema}
+        alGuardarMaterial={guardarMaterial}
+        alCrearEvaluacion={crearEvaluacion}
+      />
 
       <Dialogo
         abierto={confirmarCierre}
@@ -484,12 +344,9 @@ export function EditorCursoPage() {
         <p>El archivo dejará de subirse y el material no se guardará.</p>
       </Dialogo>
 
-      <Dialogo
-        abierto={confirmacion !== null}
-        titulo={tituloConfirmacion(confirmacion)}
-        textoConfirmar={confirmacion ? BOTON_CONFIRMACION[confirmacion.tipo] : ''}
-        textoCargando={confirmacion?.tipo === 'archivar' ? 'Archivando…' : 'Eliminando…'}
-        peligro
+      <ConfirmacionEditorCurso
+        confirmacion={confirmacion}
+        evaluaciones={evaluaciones.datos ?? []}
         cargando={eliminando}
         error={errorConfirmacion}
         alConfirmar={confirmarEliminacion}
@@ -497,47 +354,7 @@ export function EditorCursoPage() {
           setConfirmacion(null);
           setErrorConfirmacion(null);
         }}
-      >
-        {confirmacion?.tipo === 'archivar' && (
-          <p>Deja de estar pendiente para los empleados; quien lo completó conserva su certificado. Puedes reactivarlo después.</p>
-        )}
-        {confirmacion?.tipo === 'eliminarCurso' && <p>Se eliminan sus temas, materiales y archivos. No se puede deshacer.</p>}
-        {confirmacion?.tipo === 'tema' && <p>{avisoEliminarTema(confirmacion.tema, evaluaciones.datos ?? [])}</p>}
-        {confirmacion?.tipo === 'material' && (
-          <p>Se elimina "{confirmacion.material.titulo}" con su archivo. No se puede deshacer. Si solo quieres que deje de verse, ocúltalo.</p>
-        )}
-      </Dialogo>
+      />
     </>
   );
-}
-
-type TipoConfirmacion = NonNullable<Confirmacion>['tipo'];
-
-const BOTON_CONFIRMACION: Record<TipoConfirmacion, string> = {
-  tema: 'Eliminar tema',
-  material: 'Eliminar material',
-  archivar: 'Archivar curso',
-  eliminarCurso: 'Eliminar borrador',
-};
-
-const TOAST_CONFIRMACION: Record<TipoConfirmacion, string> = {
-  tema: 'Tema eliminado',
-  material: 'Material eliminado',
-  archivar: 'Curso archivado',
-  eliminarCurso: 'Borrador eliminado',
-};
-
-//lo que se va con el tema: sus materiales con sus archivos y su evaluacion
-function avisoEliminarTema(tema: Tema, evaluaciones: { temaId: string | null }[]): string {
-  const total = tema.materiales.length;
-  const partes = total === 0 ? [] : [total === 1 ? 'su material con su archivo' : `sus ${total} materiales con sus archivos`];
-  if (evaluaciones.some((e) => e.temaId === tema.id)) partes.push('su evaluación');
-  return partes.length === 0 ? 'No se puede deshacer.' : `Se eliminan también ${partes.join(' y ')}. No se puede deshacer.`;
-}
-
-function tituloConfirmacion(confirmacion: Confirmacion): string {
-  if (confirmacion?.tipo === 'tema') return `¿Eliminar el tema "${confirmacion.tema.titulo}"?`;
-  if (confirmacion?.tipo === 'archivar') return '¿Archivar el curso?';
-  if (confirmacion?.tipo === 'eliminarCurso') return '¿Eliminar el borrador?';
-  return '¿Eliminar este material?';
 }

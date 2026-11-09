@@ -22,6 +22,21 @@ import { TIPOS_DESTINO } from '../utils/destino';
 
 type Filtro = 'ninguno' | 'area' | 'puesto';
 
+type CampoDestino = 'empresaId' | 'marcaId' | 'sucursalId' | 'empleadoId' | 'areaId' | 'puestoId';
+
+//el campo que pide cada tipo de destino y cada filtro, con su mensaje si falta
+const CAMPO_DEL_TIPO: Partial<Record<TipoDestino, { campo: CampoDestino; falta: string }>> = {
+  EMPRESA: { campo: 'empresaId', falta: 'Elige la empresa.' },
+  MARCA: { campo: 'marcaId', falta: 'Elige la marca.' },
+  SUCURSAL: { campo: 'sucursalId', falta: 'Elige la sucursal.' },
+  EMPLEADO: { campo: 'empleadoId', falta: 'Elige al empleado.' },
+};
+
+const CAMPO_DEL_FILTRO: Partial<Record<Filtro, { campo: CampoDestino; falta: string }>> = {
+  area: { campo: 'areaId', falta: 'Elige el área.' },
+  puesto: { campo: 'puestoId', falta: 'Elige el puesto.' },
+};
+
 const esquema = z
   .object({
     tipo: z.enum(['TODOS', 'EMPRESA', 'MARCA', 'SUCURSAL', 'EMPLEADO']),
@@ -36,14 +51,11 @@ const esquema = z
   })
   .superRefine((d, ctx) => {
     const falta = (campo: keyof typeof d, message: string) => ctx.addIssue({ code: 'custom', path: [campo], message });
-    if (d.tipo === 'EMPRESA' && !d.empresaId) falta('empresaId', 'Elige la empresa.');
-    if (d.tipo === 'MARCA' && !d.marcaId) falta('marcaId', 'Elige la marca.');
-    if (d.tipo === 'SUCURSAL' && !d.sucursalId) falta('sucursalId', 'Elige la sucursal.');
-    if (d.tipo === 'EMPLEADO' && !d.empleadoId) falta('empleadoId', 'Elige al empleado.');
-    if (d.tipo !== 'EMPLEADO' && d.filtro === 'area' && !d.areaId) falta('areaId', 'Elige el área.');
-    if (d.tipo !== 'EMPLEADO' && d.filtro === 'puesto' && !d.puestoId) falta('puestoId', 'Elige el puesto.');
-    if (d.dias && !/^\d{1,3}$/.test(d.dias)) falta('dias', 'Escribe un número de días de 1 a 999.');
-    else if (d.dias && Number(d.dias) < 1) falta('dias', 'Escribe un número de días de 1 a 999.');
+    const delTipo = CAMPO_DEL_TIPO[d.tipo];
+    if (delTipo && !d[delTipo.campo]) falta(delTipo.campo, delTipo.falta);
+    const delFiltro = d.tipo === 'EMPLEADO' ? undefined : CAMPO_DEL_FILTRO[d.filtro];
+    if (delFiltro && !d[delFiltro.campo]) falta(delFiltro.campo, delFiltro.falta);
+    if (d.dias && (!/^\d{1,3}$/.test(d.dias) || Number(d.dias) < 1)) falta('dias', 'Escribe un número de días de 1 a 999.');
   });
 
 type Datos = z.infer<typeof esquema>;
@@ -136,18 +148,8 @@ export function FormularioDestino({
 
   async function enviar(v: Datos) {
     setErrorServidor(null);
-    const conFiltro = v.tipo !== 'EMPLEADO';
     try {
-      await alGuardar({
-        tipo: v.tipo,
-        empresaId: v.tipo === 'EMPRESA' ? v.empresaId : undefined,
-        marcaId: v.tipo === 'MARCA' ? v.marcaId : undefined,
-        sucursalId: v.tipo === 'SUCURSAL' ? v.sucursalId : undefined,
-        empleadoId: v.tipo === 'EMPLEADO' ? v.empleadoId : undefined,
-        areaId: conFiltro && v.filtro === 'area' ? v.areaId : undefined,
-        puestoId: conFiltro && v.filtro === 'puesto' ? v.puestoId : undefined,
-        diasParaCompletar: v.dias && !fechaFija ? Number(v.dias) : undefined,
-      });
+      await alGuardar(aDatosDestino(v, fechaFija));
     } catch (error) {
       const { code, message } = error as ApiError;
       const campo = code ? CAMPO_DEL_ERROR[code] : undefined;
@@ -271,4 +273,15 @@ export function FormularioDestino({
       </div>
     </form>
   );
+}
+
+//solo viaja el campo del tipo elegido y, si no es un empleado, el del filtro
+function aDatosDestino(v: Datos, fechaFija: string | null): DatosDestino {
+  const datos: DatosDestino = { tipo: v.tipo };
+  const delTipo = CAMPO_DEL_TIPO[v.tipo];
+  if (delTipo) datos[delTipo.campo] = v[delTipo.campo];
+  const delFiltro = v.tipo === 'EMPLEADO' ? undefined : CAMPO_DEL_FILTRO[v.filtro];
+  if (delFiltro) datos[delFiltro.campo] = v[delFiltro.campo];
+  if (v.dias && !fechaFija) datos.diasParaCompletar = Number(v.dias);
+  return datos;
 }
