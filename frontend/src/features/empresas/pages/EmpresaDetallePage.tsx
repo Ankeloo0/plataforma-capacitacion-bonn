@@ -1,29 +1,25 @@
-import { CircleAlert, CircleCheck, CircleMinus, MapPinPlus, Pencil, Power, PowerOff, RotateCw, Store } from 'lucide-react';
+import { MapPinPlus, Pencil, Power, PowerOff, RotateCw, Store } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
-import { Chip } from '../../../components/ui/Chip';
 import { Dialogo } from '../../../components/ui/Dialogo';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
-import { MenuAcciones, type Accion } from '../../../components/ui/MenuAcciones';
+import type { Accion } from '../../../components/ui/MenuAcciones';
 import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Skeleton } from '../../../components/ui/Skeleton';
-import { Tabla } from '../../../components/ui/Tabla';
-import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
-import { fechaHora } from '../../../utils/formato';
 import { marcasService } from '../../marcas/services/marcas.service';
 import { FormularioEmpresa } from '../components/FormularioEmpresa';
 import { FormularioSucursal } from '../components/FormularioSucursal';
-import { ImagenCertificado } from '../components/ImagenCertificado';
+import { CertificadoEmpresa, DatosEmpresaFicha, EstadoEmpresa } from '../components/FichaEmpresa';
+import { TablaSucursales } from '../components/TablaSucursales';
 import { empresasService } from '../services/empresas.service';
 import { sucursalesService } from '../services/sucursales.service';
 import type { DatosEmpresa, DatosSucursal, Sucursal } from '../types/empresas.types';
 import styles from '../../../components/ui/Pagina.module.css';
-import estilosCertificado from './EmpresaDetallePage.module.css';
 
 type Panel = { tipo: 'editar-empresa' } | { tipo: 'nueva-sucursal' } | { tipo: 'editar-sucursal'; sucursal: Sucursal } | null;
 
@@ -156,14 +152,7 @@ export function EmpresaDetallePage() {
       <header className={styles.encabezado}>
         <div className={styles.titulo}>
           {datos ? <h1 className="titulo-pagina">{datos.nombre}</h1> : <Skeleton ancho={320} alto={40} />}
-          {datos &&
-            (datos.activo ? (
-              <Chip tono="exito" icono={CircleCheck}>
-                Activa
-              </Chip>
-            ) : (
-              <Chip icono={CircleMinus}>Inactiva</Chip>
-            ))}
+          {datos && <EstadoEmpresa activo={datos.activo} />}
         </div>
         {datos && (
           <div className={styles.accionesEncabezado}>
@@ -183,79 +172,9 @@ export function EmpresaDetallePage() {
         )}
       </header>
 
-      {datos ? (
-        <dl className={styles.datos}>
-          <div>
-            <dt>Razón social</dt>
-            <dd>{datos.razonSocial ?? <span className={styles.sinDato}>Sin registrar</span>}</dd>
-          </div>
-          <div>
-            <dt>Prefijo del folio</dt>
-            <dd className="cifras-tabulares">
-              {datos.prefijoFolio}
-              <span className={styles.datoSecundario}>p. ej. {datos.prefijoFolio}-2026-000123</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Creada</dt>
-            <dd>
-              {fechaHora(datos.creadoEn)}
-              {datos.creadoPor && <span className={styles.datoSecundario}>por {datos.creadoPor}</span>}
-            </dd>
-          </div>
-          <div>
-            <dt>Última modificación</dt>
-            <dd>
-              {datos.actualizadoPor ? (
-                <>
-                  {fechaHora(datos.actualizadoEn)}
-                  <span className={styles.datoSecundario}>por {datos.actualizadoPor}</span>
-                </>
-              ) : (
-                <span className={styles.sinDato}>Sin cambios desde su creación</span>
-              )}
-            </dd>
-          </div>
-        </dl>
-      ) : (
-        <div className={styles.datos}>
-          <Skeleton alto={40} />
-          <Skeleton alto={40} />
-          <Skeleton alto={40} />
-        </div>
-      )}
+      <DatosEmpresaFicha empresa={datos} />
 
-      {datos && (
-        <section aria-labelledby="titulo-certificado" className={estilosCertificado.seccion}>
-          <div className={styles.seccion}>
-            <h2 id="titulo-certificado" className={styles.seccionTitulo}>
-              Certificado
-            </h2>
-          </div>
-          <p className={estilosCertificado.nota}>
-            {datos.firmanteNombre
-              ? `Firma ${datos.firmanteNombre}${datos.firmanteCargo ? `, ${datos.firmanteCargo}` : ''}.`
-              : 'Sin firmante: los certificados se emiten sin bloque de firma. Agrégalo con Editar.'}{' '}
-            Los cambios solo aplican a los certificados que se emitan desde ahora.
-          </p>
-          <div className={estilosCertificado.imagenes}>
-            <ImagenCertificado
-              etiqueta="Logotipo"
-              url={datos.logoUrl}
-              textoVacio={`Sin logotipo: se escribe "${datos.nombre}"`}
-              alCambiar={(archivo) => cambiarImagen('logo', archivo)}
-              alQuitar={() => quitarImagen('logo')}
-            />
-            <ImagenCertificado
-              etiqueta="Firma"
-              url={datos.firmaUrl}
-              textoVacio="Sin firma: queda solo la línea"
-              alCambiar={(archivo) => cambiarImagen('firma', archivo)}
-              alQuitar={() => quitarImagen('firma')}
-            />
-          </div>
-        </section>
-      )}
+      {datos && <CertificadoEmpresa empresa={datos} alCambiarImagen={cambiarImagen} alQuitarImagen={quitarImagen} />}
 
       <section aria-labelledby="titulo-sucursales">
         <div className={styles.seccion}>
@@ -295,57 +214,7 @@ export function EmpresaDetallePage() {
         )}
 
         {lista && lista.length > 0 && (
-          <Tabla titulo={`Sucursales de ${datos?.nombre ?? 'la empresa'}`}>
-            <thead>
-              <tr>
-                <th scope="col">Sucursal</th>
-                <th scope="col">Marca</th>
-                <th scope="col">Administradores</th>
-                <th scope="col" className={clasesTabla.numero}>
-                  Empleados activos
-                </th>
-                <th scope="col">Estado</th>
-                <th scope="col" className={clasesTabla.acciones}>
-                  <span className="solo-lector">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((sucursal) => (
-                <tr key={sucursal.id}>
-                  <td>
-                    <strong>{sucursal.nombre}</strong>
-                    {sucursal.direccion && <span className={clasesTabla.secundario}>{sucursal.direccion}</span>}
-                  </td>
-                  <td data-etiqueta="Marca">{sucursal.marca.nombre}</td>
-                  <td data-etiqueta="Administradores">
-                    {sucursal.administradores.length > 0 ? (
-                      sucursal.administradores.map((a) => a.nombre).join(', ')
-                    ) : (
-                      <Chip tono="aviso" icono={CircleAlert}>
-                        Sin administrador
-                      </Chip>
-                    )}
-                  </td>
-                  <td data-etiqueta="Empleados activos" className={clasesTabla.numero}>
-                    {sucursal.empleadosActivos.toLocaleString('es-MX')}
-                  </td>
-                  <td data-etiqueta="Estado">
-                    {sucursal.activo ? (
-                      <Chip tono="exito" icono={CircleCheck}>
-                        Activa
-                      </Chip>
-                    ) : (
-                      <Chip icono={CircleMinus}>Inactiva</Chip>
-                    )}
-                  </td>
-                  <td className={`${clasesTabla.acciones} ${clasesTabla.soloMenu}`}>
-                    <MenuAcciones etiqueta={`Acciones de ${sucursal.nombre}`} acciones={accionesDe(sucursal)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Tabla>
+          <TablaSucursales titulo={`Sucursales de ${datos?.nombre ?? 'la empresa'}`} sucursales={lista} acciones={accionesDe} />
         )}
       </section>
 

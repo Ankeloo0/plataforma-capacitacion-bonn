@@ -1,28 +1,23 @@
-import { BriefcaseBusiness, CircleCheck, CircleMinus, Layers, ListTree, Pencil, Plus, Power, PowerOff, RotateCw, SearchX } from 'lucide-react';
+import { ListTree, Pencil, Plus, Power, PowerOff, RotateCw } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
-import { Chip } from '../../../components/ui/Chip';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
-import { Dialogo } from '../../../components/ui/Dialogo';
-import { EstadoVacio } from '../../../components/ui/EstadoVacio';
-import { MenuAcciones, type Accion } from '../../../components/ui/MenuAcciones';
+import type { Accion } from '../../../components/ui/MenuAcciones';
 import styles from '../../../components/ui/Pagina.module.css';
-import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Pestanas } from '../../../components/ui/Pestanas';
 import { Select } from '../../../components/ui/Select';
 import { Skeleton } from '../../../components/ui/Skeleton';
-import { Tabla } from '../../../components/ui/Tabla';
-import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { mostrarToast } from '../../../components/ui/toast.store';
-import { useConsulta } from '../../../hooks/useConsulta';
-import type { ApiError } from '../../../services/api/client';
-import { FormularioArea } from '../components/FormularioArea';
-import { FormularioPuesto } from '../components/FormularioPuesto';
+import { useConsulta, type Consulta } from '../../../hooks/useConsulta';
+import { DialogoDesactivar } from '../components/DialogoDesactivar';
+import { PanelesCatalogo, type PanelCatalogo } from '../components/PanelesCatalogo';
+import { TablaAreas, TablaPuestos } from '../components/TablasCatalogo';
+import { VacioCatalogo } from '../components/VacioCatalogo';
+import { useEstadoCatalogo } from '../hooks/useEstadoCatalogo';
 import { catalogoService } from '../services/catalogo.service';
 import type { Area, DatosArea, DatosPuesto, Puesto } from '../types/catalogo.types';
-import { textoUso } from '../utils/uso';
 import propios from './CatalogoPage.module.css';
 
 type Vista = 'areas' | 'puestos';
@@ -34,14 +29,11 @@ const OPCIONES_ESTADO: { valor: Estado; etiqueta: string }[] = [
   { valor: 'false', etiqueta: 'Inactivos' },
 ];
 
-type Panel =
-  | { tipo: 'nuevaArea' }
-  | { tipo: 'editarArea'; area: Area }
-  | { tipo: 'nuevoPuesto' }
-  | { tipo: 'editarPuesto'; puesto: Puesto }
-  | null;
-
-type Desactivando = { tipo: 'area'; area: Area } | { tipo: 'puesto'; puesto: Puesto } | null;
+//lo que cambia entre las dos pestanas
+const POR_VISTA: Record<Vista, { nuevo: string; buscar: string; panel: PanelCatalogo }> = {
+  areas: { nuevo: 'Nueva área', buscar: 'Buscar áreas', panel: { tipo: 'nuevaArea' } },
+  puestos: { nuevo: 'Nuevo puesto', buscar: 'Buscar puestos', panel: { tipo: 'nuevoPuesto' } },
+};
 
 const activoDe = (estado: Estado) => (estado === 'todos' ? undefined : estado === 'true');
 
@@ -51,11 +43,7 @@ export function CatalogoPage() {
   const [search, setSearch] = useState('');
   const [estado, setEstado] = useState<Estado>('todos');
   const [areaFiltro, setAreaFiltro] = useState('');
-  const [panel, setPanel] = useState<Panel>(null);
-  const [desactivando, setDesactivando] = useState<Desactivando>(null);
-  const [procesando, setProcesando] = useState(false);
-  const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
-
+  const [panel, setPanel] = useState<PanelCatalogo>(null);
   // La lista completa de areas tambien alimenta el filtro y el formulario de puestos
   const todasLasAreas = useConsulta(useCallback(() => catalogoService.listarAreas(), []));
   const areas = useConsulta(
@@ -68,10 +56,10 @@ export function CatalogoPage() {
     ),
   );
 
-  const consulta = vista === 'areas' ? areas : puestos;
   const hayFiltros = search !== '' || estado !== 'todos' || (vista === 'puestos' && areaFiltro !== '');
   const areaElegida = todasLasAreas.datos?.find((a) => a.id === areaFiltro);
   const cerrarPanel = () => setPanel(null);
+  const estadoDe = useEstadoCatalogo(recargarTodo);
 
   function recargarTodo() {
     todasLasAreas.recargar();
@@ -98,20 +86,14 @@ export function CatalogoPage() {
     mostrarToast(mensaje);
   }
 
-  async function cambiarEstado(accion: () => Promise<unknown>, activo: boolean, mensaje: string) {
-    setProcesando(true);
-    setErrorConfirmacion(null);
-    try {
-      await accion();
-      setDesactivando(null);
-      recargarTodo();
-      mostrarToast(mensaje);
-    } catch (error) {
-      if (activo) mostrarToast((error as ApiError).message, 'critico');
-      else setErrorConfirmacion((error as ApiError).message);
-    } finally {
-      setProcesando(false);
-    }
+  function guardarArea(area: Area | undefined, datos: DatosArea) {
+    if (area) return guardar(() => catalogoService.actualizarArea(area.id, datos), 'Área actualizada');
+    return guardar(() => catalogoService.crearArea(datos), 'Área creada');
+  }
+
+  function guardarPuesto(puesto: Puesto | undefined, datos: DatosPuesto) {
+    if (puesto) return guardar(() => catalogoService.actualizarPuesto(puesto.id, datos), 'Puesto actualizado');
+    return guardar(() => catalogoService.crearPuesto(datos), 'Puesto creado');
   }
 
   function accionesDeArea(area: Area): Accion[] {
@@ -125,47 +107,27 @@ export function CatalogoPage() {
         },
       },
       { etiqueta: 'Editar', icono: Pencil, alElegir: () => setPanel({ tipo: 'editarArea', area }) },
-      area.activo
-        ? {
-            etiqueta: 'Desactivar',
-            icono: PowerOff,
-            peligro: true,
-            alElegir: () => {
-              setErrorConfirmacion(null);
-              setDesactivando({ tipo: 'area', area });
-            },
-          }
-        : {
-            etiqueta: 'Activar',
-            icono: Power,
-            alElegir: () => cambiarEstado(() => catalogoService.cambiarEstadoArea(area.id, true), true, 'Área activada'),
-          },
+      accionDeEstado(
+        area.activo,
+        () => estadoDe.pedirDesactivar({ tipo: 'area', area }),
+        () => estadoDe.activarArea(area.id),
+      ),
     ];
   }
 
   function accionesDePuesto(puesto: Puesto): Accion[] {
     return [
       { etiqueta: 'Editar', icono: Pencil, alElegir: () => setPanel({ tipo: 'editarPuesto', puesto }) },
-      puesto.activo
-        ? {
-            etiqueta: 'Desactivar',
-            icono: PowerOff,
-            peligro: true,
-            alElegir: () => {
-              setErrorConfirmacion(null);
-              setDesactivando({ tipo: 'puesto', puesto });
-            },
-          }
-        : {
-            etiqueta: 'Activar',
-            icono: Power,
-            alElegir: () => cambiarEstado(() => catalogoService.cambiarEstadoPuesto(puesto.id, true), true, 'Puesto activado'),
-          },
+      accionDeEstado(
+        puesto.activo,
+        () => estadoDe.pedirDesactivar({ tipo: 'puesto', puesto }),
+        () => estadoDe.activarPuesto(puesto.id),
+      ),
     ];
   }
 
-  const nuevo = vista === 'areas' ? () => setPanel({ tipo: 'nuevaArea' }) : () => setPanel({ tipo: 'nuevoPuesto' });
-  const textoNuevo = vista === 'areas' ? 'Nueva área' : 'Nuevo puesto';
+  const nuevo = () => setPanel(POR_VISTA[vista].panel);
+  const textoNuevo = POR_VISTA[vista].nuevo;
   const sinAreasActivas = todasLasAreas.datos !== null && !todasLasAreas.datos.some((a) => a.activo);
 
   return (
@@ -202,7 +164,7 @@ export function CatalogoPage() {
         <div className={styles.herramientas}>
           <CampoBusqueda
             key={vista}
-            etiqueta={vista === 'areas' ? 'Buscar áreas' : 'Buscar puestos'}
+            etiqueta={POR_VISTA[vista].buscar}
             placeholder="Buscar por nombre"
             valor={search}
             alBuscar={setSearch}
@@ -220,224 +182,86 @@ export function CatalogoPage() {
           <ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />
         </div>
 
-        {consulta.estado === 'error' && (
-          <div className={styles.errorCarga}>
-            <Alerta>{consulta.error.message}</Alerta>
-            <Button variante="secundario" icono={RotateCw} onClick={consulta.recargar}>
-              Reintentar
-            </Button>
-          </div>
-        )}
-
-        {!consulta.datos && consulta.estado === 'cargando' && <Skeleton alto={160} />}
-
-        {consulta.datos && consulta.datos.length === 0 && !hayFiltros && vista === 'areas' && (
-          <EstadoVacio
-            icono={Layers}
-            titulo="Aún no hay áreas"
-            accion={
-              <Button icono={Plus} onClick={nuevo}>
-                Nueva área
-              </Button>
-            }
-          >
-            <p>Las áreas agrupan los puestos, por ejemplo Servicio, Ventas o Refacciones.</p>
-          </EstadoVacio>
-        )}
-
-        {consulta.datos && consulta.datos.length === 0 && vista === 'puestos' && (!hayFiltros || (areaElegida && !search && estado === 'todos')) && (
-          <EstadoVacio
-            icono={BriefcaseBusiness}
-            titulo={areaElegida ? `Aún no hay puestos en ${areaElegida.nombre}` : 'Aún no hay puestos'}
-            accion={
-              !sinAreasActivas && (
-                <Button icono={Plus} onClick={nuevo}>
-                  Crear puesto
-                </Button>
-              )
-            }
-          >
-            <p>
-              {sinAreasActivas
-                ? 'Primero crea un área en la pestaña Áreas.'
-                : 'Los puestos definen qué cursos recibe cada empleado, por ejemplo Asesor de servicio.'}
-            </p>
-          </EstadoVacio>
-        )}
-
-        {consulta.datos && consulta.datos.length === 0 && hayFiltros && !(vista === 'puestos' && areaElegida && !search && estado === 'todos') && (
-          <EstadoVacio
-            icono={SearchX}
-            titulo="Nada coincide con la búsqueda"
-            accion={
-              <Button variante="secundario" onClick={limpiarFiltros}>
-                Limpiar filtros
-              </Button>
-            }
-          >
-            <p>Revisa el texto o cambia los filtros.</p>
-          </EstadoVacio>
-        )}
-
-        {vista === 'areas' && areas.datos && areas.datos.length > 0 && (
-          <div aria-busy={areas.estado === 'cargando'}>
-            <Tabla titulo="Áreas del catálogo">
-              <thead>
-                <tr>
-                  <th scope="col">Área</th>
-                  <th scope="col" className={clasesTabla.numero}>
-                    Puestos activos
-                  </th>
-                  <th scope="col">En uso</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col" className={clasesTabla.acciones}>
-                    <span className="solo-lector">Acciones</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {areas.datos.map((area) => (
-                  <tr key={area.id}>
-                    <td>
-                      <strong>{area.nombre}</strong>
-                      {area.descripcion && <span className={clasesTabla.secundario}>{area.descripcion}</span>}
-                    </td>
-                    <td data-etiqueta="Puestos activos" className={clasesTabla.numero}>
-                      {area.puestosActivos}
-                      {area.puestos > area.puestosActivos && <span className={clasesTabla.secundario}>de {area.puestos}</span>}
-                    </td>
-                    <td data-etiqueta="En uso">{area.uso.empleados === 0 ? <span className={styles.sinDato}>{textoUso(area.uso)}</span> : textoUso(area.uso)}</td>
-                    <td data-etiqueta="Estado">
-                      <EstadoCatalogo activo={area.activo} femenino />
-                    </td>
-                    <td className={`${clasesTabla.acciones} ${clasesTabla.soloMenu}`}>
-                      <MenuAcciones etiqueta={`Acciones de ${area.nombre}`} acciones={accionesDeArea(area)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Tabla>
-          </div>
-        )}
-
-        {vista === 'puestos' && puestos.datos && puestos.datos.length > 0 && (
-          <div aria-busy={puestos.estado === 'cargando'}>
-            <Tabla titulo="Puestos del catálogo">
-              <thead>
-                <tr>
-                  <th scope="col">Puesto</th>
-                  <th scope="col">Área</th>
-                  <th scope="col">En uso</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col" className={clasesTabla.acciones}>
-                    <span className="solo-lector">Acciones</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {puestos.datos.map((puesto) => (
-                  <tr key={puesto.id}>
-                    <td>
-                      <strong>{puesto.nombre}</strong>
-                      {puesto.descripcion && <span className={clasesTabla.secundario}>{puesto.descripcion}</span>}
-                    </td>
-                    <td data-etiqueta="Área">{puesto.area.nombre}</td>
-                    <td data-etiqueta="En uso">
-                      {puesto.uso.empleados === 0 ? <span className={styles.sinDato}>{textoUso(puesto.uso)}</span> : textoUso(puesto.uso)}
-                    </td>
-                    <td data-etiqueta="Estado">
-                      <EstadoCatalogo activo={puesto.activo} />
-                    </td>
-                    <td className={`${clasesTabla.acciones} ${clasesTabla.soloMenu}`}>
-                      <MenuAcciones etiqueta={`Acciones de ${puesto.nombre}`} acciones={accionesDePuesto(puesto)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Tabla>
-          </div>
-        )}
+        <ResultadosCatalogo
+          vista={vista}
+          areas={areas}
+          puestos={puestos}
+          hayFiltros={hayFiltros}
+          soloArea={vista === 'puestos' && !search && estado === 'todos' ? areaElegida : undefined}
+          sinAreasActivas={sinAreasActivas}
+          alCrear={nuevo}
+          alLimpiar={limpiarFiltros}
+          accionesDeArea={accionesDeArea}
+          accionesDePuesto={accionesDePuesto}
+        />
       </div>
 
-      <PanelLateral abierto={panel?.tipo === 'nuevaArea'} titulo="Nueva área" alCerrar={cerrarPanel}>
-        <FormularioArea alGuardar={(datos: DatosArea) => guardar(() => catalogoService.crearArea(datos), 'Área creada')} alCancelar={cerrarPanel} />
-      </PanelLateral>
+      <PanelesCatalogo
+        panel={panel}
+        areas={todasLasAreas.datos ?? []}
+        areaInicial={areaElegida?.activo ? areaElegida.id : undefined}
+        alCerrar={cerrarPanel}
+        alGuardarArea={guardarArea}
+        alGuardarPuesto={guardarPuesto}
+      />
 
-      <PanelLateral abierto={panel?.tipo === 'editarArea'} titulo="Editar área" alCerrar={cerrarPanel}>
-        {panel?.tipo === 'editarArea' && (
-          <FormularioArea
-            key={panel.area.id}
-            area={panel.area}
-            alGuardar={(datos) => guardar(() => catalogoService.actualizarArea(panel.area.id, datos), 'Área actualizada')}
-            alCancelar={cerrarPanel}
-          />
-        )}
-      </PanelLateral>
-
-      <PanelLateral abierto={panel?.tipo === 'nuevoPuesto'} titulo="Nuevo puesto" alCerrar={cerrarPanel}>
-        {panel?.tipo === 'nuevoPuesto' && (
-          <FormularioPuesto
-            areas={todasLasAreas.datos ?? []}
-            areaInicial={areaElegida?.activo ? areaElegida.id : undefined}
-            alGuardar={(datos: DatosPuesto) => guardar(() => catalogoService.crearPuesto(datos), 'Puesto creado')}
-            alCancelar={cerrarPanel}
-          />
-        )}
-      </PanelLateral>
-
-      <PanelLateral abierto={panel?.tipo === 'editarPuesto'} titulo="Editar puesto" alCerrar={cerrarPanel}>
-        {panel?.tipo === 'editarPuesto' && (
-          <FormularioPuesto
-            key={panel.puesto.id}
-            puesto={panel.puesto}
-            areas={todasLasAreas.datos ?? []}
-            alGuardar={(datos) => guardar(() => catalogoService.actualizarPuesto(panel.puesto.id, datos), 'Puesto actualizado')}
-            alCancelar={cerrarPanel}
-          />
-        )}
-      </PanelLateral>
-
-      <Dialogo
-        abierto={desactivando !== null}
-        titulo={desactivando ? `¿Desactivar ${desactivando.tipo === 'area' ? desactivando.area.nombre : desactivando.puesto.nombre}?` : ''}
-        textoConfirmar={desactivando?.tipo === 'area' ? 'Desactivar área' : 'Desactivar puesto'}
-        textoCargando="Desactivando…"
-        peligro
-        cargando={procesando}
-        error={errorConfirmacion}
-        alConfirmar={() => {
-          if (desactivando?.tipo === 'area') {
-            cambiarEstado(() => catalogoService.cambiarEstadoArea(desactivando.area.id, false), false, 'Área desactivada');
-          } else if (desactivando?.tipo === 'puesto') {
-            cambiarEstado(() => catalogoService.cambiarEstadoPuesto(desactivando.puesto.id, false), false, 'Puesto desactivado');
-          }
-        }}
-        alCancelar={() => setDesactivando(null)}
-      >
-        {desactivando?.tipo === 'area' && (
-          <p>
-            Dejará de ofrecerse en todas las empresas.
-            {desactivando.area.puestosActivos > 0 &&
-              ` Tiene ${desactivando.area.puestosActivos} ${desactivando.area.puestosActivos === 1 ? 'puesto activo' : 'puestos activos'}: desactívalos primero.`}
-          </p>
-        )}
-        {desactivando?.tipo === 'puesto' && (
-          <p>
-            No se podrá asignar a empleados nuevos en ninguna empresa.
-            {desactivando.puesto.uso.empleados > 0 && ` Hoy lo usan ${textoUso(desactivando.puesto.uso).toLowerCase()}: cámbialos de puesto primero.`}
-          </p>
-        )}
-      </Dialogo>
+      <DialogoDesactivar
+        desactivando={estadoDe.desactivando}
+        cargando={estadoDe.procesando}
+        error={estadoDe.error}
+        alConfirmar={estadoDe.confirmar}
+        alCancelar={estadoDe.cancelar}
+      />
     </>
   );
 }
 
-function EstadoCatalogo({ activo, femenino = false }: { activo: boolean; femenino?: boolean }) {
-  return activo ? (
-    <Chip tono="exito" icono={CircleCheck}>
-      {femenino ? 'Activa' : 'Activo'}
-    </Chip>
+//activo: se ofrece desactivar (pide confirmacion); inactivo: se activa al momento
+function accionDeEstado(activo: boolean, alDesactivar: () => void, alActivar: () => void): Accion {
+  return activo
+    ? { etiqueta: 'Desactivar', icono: PowerOff, peligro: true, alElegir: alDesactivar }
+    : { etiqueta: 'Activar', icono: Power, alElegir: alActivar };
+}
+
+interface ResultadosCatalogoProps {
+  vista: Vista;
+  areas: Consulta<Area[]> & { recargar: () => void };
+  puestos: Consulta<Puesto[]> & { recargar: () => void };
+  hayFiltros: boolean;
+  soloArea: Area | undefined;
+  sinAreasActivas: boolean;
+  alCrear: () => void;
+  alLimpiar: () => void;
+  accionesDeArea: (area: Area) => Accion[];
+  accionesDePuesto: (puesto: Puesto) => Accion[];
+}
+
+// La lista de la pestana elegida con sus estados: error, cargando, vacia o la tabla
+function ResultadosCatalogo({ vista, areas, puestos, accionesDeArea, accionesDePuesto, ...vacio }: ResultadosCatalogoProps) {
+  const consulta = vista === 'areas' ? areas : puestos;
+  return (
+    <>
+      {consulta.estado === 'error' && (
+        <div className={styles.errorCarga}>
+          <Alerta>{consulta.error.message}</Alerta>
+          <Button variante="secundario" icono={RotateCw} onClick={consulta.recargar}>
+            Reintentar
+          </Button>
+        </div>
+      )}
+      <ListaCatalogo vista={vista} areas={areas} puestos={puestos} accionesDeArea={accionesDeArea} accionesDePuesto={accionesDePuesto} {...vacio} />
+    </>
+  );
+}
+
+function ListaCatalogo({ vista, areas, puestos, accionesDeArea, accionesDePuesto, ...vacio }: ResultadosCatalogoProps) {
+  const consulta = vista === 'areas' ? areas : puestos;
+  if (!consulta.datos) return consulta.estado === 'cargando' ? <Skeleton alto={160} /> : null;
+  if (consulta.datos.length === 0) return <VacioCatalogo vista={vista} {...vacio} />;
+  const cargando = consulta.estado === 'cargando';
+  return vista === 'areas' ? (
+    <TablaAreas filas={areas.datos ?? []} cargando={cargando} acciones={accionesDeArea} />
   ) : (
-    <Chip icono={CircleMinus}>{femenino ? 'Inactiva' : 'Inactivo'}</Chip>
+    <TablaPuestos filas={puestos.datos ?? []} cargando={cargando} acciones={accionesDePuesto} />
   );
 }

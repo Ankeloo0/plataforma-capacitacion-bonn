@@ -9,7 +9,7 @@ import { Dialogo } from '../../../components/ui/Dialogo';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
-import { useConsulta } from '../../../hooks/useConsulta';
+import { useConsulta, type Consulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import type { Permiso } from '../../auth/types/auth.types';
 import { sucursalesService } from '../../empresas/services/sucursales.service';
@@ -126,34 +126,11 @@ export function AdministradorPage() {
         </ol>
       </nav>
 
-      <header className={styles.encabezado}>
-        {admin ? (
-          <>
-            <Avatar id={admin.id} nombres={admin.nombres} apellidoPaterno={admin.apellidoPaterno} src={admin.fotoUrl} tamano={40} decorativo />
-            <div className={styles.identidad}>
-              <h1 className="titulo-pagina">{nombreAdministrador(admin)}</h1>
-              <div className={styles.identidadDatos}>
-                <span>
-                  {admin.numeroEmpleado ? (
-                    <>
-                      <span className="cifras-tabulares">No. {admin.numeroEmpleado}</span> · {admin.empresa?.nombre}
-                    </>
-                  ) : (
-                    'Sin número de empleado'
-                  )}
-                </span>
-                <EstadoCuenta cuenta={admin} />
-              </div>
-            </div>
-          </>
-        ) : (
-          <Skeleton ancho={360} alto={56} />
-        )}
-      </header>
+      <EncabezadoAdministrador admin={admin} />
 
       {(catalogo.estado === 'error' || sucursales.estado === 'error') && (
         <div className={pagina.errorCarga}>
-          <Alerta>{catalogo.estado === 'error' ? catalogo.error.message : sucursales.estado === 'error' ? sucursales.error.message : ''}</Alerta>
+          <Alerta>{mensajeDeError(catalogo) ?? mensajeDeError(sucursales)}</Alerta>
           <Button
             variante="secundario"
             icono={RotateCw}
@@ -345,4 +322,40 @@ function agruparPorEmpresa(sucursales: Sucursal[], busqueda: string): GrupoEmpre
     grupos.set(s.empresa.id, grupo);
   }
   return [...grupos.values()];
+}
+
+type Administrador = NonNullable<Awaited<ReturnType<typeof administradoresService.obtener>>>;
+
+function EncabezadoAdministrador({ admin }: { admin: Administrador | null }) {
+  if (!admin) {
+    return (
+      <header className={styles.encabezado}>
+        <Skeleton ancho={360} alto={56} />
+      </header>
+    );
+  }
+  return (
+    <header className={styles.encabezado}>
+      <Avatar id={admin.id} nombres={admin.nombres} apellidoPaterno={admin.apellidoPaterno} src={admin.fotoUrl} tamano={40} decorativo />
+      <div className={styles.identidad}>
+        <h1 className="titulo-pagina">{nombreAdministrador(admin)}</h1>
+        <div className={styles.identidadDatos}>
+          <span>
+            {admin.numeroEmpleado ? (
+              <>
+                <span className="cifras-tabulares">No. {admin.numeroEmpleado}</span> · {admin.empresa?.nombre}
+              </>
+            ) : (
+              'Sin número de empleado'
+            )}
+          </span>
+          <EstadoCuenta cuenta={admin} />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function mensajeDeError(consulta: Consulta<unknown>): string | null {
+  return consulta.estado === 'error' ? consulta.error.message : null;
 }
