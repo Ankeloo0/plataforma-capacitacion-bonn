@@ -1,0 +1,160 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--esp-8);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+}
+
+.titulo {
+  font-size: var(--texto-2xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.instrucciones {
+  max-width: 70ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--esp-4);
+  margin: 0;
+  padding: var(--esp-4) 0;
+  border-block: 1px solid var(--borde-suave);
+}
+
+.datos dt {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.datos dd {
+  margin: var(--esp-1) 0 0;
+  font-weight: 600;
+}
+
+.nota {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.motivo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.motivo svg {
+  flex-shrink: 0;
+}
+
+.aprobada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.calificacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.calificacion strong {
+  font-size: var(--texto-3xl);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.siguiente {
+  font-size: var(--texto-lg);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-4);
+  padding-top: var(--esp-2);
+}
+
+.enlace {
+  color: var(--color-marca);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.enlaceFuerte {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--esp-5);
+  border-radius: 999px;
+  background: var(--color-marca);
+  color: var(--fondo);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.enlaceFuerte:hover {
+  background: var(--color-marca-hover);
+}
+
+.enlace:focus-visible,
+.enlaceFuerte:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+/* el momento de autor: el unico movimiento de mas de 250 ms. Sin animacion, el trazo ya esta dibujado */
+.completado {
+  position: relative;
+  overflow: hidden;
+}
+
+.trazo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--degradado-marca);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trazo {
+    animation: dibujar-trazo 800ms var(--curva-salida) both;
+  }
+}
+
+@keyframes dibujar-trazo {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: var(--esp-5) var(--esp-4);
+  }
+}

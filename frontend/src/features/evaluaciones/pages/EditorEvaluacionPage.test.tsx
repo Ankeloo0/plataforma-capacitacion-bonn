@@ -36,6 +36,7 @@ const pregunta = (datos: Partial<Pregunta> = {}): Pregunta => ({
   tipo: 'UNICA',
   enunciado: '¿Qué se revisa primero?',
   activo: true,
+  enUso: false,
   actualizadoEn: '2026-10-19T15:00:00.123Z',
   opciones: [
     { id: 'o1', texto: 'Los niveles de aceite', esCorrecta: false },

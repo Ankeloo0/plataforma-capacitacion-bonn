@@ -13,6 +13,8 @@ export interface Pregunta {
   enunciado: string;
   // false = desactivada: deja de salir en los intentos nuevos
   activo: boolean;
+  //ya salio en algun intento: no se edita ni se elimina, se desactiva y se crea otra
+  enUso: boolean;
   actualizadoEn: string;
   // En el orden del editor; al empleado le salen revueltas
   opciones: Opcion[];

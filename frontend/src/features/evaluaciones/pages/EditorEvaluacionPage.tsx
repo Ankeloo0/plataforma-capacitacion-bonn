@@ -90,7 +90,7 @@ export function EditorEvaluacionPage() {
   }
 
   const accionesPregunta = (pregunta: Pregunta): Accion[] => [
-    { etiqueta: 'Editar pregunta', icono: Pencil, alElegir: () => setPanel({ tipo: 'pregunta', pregunta }) },
+    ...(pregunta.enUso ? [] : [{ etiqueta: 'Editar pregunta', icono: Pencil, alElegir: () => setPanel({ tipo: 'pregunta', pregunta }) }]),
     pregunta.activo
       ? {
           etiqueta: 'Desactivar',
@@ -102,7 +102,7 @@ export function EditorEvaluacionPage() {
           icono: RotateCcw,
           alElegir: () => ejecutar(() => evaluacionesService.cambiarActivoPregunta(pregunta.id, true), 'Pregunta activa'),
         },
-    { etiqueta: 'Eliminar pregunta', icono: Trash2, peligro: true, alElegir: () => setConfirmacion({ tipo: 'pregunta', pregunta }) },
+    ...(pregunta.enUso ? [] : [{ etiqueta: 'Eliminar pregunta', icono: Trash2, peligro: true, alElegir: () => setConfirmacion({ tipo: 'pregunta', pregunta }) }]),
   ];
 
   const error = evaluacion.estado === 'error' && !evaluacion.datos ? evaluacion.error : curso.estado === 'error' && !curso.datos ? curso.error : null;
@@ -223,6 +223,7 @@ export function EditorEvaluacionPage() {
                     Pregunta {i + 1} · {TIPOS_PREGUNTA[pregunta.tipo].etiqueta}
                   </span>
                   <h2 className={styles.enunciado}>{pregunta.enunciado}</h2>
+                  {pregunta.enUso && <span className={styles.dato}>Ya salió en una evaluación presentada: para cambiarla, desactívala y crea una nueva.</span>}
                 </div>
                 {!pregunta.activo && <Chip icono={Ban}>Desactivada</Chip>}
                 {editable && <MenuAcciones etiqueta={`Acciones de la pregunta ${i + 1}`} acciones={accionesPregunta(pregunta)} />}

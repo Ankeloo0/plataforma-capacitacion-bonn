@@ -24,3 +24,15 @@ export function faltante(evaluacion: EvaluacionResumen): string | null {
   }
   return null;
 }
+
+// De 0 a 100, hasta con 2 decimales: "83.33", "80"
+export function calificacion(valor: number): string {
+  return valor.toLocaleString('es-MX', { maximumFractionDigits: 2 });
+}
+
+// null = ilimitados
+export function textoIntentos(restantes: number | null): string {
+  if (restantes === null) return 'Puedes volver a presentarla.';
+  if (restantes === 0) return 'Ya usaste todos tus intentos: pide a tu administrador que te otorgue más.';
+  return restantes === 1 ? 'Te queda 1 intento.' : `Te quedan ${restantes} intentos.`;
+}
