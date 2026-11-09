@@ -22,7 +22,7 @@ export function EmpleadoLayout() {
       <header className={styles.superior}>
         <div className={styles.barra}>
           <NavLink to="/" className={styles.logo} aria-label="Cursos, ir al inicio">
-            <LogoPlataforma alto={36} />
+            <LogoPlataforma alto={44} variante="completa" />
           </NavLink>
           <nav aria-label="Principal">
             <ul className={styles.menu}>
@@ -37,6 +37,7 @@ export function EmpleadoLayout() {
           </nav>
           <div className={styles.cuenta}>
             <CampanaAvisos />
+            <span className={styles.divisor} aria-hidden="true" />
             <MenuUsuario />
           </div>
         </div>

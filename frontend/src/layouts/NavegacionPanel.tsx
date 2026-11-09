@@ -1,26 +1,40 @@
+import { useId } from 'react';
 import { NavLink } from 'react-router';
-import { opcionesDeMenu } from '../config/menu.config';
+import { gruposDeMenu } from '../config/menu.config';
 import type { Perfil } from '../features/auth/types/auth.types';
 import styles from './PanelLayout.module.css';
 
 export function NavegacionPanel({ usuario, alNavegar }: { usuario: Perfil; alNavegar?: () => void }) {
+  const base = useId();
   return (
-    <nav aria-label="Menú principal">
-      <ul className={styles.menu}>
-        {opcionesDeMenu(usuario).map(({ etiqueta, ruta, icono: Icono }) => (
-          <li key={ruta}>
-            <NavLink
-              to={ruta}
-              end={ruta === '/panel'}
-              className={({ isActive }) => [styles.opcion, isActive && styles.activa].filter(Boolean).join(' ')}
-              onClick={alNavegar}
-            >
-              <Icono size={20} strokeWidth={1.75} aria-hidden="true" />
-              <span>{etiqueta}</span>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
+    <nav aria-label="Menú principal" className={styles.navegacion}>
+      {gruposDeMenu(usuario).map(({ grupo, opciones }, indice) => {
+        const idGrupo = `${base}-${indice}`;
+        return (
+          <div key={grupo ?? 'inicio'} className={styles.grupo}>
+            {grupo && (
+              <span id={idGrupo} className={styles.grupoTitulo}>
+                {grupo}
+              </span>
+            )}
+            <ul className={styles.menu} aria-labelledby={grupo ? idGrupo : undefined}>
+              {opciones.map(({ etiqueta, ruta, icono: Icono }) => (
+                <li key={ruta}>
+                  <NavLink
+                    to={ruta}
+                    end={ruta === '/panel'}
+                    className={({ isActive }) => [styles.opcion, isActive && styles.activa].filter(Boolean).join(' ')}
+                    onClick={alNavegar}
+                  >
+                    <Icono size={22} strokeWidth={1.6} aria-hidden="true" />
+                    <span>{etiqueta}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
   );
 }

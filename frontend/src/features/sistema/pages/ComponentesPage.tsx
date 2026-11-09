@@ -1,5 +1,9 @@
 import {
+  ArrowUpRight,
   BadgeCheck,
+  Award,
+  ShieldCheck,
+  TriangleAlert,
   Circle,
   CircleAlert,
   CircleCheck,
@@ -15,6 +19,14 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
 import { Input } from '../../../components/ui/Input';
+import { Alerta } from '../../../components/ui/Alerta';
+import { AnilloAvance } from '../../../components/ui/AnilloAvance';
+import { BarraAvance } from '../../../components/ui/BarraAvance';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
+import { Tabla } from '../../../components/ui/Tabla';
+import clasesTabla from '../../../components/ui/Tabla.module.css';
+import { Tarjeta } from '../../../components/ui/Tarjeta';
+import { TarjetaIndicador } from '../../../components/ui/TarjetaIndicador';
 import styles from './ComponentesPage.module.css';
 
 //catalogo de los componentes base con todos sus estados
@@ -30,14 +42,105 @@ export function ComponentesPage() {
 
   return (
     <main className={styles.pagina}>
-      <header className={styles.encabezado}>
-        <LogoPlataforma alto={48} className={styles.logo} />
-        <h1 className="titulo-pagina">Componentes base</h1>
-        <p className={styles.bajada}>
-          Botones, campos, fotos de perfil y chips de estado con la identidad de la plataforma. Pasa el cursor, usa el
-          teclado (Tab) y prueba cada estado.
-        </p>
-      </header>
+      <LogoPlataforma alto={52} variante="completa" className={styles.logo} />
+      <EncabezadoPagina
+        etiqueta="Sistema"
+        titulo="Componentes base"
+        descripcion="Las piezas del rediseño con todos sus estados. Pasa el cursor, usa el teclado (Tab) y prueba cada estado. Los datos son de ejemplo."
+        acciones={<Button icono={Plus}>Acción primaria</Button>}
+      />
+
+      <Seccion titulo="Sobre azul noche">
+        <div className={styles.noche}>
+          <div className={styles.nocheTexto}>
+            <span className={styles.nocheChip}>
+              <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+              Cumplimiento de obligatorios
+            </span>
+            <p className={styles.nocheTitular}>
+              Faltan <em>3 asignaciones</em> por cerrar.
+            </p>
+            <div className={styles.nocheAcciones}>
+              <Button variante="dorado">Acción sobre noche</Button>
+            </div>
+          </div>
+          <AnilloAvance valor={40} etiqueta="Cumplimiento de ejemplo" leyenda="Cumplido" tono="noche" />
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Indicadores">
+        <div className={styles.rejillaIndicadores}>
+          <TarjetaIndicador icono={CircleAlert} tono="critico" etiqueta="Asignaciones vencidas" valor="1" detalle="1 empleado" />
+          <TarjetaIndicador
+            icono={CircleCheck}
+            tono="exito"
+            etiqueta="Aprobación al primer intento"
+            valor="50 %"
+            comparacion={{ texto: '+12 pts', tendencia: 'mejor' }}
+          />
+          <TarjetaIndicador icono={Award} tono="info" etiqueta="Certificados emitidos" valor="2" comparacion={{ texto: 'Sin cambio', tendencia: 'igual' }} />
+        </div>
+        <Fila etiqueta="Anillos">
+          <AnilloAvance valor={67} etiqueta="Avance de ejemplo" leyenda="Avance" />
+          <AnilloAvance valor={25} etiqueta="Avance de ejemplo" tamano="chico" />
+        </Fila>
+      </Seccion>
+
+      <Seccion titulo="Tarjeta con tabla">
+        <Tarjeta
+          etiqueta="Catálogo"
+          titulo="Cursos asignados"
+          pegada
+          accion={
+            <a href="#ver-todos" className={styles.enlaceAccion}>
+              Ver todos <ArrowUpRight size={18} strokeWidth={1.75} aria-hidden="true" />
+            </a>
+          }
+        >
+          <Tabla titulo="Cursos asignados (ejemplo)">
+            <thead>
+              <tr>
+                <th scope="col">Curso</th>
+                <th scope="col">Asignados</th>
+                <th scope="col">Progreso</th>
+                <th scope="col" className={clasesTabla.numero}>
+                  Fecha límite
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {CURSOS.map((c) => (
+                <tr key={c.titulo}>
+                  <td data-etiqueta="Curso">
+                    <span className={styles.celdaTitulo}>{c.titulo}</span>
+                    <Chip tono="marca" icono={BadgeCheck}>
+                      Obligatorio
+                    </Chip>
+                  </td>
+                  <td data-etiqueta="Asignados" className="cifras-tabulares">
+                    <strong>{c.hechos}</strong> <span className={styles.tenue}>/ {c.total}</span>
+                  </td>
+                  <td data-etiqueta="Progreso" className={styles.celdaAvance}>
+                    <BarraAvance valor={c.avance} etiqueta={`Progreso de ${c.titulo}`} />
+                  </td>
+                  <td data-etiqueta="Fecha límite" className={`${clasesTabla.numero} ${styles.tenue}`}>
+                    {c.fecha}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+        </Tarjeta>
+      </Seccion>
+
+      <Seccion titulo="Alertas en línea">
+        <div className={styles.columna}>
+          <Alerta tono="nota">Nota crema: orienta sin urgencia.</Alerta>
+          <Alerta tono="info">Información.</Alerta>
+          <Alerta tono="exito">Se guardaron los cambios.</Alerta>
+          <Alerta>No se pudo cargar la información. Intenta de nuevo.</Alerta>
+        </div>
+      </Seccion>
 
       <Seccion titulo="Botones">
         <Fila etiqueta="Variantes">
@@ -141,11 +244,22 @@ export function ComponentesPage() {
           <Chip tono="marca" icono={BadgeCheck}>
             Obligatorio
           </Chip>
+          <Chip tono="info" icono={CircleDashed}>
+            En curso
+          </Chip>
+          <Chip tono="aviso" icono={TriangleAlert}>
+            Por vencer
+          </Chip>
         </Fila>
       </Seccion>
     </main>
   );
 }
+
+const CURSOS = [
+  { titulo: 'Curso de ejemplo A', hechos: 2, total: 3, avance: 67, fecha: '30 nov 2026' },
+  { titulo: 'Curso de ejemplo B', hechos: 0, total: 2, avance: 25, fecha: '15 dic 2026' },
+];
 
 const PERSONAS = [
   { id: 'a3f1', nombres: 'Ana', apellidoPaterno: 'López' },

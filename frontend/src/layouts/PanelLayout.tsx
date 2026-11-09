@@ -28,7 +28,7 @@ export function PanelLayout() {
 
   const pie = (
     <div className={styles.pie}>
-      <Avatar id={usuario.id} nombres={usuario.nombres} apellidoPaterno={usuario.apellidoPaterno} src={usuario.fotoUrl} tamano={32} decorativo />
+      <Avatar id={usuario.id} nombres={usuario.nombres} apellidoPaterno={usuario.apellidoPaterno} src={usuario.fotoUrl} tamano={40} anillo decorativo />
       <div className={styles.pieTexto}>
         <span className={styles.pieNombre}>
           {usuario.nombres} {usuario.apellidoPaterno}
@@ -46,7 +46,7 @@ export function PanelLayout() {
       </a>
 
       <aside className={styles.lateral}>
-        <LogoPlataforma alto={44} tono="blanco" className={styles.logoLateral} />
+        <LogoPlataforma alto={52} tono="blanco" variante="completa" className={styles.logoLateral} />
         <NavegacionPanel usuario={usuario} />
         {pie}
       </aside>
@@ -62,7 +62,7 @@ export function PanelLayout() {
       >
         <div className={styles.cajonContenido}>
           <div className={styles.cajonEncabezado}>
-            <LogoPlataforma alto={36} tono="blanco" className={styles.logoCajon} />
+            <LogoPlataforma alto={44} tono="blanco" variante="completa" className={styles.logoCajon} />
             <button type="button" className={`${styles.iconoBoton} ${styles.cerrarCajon}`} aria-label="Cerrar menú" onClick={() => cajon.current?.close()}>
               <X size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -83,12 +83,13 @@ export function PanelLayout() {
         </button>
 
         <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Cursos, ir al inicio">
-          <LogoPlataforma alto={32} />
+          <LogoPlataforma alto={40} variante="completa" />
         </Link>
         <SelectorSucursales />
         <div className={styles.cuenta}>
           {/* el superusuario no recibe avisos */}
           {usuario.rol === 'ADMIN' && <CampanaAvisos />}
+          <span className={styles.divisor} aria-hidden="true" />
           <MenuUsuario />
         </div>
       </header>

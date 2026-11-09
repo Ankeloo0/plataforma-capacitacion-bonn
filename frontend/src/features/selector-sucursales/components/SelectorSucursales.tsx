@@ -80,22 +80,35 @@ export function SelectorSucursales() {
   //con una sola sucursal no hay nada que elegir: solo se dice cual es
   if (!esSuperusuario && sucursales.length === 1) {
     return (
-      <p className={styles.unica}>
-        <Building2 size={16} strokeWidth={1.75} aria-hidden="true" />
-        <span className={styles.texto}>
-          {sucursales[0].nombre} · {sucursales[0].empresa.nombre}
+      <div className={`${styles.selector} ${styles.unica}`}>
+        <span className={styles.icono} aria-hidden="true">
+          <Building2 size={20} strokeWidth={1.75} />
         </span>
-      </p>
+        <span className={styles.textos}>
+          <span className={styles.etiqueta} aria-hidden="true">
+            Alcance
+          </span>
+          <span className={styles.texto}>
+            {sucursales[0].nombre} · {sucursales[0].empresa.nombre}
+          </span>
+        </span>
+      </div>
     );
   }
 
   return (
     <div className={styles.selector}>
-      <label htmlFor={id} className={styles.etiqueta}>
-        <Building2 size={16} strokeWidth={1.75} aria-hidden="true" />
-        <span className="solo-lector">Ver datos de</span>
-      </label>
-      <select
+      <span className={styles.icono} aria-hidden="true">
+        <Building2 size={20} strokeWidth={1.75} />
+      </span>
+      <span className={styles.textos}>
+        <span className={styles.etiqueta} aria-hidden="true">
+          Alcance
+        </span>
+        <label htmlFor={id} className="solo-lector">
+          Ver datos de
+        </label>
+        <select
         id={id}
         className={styles.lista}
         value={valorDeSeleccion(seleccion)}
@@ -111,7 +124,8 @@ export function SelectorSucursales() {
             ))}
           </optgroup>
         ))}
-      </select>
+        </select>
+      </span>
     </div>
   );
 }

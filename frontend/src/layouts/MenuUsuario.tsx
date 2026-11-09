@@ -2,6 +2,7 @@ import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Avatar } from '../components/ui/Avatar';
+import { NOMBRE_ROL } from '../config/menu.config';
 import { useAuthStore } from '../features/auth/stores/auth.store';
 import { useCierreExterno } from '../hooks/useCierreExterno';
 import styles from './PanelLayout.module.css';
@@ -35,9 +36,12 @@ export function MenuUsuario() {
         aria-controls={idLista}
         onClick={() => setAbierto((a) => !a)}
       >
-        <Avatar id={usuario.id} nombres={usuario.nombres} apellidoPaterno={usuario.apellidoPaterno} src={usuario.fotoUrl} tamano={32} decorativo />
-        <span className={styles.usuarioNombre}>
-          {usuario.nombres} {usuario.apellidoPaterno}
+        <Avatar id={usuario.id} nombres={usuario.nombres} apellidoPaterno={usuario.apellidoPaterno} src={usuario.fotoUrl} tamano={40} anillo decorativo />
+        <span className={styles.usuarioTextos}>
+          <span className={styles.usuarioNombre}>
+            {usuario.nombres} {usuario.apellidoPaterno}
+          </span>
+          <span className={styles.usuarioRol}>{NOMBRE_ROL[usuario.rol]}</span>
         </span>
         <span className="solo-lector">Opciones de tu cuenta</span>
         <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className={styles.chevron} />

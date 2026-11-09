@@ -2,8 +2,12 @@ import { Award, BookOpen, Building2, ChartNoAxesColumn, House, Layers, ShieldChe
 import type { Perfil, Permiso, Rol } from '../features/auth/types/auth.types';
 import { puede } from '../utils/permisos';
 
+export type GrupoMenu = 'Organización' | 'Formación' | 'Cuenta';
+
 export interface OpcionMenu {
   etiqueta: string;
+  //sin grupo: va arriba de todo (Dashboard o Inicio)
+  grupo?: GrupoMenu;
   ruta: string;
   icono: LucideIcon;
   roles: Rol[];
@@ -17,20 +21,21 @@ export interface OpcionMenu {
 const OPCIONES: OpcionMenu[] = [
   { etiqueta: 'Dashboard', ruta: '/panel', icono: ChartNoAxesColumn, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['REPORTES_VER'] },
   { etiqueta: 'Inicio', ruta: '/panel', icono: House, roles: ['ADMIN'], sinPermiso: 'REPORTES_VER' },
-  { etiqueta: 'Empresas', ruta: '/empresas', icono: Building2, roles: ['SUPERUSUARIO'] },
-  { etiqueta: 'Empleados', ruta: '/empleados', icono: Users, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['EMPLEADOS_VER'] },
-  { etiqueta: 'Áreas y puestos', ruta: '/catalogo', icono: Layers, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CATALOGO_GESTIONAR'] },
-  { etiqueta: 'Marcas', ruta: '/marcas', icono: Tag, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['MARCAS_GESTIONAR'] },
+  { etiqueta: 'Empresas', grupo: 'Organización', ruta: '/empresas', icono: Building2, roles: ['SUPERUSUARIO'] },
+  { etiqueta: 'Empleados', grupo: 'Organización', ruta: '/empleados', icono: Users, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['EMPLEADOS_VER'] },
+  { etiqueta: 'Áreas y puestos', grupo: 'Organización', ruta: '/catalogo', icono: Layers, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CATALOGO_GESTIONAR'] },
+  { etiqueta: 'Marcas', grupo: 'Organización', ruta: '/marcas', icono: Tag, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['MARCAS_GESTIONAR'] },
   {
     etiqueta: 'Cursos',
+    grupo: 'Formación',
     ruta: '/cursos',
     icono: BookOpen,
     roles: ['SUPERUSUARIO', 'ADMIN'],
     permisos: ['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR'],
   },
-  { etiqueta: 'Certificados', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CERTIFICADOS_VER'] },
-  { etiqueta: 'Administradores', ruta: '/administradores', icono: ShieldCheck, roles: ['SUPERUSUARIO'] },
-  { etiqueta: 'Mi perfil', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN'] },
+  { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CERTIFICADOS_VER'] },
+  { etiqueta: 'Administradores', grupo: 'Cuenta', ruta: '/administradores', icono: ShieldCheck, roles: ['SUPERUSUARIO'] },
+  { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN'] },
 ];
 
 export function opcionesDeMenu(usuario: Perfil): OpcionMenu[] {
@@ -40,6 +45,17 @@ export function opcionesDeMenu(usuario: Perfil): OpcionMenu[] {
       (!opcion.permisos || puede(usuario, ...opcion.permisos)) &&
       (!opcion.sinPermiso || !puede(usuario, opcion.sinPermiso)),
   );
+}
+
+// Opciones agrupadas en el orden del menu; las que no tienen grupo forman el primero
+export function gruposDeMenu(usuario: Perfil): { grupo?: GrupoMenu; opciones: OpcionMenu[] }[] {
+  const grupos: { grupo?: GrupoMenu; opciones: OpcionMenu[] }[] = [];
+  for (const opcion of opcionesDeMenu(usuario)) {
+    const ultimo = grupos.at(-1);
+    if (ultimo && ultimo.grupo === opcion.grupo) ultimo.opciones.push(opcion);
+    else grupos.push({ grupo: opcion.grupo, opciones: [opcion] });
+  }
+  return grupos;
 }
 
 export const NOMBRE_ROL: Record<Rol, string> = {

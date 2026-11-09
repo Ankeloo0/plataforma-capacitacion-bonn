@@ -4,15 +4,19 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--borde-suave);
   border-radius: 50%;
+  background: var(--fondo);
   color: var(--gris-800);
-  transition: background-color var(--dur-rapida) var(--curva-salida);
+  box-shadow: 0 1px 2px rgb(15 31 61 / 0.04);
+  transition: background-color var(--dur-rapida) var(--curva-salida), border-color var(--dur-rapida) var(--curva-salida);
 }
 
 .campana:hover {
-  background: var(--gris-100);
+  border-color: var(--borde);
+  background: var(--gris-50);
 }
 
 .campana:focus-visible {
@@ -21,24 +25,37 @@
 }
 
 .activa {
-  color: var(--color-marca);
+  border-color: var(--color-marca-tinte);
   background: var(--color-marca-tinte);
+  color: var(--color-marca);
 }
 
-/* Punto con el numero sobre la campana, maximo "9+" */
+/* Contador dorado sobre la campana, maximo "9+" */
 .contador {
   position: absolute;
-  top: 2px;
-  right: 0;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
+  top: 6px;
+  right: 4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
   border: 2px solid var(--fondo);
   border-radius: var(--radio-pildora);
-  background: var(--color-critico);
-  color: var(--fondo);
+  background: var(--dorado);
+  color: var(--noche-900);
   font-size: 11px;
   font-weight: 700;
-  line-height: 14px;
+  line-height: 16px;
   text-align: center;
+}
+
+@media (max-width: 639px) {
+  .campana {
+    width: 44px;
+    height: 44px;
+  }
+
+  .contador {
+    top: 2px;
+    right: 0;
+  }
 }

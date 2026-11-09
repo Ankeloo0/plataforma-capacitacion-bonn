@@ -1,6 +1,6 @@
 .pagina {
   min-height: 100dvh;
-  background: var(--fondo);
+  background: var(--lienzo);
 }
 
 .saltar {
@@ -10,8 +10,8 @@
   z-index: 20;
   padding: var(--esp-2) var(--esp-4);
   border-radius: var(--radio-pildora);
-  background: var(--color-marca);
-  color: var(--fondo);
+  background: var(--dorado);
+  color: var(--noche-900);
   font-weight: 600;
   text-decoration: none;
   transform: translateY(-200%);
@@ -19,11 +19,11 @@
 
 .saltar:focus-visible {
   transform: none;
-  outline: 2px solid var(--color-marca);
+  outline: 2px solid var(--noche-900);
   outline-offset: 2px;
 }
 
-/* Barra superior de 72 px, blanca, como el sitio de referencia */
+/* Barra superior blanca con la marca completa y la navegacion en pildoras */
 .superior {
   position: sticky;
   top: 0;
@@ -35,16 +35,18 @@
 .barra {
   display: flex;
   align-items: center;
-  gap: var(--esp-8);
-  max-width: 1200px;
-  height: 72px;
+  gap: var(--esp-10);
+  max-width: 1280px;
+  height: var(--alto-barra-superior);
   margin: 0 auto;
-  padding: 0 var(--esp-8);
+  padding: 0 var(--esp-10);
 }
 
 .logo {
   display: flex;
+  flex-shrink: 0;
   border-radius: var(--radio-sm);
+  text-decoration: none;
 }
 
 .logo:focus-visible {
@@ -54,36 +56,42 @@
 
 .menu {
   display: flex;
-  gap: var(--esp-6);
+  gap: var(--esp-1);
   margin: 0;
-  padding: 0;
+  padding: var(--esp-1);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-pildora);
+  background: var(--gris-50);
   list-style: none;
 }
 
-/* Texto azul Bonn, peso 600; la opcion activa subrayada con 2 px */
 .opcion {
   display: inline-flex;
   align-items: center;
-  height: 72px;
-  border-bottom: 2px solid transparent;
-  color: var(--color-marca);
-  font-weight: 600;
+  height: 42px;
+  padding: 0 var(--esp-5);
+  border-radius: var(--radio-pildora);
+  color: var(--texto-secundario);
+  font-weight: 500;
+  white-space: nowrap;
   text-decoration: none;
-  transition: border-color var(--dur-rapida) var(--curva-salida);
+  transition: background-color var(--dur-rapida) var(--curva-salida), color var(--dur-rapida) var(--curva-salida);
 }
 
 .opcion:hover {
-  border-bottom-color: var(--gris-300);
+  color: var(--texto);
 }
 
 .opcion:focus-visible {
   outline: 2px solid var(--color-marca);
-  outline-offset: -4px;
+  outline-offset: 2px;
 }
 
 .activa,
 .activa:hover {
-  border-bottom-color: var(--color-marca);
+  background: var(--noche-900);
+  color: var(--fondo);
+  box-shadow: 0 2px 8px rgb(15 31 61 / 0.18);
 }
 
 .barra > :last-child {
@@ -93,28 +101,64 @@
 .cuenta {
   display: flex;
   align-items: center;
-  gap: var(--esp-2);
+  gap: var(--esp-4);
+}
+
+.divisor {
+  width: 1px;
+  height: 36px;
+  background: var(--borde-suave);
 }
 
 .contenido {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: var(--esp-10) var(--esp-8) var(--esp-16);
+  padding: var(--esp-12) var(--esp-10) var(--esp-16);
   outline: none;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 1023px) {
   .barra {
-    gap: var(--esp-4);
-    padding: 0 var(--esp-4);
+    gap: var(--esp-6);
+    padding: 0 var(--esp-6);
   }
 
-  .menu {
-    gap: var(--esp-4);
+  .contenido {
+    padding: var(--esp-8) var(--esp-6) var(--esp-12);
+  }
+}
+
+@media (max-width: 767px) {
+  .divisor {
+    display: none;
   }
 
   .logo {
     display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .barra {
+    gap: var(--esp-2);
+    height: 72px;
+    padding: 0 var(--esp-4);
+  }
+
+  .menu {
+    gap: 0;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .opcion {
+    height: 38px;
+    padding: 0 var(--esp-3);
+    font-size: var(--texto-sm);
+  }
+
+  .cuenta {
+    gap: var(--esp-1);
   }
 
   .contenido {

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 // Fuentes servidas desde el propio servidor, nunca desde Google Fonts.
 import '@fontsource-variable/figtree';
 import '@fontsource/spectral/500.css';
+import '@fontsource/spectral/500-italic.css';
 import App from './App';
 import { useAuthStore } from './features/auth/stores/auth.store';
 import './styles/global.css';
