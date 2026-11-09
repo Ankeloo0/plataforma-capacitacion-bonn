@@ -4,16 +4,18 @@
   gap: var(--esp-5);
   max-width: 720px;
   margin: 0 auto;
-  padding: var(--esp-8);
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
+  padding: var(--esp-10);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-xl);
   background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .titulo {
-  font-size: var(--texto-2xl);
-  font-weight: 600;
-  line-height: 1.25;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-3xl);
+  font-weight: 500;
+  line-height: 1.15;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -35,13 +37,18 @@
 }
 
 .datos dt {
-  font-size: var(--texto-sm);
-  color: var(--texto-secundario);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
+  color: var(--texto-terciario);
 }
 
 .datos dd {
-  margin: var(--esp-1) 0 0;
-  font-weight: 600;
+  margin: var(--esp-2) 0 0;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-xl);
+  font-weight: 500;
 }
 
 .nota {
@@ -76,8 +83,9 @@
 }
 
 .calificacion strong {
-  font-size: var(--texto-3xl);
-  font-weight: 600;
+  font-family: var(--fuente-marca);
+  font-size: 4rem;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -134,7 +142,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 4px;
-  background: var(--degradado-marca);
+  background: var(--dorado-degradado);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -155,6 +163,7 @@
 
 @media (max-width: 640px) {
   .panel {
-    padding: var(--esp-5) var(--esp-4);
+    padding: var(--esp-6) var(--esp-5);
+    border-radius: var(--radio-lg);
   }
 }

@@ -15,6 +15,7 @@ import { TarjetaMiCurso } from '../../aprendizaje/components/TarjetaMiCurso';
 import { aprendizajeService } from '../../aprendizaje/services/aprendizaje.service';
 import type { FiltrosMisCursos, MiCurso } from '../../aprendizaje/types/aprendizaje.types';
 import { useAuthStore } from '../../auth/stores/auth.store';
+import { HeroEmpleado, type ConteosEmpleado } from '../components/HeroEmpleado';
 import styles from './InicioEmpleadoPage.module.css';
 
 const OPCIONES_FILTRO: { valor: FiltrosMisCursos['filtro']; etiqueta: string }[] = [
@@ -57,6 +58,7 @@ export function InicioEmpleadoPage() {
   const consulta = useConsulta(useCallback(() => aprendizajeService.listar(filtros), [filtros]));
   //el primero es el obligatorio que vence antes
   const obligatorios = useConsulta(useCallback(() => aprendizajeService.listar(OBLIGATORIOS), []));
+  const conteos = useConsulta(contarMisCursos);
 
   const cambiarFiltros = useCallback(
     (cambios: Partial<FiltrosMisCursos>) => {
@@ -78,25 +80,23 @@ export function InicioEmpleadoPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Hola, {usuario.nombres}</h1>
-        {sucursal && (
-          <p className={styles.alcance}>
-            {empleado ? `${empleado.puesto.nombre} · ` : ''}
-            {sucursal.nombre} · {sucursal.empresa.nombre}
-          </p>
-        )}
-        {obligatorios.datos && (
-          <p className={styles.resumen}>{resumenObligatorios(obligatorios.datos.meta.total, obligatorios.datos.data[0])}</p>
-        )}
-      </header>
+      <HeroEmpleado
+        nombre={usuario.nombres}
+        alcance={sucursal ? `${empleado ? `${empleado.puesto.nombre} · ` : ''}${sucursal.nombre} · ${sucursal.empresa.nombre}` : null}
+        resumen={obligatorios.datos ? resumenObligatorios(obligatorios.datos.meta.total, obligatorios.datos.data[0]) : null}
+        conteos={conteos.datos && obligatorios.datos ? { ...conteos.datos, obligatoriosPendientes: obligatorios.datos.meta.total } : null}
+        alFiltrar={(filtro) => cambiarFiltros({ filtro, search: '' })}
+      />
 
       <section aria-labelledby="mis-cursos">
-        <h2 id="mis-cursos" className={styles.tituloSeccion}>
-          Mis cursos
-        </h2>
+        <div className={styles.encabezadoSeccion}>
+          <span className="etiqueta-seccion">Formación</span>
+          <h2 id="mis-cursos" className={styles.tituloSeccion}>
+            Mis cursos
+          </h2>
+        </div>
 
-        <div className={pagina.herramientas}>
+        <div className={styles.filtros}>
           <CampoBusqueda etiqueta="Buscar en mis cursos" placeholder="Buscar por título" valor={filtros.search} alBuscar={buscar} />
           <ChipsFiltro etiqueta="Mostrar" opciones={OPCIONES_FILTRO} valor={filtros.filtro} alCambiar={(filtro) => cambiarFiltros({ filtro })} />
         </div>
@@ -167,4 +167,11 @@ function resumenObligatorios(total: number, primero: MiCurso | undefined): strin
   if (!primero?.fechaLimite) return cuantos;
   if (primero.estado === 'VENCIDO') return `${cuantos} Uno venció el ${fechaDia(primero.fechaLimite)}.`;
   return `${cuantos} ${total === 1 ? 'Vence' : 'El más próximo vence'} el ${fechaDia(primero.fechaLimite)}.`;
+}
+
+//cuantos cursos tiene en cada estado; solo se pide el total de cada filtro
+async function contarMisCursos(): Promise<Omit<ConteosEmpleado, 'obligatoriosPendientes'>> {
+  const total = (filtro: FiltrosMisCursos['filtro']) => aprendizajeService.listar({ page: 1, limit: 1, search: '', filtro }).then((p) => p.meta.total);
+  const [obligatorios, enProceso, porVencer, completados] = await Promise.all([total('obligatorios'), total('enProceso'), total('porVencer'), total('completados')]);
+  return { obligatorios, enProceso, porVencer, completados };
 }

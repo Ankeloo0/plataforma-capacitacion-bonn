@@ -11,7 +11,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
+  border-radius: var(--radio-lg);
   list-style: none;
 }
 

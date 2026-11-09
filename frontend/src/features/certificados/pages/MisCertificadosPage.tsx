@@ -2,6 +2,7 @@ import { Award, RotateCw } from 'lucide-react';
 import { useCallback } from 'react';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Skeleton } from '../../../components/ui/Skeleton';
@@ -18,9 +19,11 @@ export function MisCertificadosPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Mis certificados</h1>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Mi formación"
+        titulo="Mis certificados"
+        descripcion="Los certificados de los cursos que aprobaste. Puedes descargarlos cuando quieras."
+      />
 
       {consulta.estado === 'error' && (
         <div className={pagina.errorCarga}>
@@ -33,8 +36,8 @@ export function MisCertificadosPage() {
 
       {!lista && consulta.estado === 'cargando' && (
         <div className={styles.cargando} aria-busy="true" aria-label="Cargando mis certificados">
-          <Skeleton alto={72} />
-          <Skeleton alto={72} />
+          <Skeleton alto={180} />
+          <Skeleton alto={180} />
         </div>
       )}
 
@@ -48,6 +51,9 @@ export function MisCertificadosPage() {
         <ul className={styles.lista} aria-label="Mis certificados">
           {lista.map((c) => (
             <li key={c.id} className={styles.fila}>
+              <span className={styles.insignia} aria-hidden="true">
+                <Award size={26} strokeWidth={1.6} />
+              </span>
               <div className={styles.datos}>
                 <h2 className={styles.curso}>{c.curso}</h2>
                 <p className={`${styles.detalle} cifras-tabulares`}>

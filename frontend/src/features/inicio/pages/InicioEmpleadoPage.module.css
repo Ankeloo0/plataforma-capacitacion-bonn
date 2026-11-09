@@ -1,26 +1,29 @@
-.encabezado {
+.encabezadoSeccion {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-1);
-  margin-bottom: var(--esp-10);
-}
-
-.alcance {
-  font-size: var(--texto-lg);
-  color: var(--texto-secundario);
-}
-
-.resumen {
-  max-width: var(--ancho-lectura);
-  margin-top: var(--esp-2);
-  font-weight: 500;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-6);
 }
 
 .tituloSeccion {
-  margin-bottom: var(--esp-4);
-  font-size: var(--texto-xl);
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--fuente-marca);
+  font-size: var(--titulo-tarjeta);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+/* Busqueda y filtros dentro de una tarjeta blanca, como en el catalogo del administrador */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-8);
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 /* 3 columnas desde 1024 px, 2 entre 640 y 1023 px, 1 en celular */
@@ -50,5 +53,11 @@
 @media (min-width: 1024px) {
   .cuadricula {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .filtros {
+    padding: var(--esp-4);
   }
 }

@@ -66,7 +66,7 @@ describe('Inicio del empleado con sus cursos', () => {
     vi.spyOn(aprendizajeService, 'listar').mockResolvedValue(pagina([curso({ estado: 'EN_PROCESO', avance: 45, temasCompletados: 1 })]));
     abrir();
 
-    const tarjeta = (await screen.findAllByRole('listitem'))[0];
+    const tarjeta = within(await screen.findByRole('list', { name: 'Mis cursos' })).getAllByRole('listitem')[0];
     expect(within(tarjeta).getByText('En proceso · 45 %')).toBeInTheDocument();
     expect(within(tarjeta).getByRole('progressbar', { name: 'Avance de Seguridad en el taller' })).toHaveAttribute('aria-valuenow', '45');
     expect(within(tarjeta).getByText('2 de 3 temas pendientes')).toBeInTheDocument();
