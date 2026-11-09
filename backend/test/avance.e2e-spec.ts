@@ -131,7 +131,7 @@ describe('Avance y desbloqueo de temas', () => {
     expect(despues.completado_en).toEqual(antes.completado_en);
   });
 
-  it('hasta los intentos, la evaluación de un tema no bloquea el siguiente, pero sí cuenta en el avance', async () => {
+  it('la evaluación de un tema bloquea el siguiente hasta aprobarla y cuenta en el avance', async () => {
     const { cursoId, t1, m1, m2 } = await cursoConDosTemas();
     const superusuario = await obtenerSuperusuario(e2e.dataSource);
     const [evaluacion] = await e2e.dataSource.query(
@@ -150,7 +150,7 @@ describe('Avance y desbloqueo de temas', () => {
       superusuario.id,
     ]);
     const conEvaluacion = await detalle(cookie, cursoId);
-    expect(estados(conEvaluacion)).toEqual(['COMPLETADO', 'DISPONIBLE']);
+    expect(estados(conEvaluacion)).toEqual(['DISPONIBLE', 'BLOQUEADO']);
     expect(conEvaluacion.avance).toBe(40);
   });
 

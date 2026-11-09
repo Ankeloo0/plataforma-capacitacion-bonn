@@ -355,9 +355,39 @@ describe('Migraciones 1 a 9: restricciones de la base', () => {
     expect(await codigoDeError(ds.query('DELETE FROM sucursales WHERE id = $1', [sucursalA.id]))).toBe('23503');
   });
 
+  it('los avisos solo aceptan sus cuatro tipos, y "por vencer" se guarda una sola vez por curso y usuario (migración 14)', async () => {
+    const { sucursalA } = await crearDosSucursales(ds);
+    const empleado = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+    const curso = await crearCurso(ds);
+    const insertar = (tipo: string) =>
+      ds.query(`INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, curso_id) VALUES ($1, $2, 'T', 'M', $3)`, [empleado.id, tipo, curso.id]);
+
+    expect(await codigoDeError(insertar('OTRO'))).toBe('23514');
+    await insertar('CURSO_ASIGNADO');
+    expect(await codigoDeError(insertar('CURSO_ASIGNADO'))).toBeUndefined();
+    await insertar('CURSO_POR_VENCER');
+    expect(await codigoDeError(insertar('CURSO_POR_VENCER'))).toBe('23505');
+  });
+
+  it('borrar el curso deja el aviso sin curso, y borrar el usuario borra sus avisos (migración 14)', async () => {
+    const { sucursalA } = await crearDosSucursales(ds);
+    const empleado = await crearEmpleado(ds, { sucursalId: sucursalA.id });
+    const curso = await crearCurso(ds);
+    await ds.query(`INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, curso_id) VALUES ($1, 'CURSO_ASIGNADO', 'T', 'M', $2)`, [empleado.id, curso.id]);
+
+    await ds.query(`DELETE FROM cursos WHERE id = $1`, [curso.id]);
+    expect(await ds.query(`SELECT curso_id FROM notificaciones`)).toEqual([{ curso_id: null }]);
+    await ds.query(`DELETE FROM empleados WHERE id = $1`, [empleado.empleadoId]);
+    await ds.query(`DELETE FROM usuarios WHERE id = $1`, [empleado.id]);
+    expect(await ds.query(`SELECT id FROM notificaciones`)).toEqual([]);
+  });
+
   it('la migración 2 conserva los datos de la 1: prefijo provisional para las empresas y administradores sin empresa', async () => {
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte de la 11 a la 2 para volver al esquema de la migracion 1
+    // Revierte de la 14 a la 2 para volver al esquema de la migracion 1
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
@@ -392,7 +422,10 @@ describe('Migraciones 1 a 9: restricciones de la base', () => {
     const { sucursalA, empresaA } = await crearDosSucursales(ds);
     const puesto = await crearPuesto(ds);
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte de la 11 a la 6
+    // Revierte de la 14 a la 6
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();
     await ds.undoLastMigration();

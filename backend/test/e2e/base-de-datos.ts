@@ -48,7 +48,13 @@ export async function prepararBasePruebas(): Promise<void> {
 
 // Tablas que se vacian entre pruebas; roles y migrations se conservan
 const TABLAS_DE_DATOS = [
+  'notificaciones',
   'accesos_como_empleado',
+  'certificados',
+  'intento_respuestas',
+  'intento_preguntas',
+  'intentos',
+  'intentos_adicionales',
   'progreso_materiales',
   'opciones',
   'preguntas',

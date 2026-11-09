@@ -76,7 +76,7 @@ describe('Mis cursos del empleado', () => {
 
     const nuevo = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, puestoId: asesor.id });
     const otro = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, puestoId: vendedor.id });
-    await e2e.app.get(AsignacionesService).sincronizar({ empleadoId: nuevo.empleadoId });
+    await e2e.dataSource.transaction((m) => e2e.app.get(AsignacionesService).sincronizar({ empleadoId: nuevo.empleadoId }, m));
     const cookie = await iniciarSesion(e2e.app, nuevo);
 
     const lista = await misCursos(cookie);
