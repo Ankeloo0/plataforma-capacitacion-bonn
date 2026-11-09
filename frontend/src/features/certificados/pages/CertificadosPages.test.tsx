@@ -42,7 +42,7 @@ describe('Certificados', () => {
   it('el administrador busca por folio desde la URL y ve quién lo obtuvo', async () => {
     const listar = vi.spyOn(certificadosService, 'listar').mockResolvedValue(pagina([certificado()]));
     abrir(<CertificadosPage />, '/?search=GB-2026');
-    await waitFor(() => expect(listar).toHaveBeenCalledWith(expect.objectContaining({ search: 'GB-2026', page: 1 })));
+    await waitFor(() => expect(listar).toHaveBeenCalledWith(expect.objectContaining({ search: 'GB-2026', page: 1 }), {}));
     expect(await screen.findByText('GB-2026-000123')).toBeInTheDocument();
     expect(screen.getByText('Ana López Martínez')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Descargar certificado GB-2026-000123' })).toBeInTheDocument();

@@ -1,0 +1,109 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { conSesion } from '../../../test/sesion';
+import { TODAS, useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
+import { dashboardService } from '../services/dashboard.service';
+import type { AreaDashboard, ResumenDashboard } from '../types/dashboard.types';
+import { DashboardPage } from './DashboardPage';
+
+const resumen = (datos: Partial<ResumenDashboard> = {}): ResumenDashboard => ({
+  periodo: { desde: '2026-11-01', hasta: '2026-11-09' },
+  periodoAnterior: { desde: '2026-10-01', hasta: '2026-10-09' },
+  contexto: { empleadosActivos: 134, cursosConAsignaciones: 12, areasConEmpleados: 5 },
+  cumplimientoObligatorios: { parte: 82, total: 100 },
+  vencidas: { asignaciones: 14, empleados: 9 },
+  finalizacion: { parte: 120, total: 200 },
+  estados: { sinIniciar: 50, enProceso: 30, completadas: 120, vencidas: 14 },
+  certificados: { actual: 37, anterior: 25 },
+  horas: { actual: 118, anterior: 122 },
+  aprobacionPrimerIntento: { actual: { parte: 30, total: 40 }, anterior: { parte: 0, total: 0 } },
+  diasParaCompletar: 12.5,
+  ...datos,
+});
+
+const area = (nombre: string, parte: number, total: number): AreaDashboard => ({
+  id: nombre,
+  nombre,
+  cumplimientoObligatorios: { parte, total },
+  participacion: { parte: 1, total: 2 },
+  promedioCalificacion: null,
+  intentosCalificados: 0,
+});
+
+function simular(datos: { resumen?: ResumenDashboard; areas?: AreaDashboard[] } = {}) {
+  vi.spyOn(dashboardService, 'resumen').mockResolvedValue(datos.resumen ?? resumen());
+  vi.spyOn(dashboardService, 'areas').mockResolvedValue(datos.areas ?? [area('Ventas', 1, 4), area('Servicio', 3, 4)]);
+  vi.spyOn(dashboardService, 'tendencias').mockResolvedValue([
+    { mes: '2026-10', certificados: 25, horas: 80 },
+    { mes: '2026-11', certificados: 37, horas: 118 },
+  ]);
+  vi.spyOn(dashboardService, 'tiempos').mockResolvedValue([]);
+  return vi.spyOn(dashboardService, 'opciones').mockResolvedValue({
+    areas: [{ id: 'a1', nombre: 'Servicio' }],
+    puestos: [{ id: 'p1', nombre: 'Asesor', areaId: 'a1' }],
+    cursos: [{ id: 'c1', titulo: 'Seguridad' }],
+  });
+}
+
+function abrir(ruta = '/') {
+  render(<RouterProvider router={createMemoryRouter([{ path: '/', element: <DashboardPage /> }], { initialEntries: [ruta] })} />);
+}
+
+describe('Dashboard', () => {
+  beforeEach(() => {
+    conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
+    useSeleccionStore.setState({ seleccion: TODAS });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('muestra la franja de KPIs: los de estado a hoy y los de flujo comparados con el periodo anterior', async () => {
+    simular();
+    abrir();
+    expect(await screen.findByText('Toda la plataforma')).toBeInTheDocument();
+    expect(await screen.findByText('82 %')).toBeInTheDocument();
+    expect(screen.getByText('82 de 100 asignaciones obligatorias · a hoy')).toBeInTheDocument();
+    expect(screen.getByText('9 empleados · a hoy')).toBeInTheDocument();
+    expect(screen.getByText('+12 vs. 1–9 oct 2026')).toBeInTheDocument();
+    expect(screen.getByText('−4 h vs. 1–9 oct 2026')).toBeInTheDocument();
+    expect(screen.getByText('Sin intentos en 1–9 oct 2026')).toBeInTheDocument();
+    expect(screen.getByText(/134 empleados activos · 12 cursos asignados · 5 áreas/)).toBeInTheDocument();
+  });
+
+  it('cada gráfica se puede ver como tabla, con las áreas de menor a mayor cumplimiento', async () => {
+    simular();
+    abrir();
+    const panel = await screen.findByRole('region', { name: 'Cumplimiento de obligatorios por área' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ver como tabla' }));
+
+    const filas = within(panel).getAllByRole('row').slice(1);
+    expect(filas.map((f) => within(f).getAllByRole('cell').map((c) => c.textContent))).toEqual([
+      ['Ventas', '25 %', '1 de 4 asignaciones obligatorias'],
+      ['Servicio', '75 %', '3 de 4 asignaciones obligatorias'],
+    ]);
+    expect(within(panel).getByRole('button', { name: 'Ver gráfica' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('sin asignaciones, explica que no hay datos en lugar de una gráfica vacía', async () => {
+    simular({ resumen: resumen({ finalizacion: { parte: 0, total: 0 }, cumplimientoObligatorios: { parte: 0, total: 0 } }), areas: [] });
+    abrir();
+    expect(await screen.findByText('Todavía no hay asignaciones con estos filtros.')).toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
+
+  it('los filtros viven en la URL y el selector de la barra superior se manda a la API', async () => {
+    simular();
+    useSeleccionStore.setState({ seleccion: { tipo: 'EMPRESA', id: 'e1', nombre: 'Grupo Bonn' } });
+    abrir('/?periodo=rango&desde=2026-03-01&hasta=2026-03-31&areaId=a1');
+
+    expect(await screen.findByText('Grupo Bonn')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(dashboardService.resumen).toHaveBeenCalledWith(
+        expect.objectContaining({ empresaId: 'e1', areaId: 'a1', periodo: { desde: '2026-03-01', hasta: '2026-03-31' } }),
+      ),
+    );
+    expect(screen.getByLabelText('Desde')).toHaveValue('2026-03-01');
+
+    fireEvent.change(screen.getByLabelText('Curso'), { target: { value: 'c1' } });
+    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ cursoId: 'c1', areaId: 'a1' })));
+  });
+});

@@ -1,12 +1,12 @@
-import logo from '../../../assets/grupo-bonn-logo.png';
+import { BookOpen } from 'lucide-react';
 import styles from './PortadaCurso.module.css';
 
-// Portada 16:9. Sin imagen se muestra el logotipo de Grupo Bonn sobre el
-// tinte azul; el logotipo de la marca como portada por defecto llega con los destinos.
+// Portada 16:9. Sin imagen, un libro de linea sobre el tinte azul
+// mientras no exista el logotipo de la plataforma.
 export function PortadaCurso({ src, titulo }: { src: string | null; titulo: string }) {
   return (
     <div className={styles.portada}>
-      {src ? <img src={src} alt={titulo} className={styles.imagen} /> : <img src={logo} alt="" className={styles.generica} />}
+      {src ? <img src={src} alt={titulo} className={styles.imagen} /> : <BookOpen className={styles.generica} strokeWidth={1.25} aria-hidden="true" />}
     </div>
   );
 }

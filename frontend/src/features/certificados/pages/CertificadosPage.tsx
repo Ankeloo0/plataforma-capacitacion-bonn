@@ -12,6 +12,8 @@ import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { useConsulta } from '../../../hooks/useConsulta';
 import { fecha } from '../../../utils/formato';
+import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
+import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
 import { DescargarCertificado } from '../components/DescargarCertificado';
 import { certificadosService } from '../services/certificados.service';
 import type { FiltrosCertificados } from '../types/certificados.types';
@@ -28,7 +30,8 @@ function leerFiltros(params: URLSearchParams): FiltrosCertificados {
 export function CertificadosPage() {
   const [params, setParams] = useSearchParams();
   const filtros = useMemo(() => leerFiltros(params), [params]);
-  const consulta = useConsulta(useCallback(() => certificadosService.listar(filtros), [filtros]));
+  const seleccion = useSeleccionStore((s) => s.seleccion);
+  const consulta = useConsulta(useCallback(() => certificadosService.listar(filtros, filtroDeSeleccion(seleccion)), [filtros, seleccion]));
   const pagina = consulta.datos;
 
   const cambiarFiltros = useCallback(

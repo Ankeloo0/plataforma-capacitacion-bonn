@@ -1,0 +1,40 @@
+import { apiClient } from '../../../services/api/client';
+import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
+import type { AreaDashboard, CursoTiempo, MesDashboard, OpcionesDashboard, Periodo, ResumenDashboard } from '../types/dashboard.types';
+
+export interface ConsultaDashboard extends FiltroSucursales {
+  periodo: Periodo;
+  areaId?: string;
+  puestoId?: string;
+  cursoId?: string;
+}
+
+function parametros(c: ConsultaDashboard) {
+  return {
+    empresaId: c.empresaId,
+    marcaId: c.marcaId,
+    sucursalId: c.sucursalId,
+    areaId: c.areaId || undefined,
+    puestoId: c.puestoId || undefined,
+    cursoId: c.cursoId || undefined,
+    desde: c.periodo.desde,
+    hasta: c.periodo.hasta,
+  };
+}
+
+async function pedir<T>(ruta: string, consulta: ConsultaDashboard): Promise<T> {
+  const { data } = await apiClient.get<T>(`/dashboard/${ruta}`, { params: parametros(consulta) });
+  return data;
+}
+
+export const dashboardService = {
+  resumen: (c: ConsultaDashboard) => pedir<ResumenDashboard>('resumen', c),
+  areas: (c: ConsultaDashboard) => pedir<AreaDashboard[]>('areas', c),
+  tendencias: (c: ConsultaDashboard) => pedir<MesDashboard[]>('tendencias', c),
+  tiempos: (c: ConsultaDashboard) => pedir<CursoTiempo[]>('tiempos', c),
+
+  async opciones(sucursales: FiltroSucursales): Promise<OpcionesDashboard> {
+    const { data } = await apiClient.get<OpcionesDashboard>('/dashboard/opciones', { params: sucursales });
+    return data;
+  },
+};

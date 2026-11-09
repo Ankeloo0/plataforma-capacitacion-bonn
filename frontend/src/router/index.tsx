@@ -85,7 +85,7 @@ const rutas: RouteObject[] = [
               },
               {
                 element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} />,
-                // Sin dashboard todavia: el superusuario empieza en empresas
+                //el dashboard, o el inicio del administrador sin "Ver reportes"
                 children: [{ path: '/panel', element: <InicioPanel /> }],
               },
             ],

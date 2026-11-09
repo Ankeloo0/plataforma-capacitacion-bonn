@@ -16,9 +16,10 @@
   object-fit: cover;
 }
 
+/* El icono crece con la tarjeta: un cuarto de su ancho */
 .generica {
-  width: 55%;
-  height: auto;
-  /* El PNG trae fondo blanco opaco; multiply lo funde con el tinte azul */
-  mix-blend-mode: multiply;
+  width: 24cqi;
+  height: 24cqi;
+  color: var(--color-marca);
+  opacity: 0.55;
 }

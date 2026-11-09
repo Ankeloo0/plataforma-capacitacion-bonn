@@ -1,0 +1,85 @@
+.estados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+/* Segmentos separados por 2 px de superficie, con 4 px de redondeo en los extremos */
+.barra {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--gris-100);
+}
+
+.segmento {
+  min-width: 4px;
+  height: 100%;
+}
+
+.sinIniciar {
+  background: var(--gris-400);
+}
+
+.enProceso {
+  background: var(--color-info);
+}
+
+.completadas {
+  background: var(--color-exito);
+}
+
+.leyenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elemento {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--gris-800);
+  font-size: var(--texto-sm);
+}
+
+.muestra {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.icono {
+  flex-shrink: 0;
+  color: var(--gris-600);
+}
+
+.cantidad {
+  margin-left: auto;
+  color: var(--gris-900);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vencidas {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border-radius: var(--radio-sm);
+  background: var(--color-critico-fondo);
+  color: var(--gris-900);
+  font-size: var(--texto-sm);
+}
+
+.vencidas svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-critico);
+}

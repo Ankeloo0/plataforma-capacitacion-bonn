@@ -124,7 +124,7 @@ export function FormularioDestino({
       () =>
         tipo === 'EMPLEADO'
           ? empleadosService
-              .listar({ page: 1, limit: 20, search: busquedaEmpleado, sucursalId: '', areaId: '', puestoId: '', activo: 'true' })
+              .listar({ page: 1, limit: 20, search: busquedaEmpleado, areaId: '', puestoId: '', activo: 'true' })
               .then((p) => p.data)
           : Promise.resolve([]),
       [tipo, busquedaEmpleado],

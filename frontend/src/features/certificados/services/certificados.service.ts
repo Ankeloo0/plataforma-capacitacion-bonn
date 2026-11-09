@@ -1,4 +1,5 @@
 import { apiClient } from '../../../services/api/client';
+import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
 import type { Paginado } from '../../../types/api.types';
 import type { Certificado, FiltrosCertificados } from '../types/certificados.types';
 
@@ -8,9 +9,10 @@ export const certificadosService = {
     return data;
   },
 
-  async listar(filtros: FiltrosCertificados): Promise<Paginado<Certificado>> {
+  //sucursales: lo elegido en la barra superior
+  async listar(filtros: FiltrosCertificados, sucursales: FiltroSucursales = {}): Promise<Paginado<Certificado>> {
     const { data } = await apiClient.get<Paginado<Certificado>>('/certificados', {
-      params: { page: filtros.page, limit: filtros.limit, search: filtros.search || undefined },
+      params: { ...sucursales, page: filtros.page, limit: filtros.limit, search: filtros.search || undefined },
     });
     return data;
   },

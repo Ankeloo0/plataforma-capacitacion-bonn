@@ -1,16 +1,18 @@
+import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
 import { apiClient } from '../../../services/api/client';
 import type { Paginado } from '../../../types/api.types';
 import type { CursoAsignable, DatosEmpleado, Empleado, FiltrosEmpleados } from '../types/empleados.types';
 
 // Activar, desactivar, desbloquear y restablecer usan /usuarios con el usuarioId del empleado
 export const empleadosService = {
-  async listar(filtros: FiltrosEmpleados): Promise<Paginado<Empleado>> {
+  //sucursales: lo elegido en la barra superior
+  async listar(filtros: FiltrosEmpleados, sucursales: FiltroSucursales = {}): Promise<Paginado<Empleado>> {
     const { data } = await apiClient.get<Paginado<Empleado>>('/empleados', {
       params: {
+        ...sucursales,
         page: filtros.page,
         limit: filtros.limit,
         search: filtros.search || undefined,
-        sucursalId: filtros.sucursalId || undefined,
         areaId: filtros.areaId || undefined,
         puestoId: filtros.puestoId || undefined,
         activo: filtros.activo === 'todos' ? undefined : filtros.activo,

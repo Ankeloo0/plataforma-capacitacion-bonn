@@ -1,0 +1,33 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-6);
+}
+
+/* filtroLista ya oculta la etiqueta y la ayuda; aqui solo se ajusta el ancho */
+.filtros .campo {
+  width: min(200px, 100%);
+}
+
+.filtros .campoAncho {
+  width: min(280px, 100%);
+}
+
+/* Desde y Hasta conservan su etiqueta visible: un campo de fecha sin ella no se entiende */
+.fecha {
+  width: min(170px, 100%);
+}
+
+.fecha > div:last-child {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .filtros .campo,
+  .filtros .campoAncho,
+  .fecha {
+    width: 100%;
+  }
+}

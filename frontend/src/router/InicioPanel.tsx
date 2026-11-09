@@ -1,9 +1,10 @@
-import { Navigate } from 'react-router';
 import { useAuthStore } from '../features/auth/stores/auth.store';
+import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
 import { InicioAdminPage } from '../features/inicio/pages/InicioAdminPage';
+import { puede } from '../utils/permisos';
 
-// /panel: el administrador ve su inicio; el superusuario, mientras no exista su dashboard, las empresas
+// /panel: el dashboard para el superusuario y el administrador con "Ver reportes"; si no, su inicio
 export function InicioPanel() {
-  const rol = useAuthStore((s) => s.usuario?.rol);
-  return rol === 'SUPERUSUARIO' ? <Navigate to="/empresas" replace /> : <InicioAdminPage />;
+  const usuario = useAuthStore((s) => s.usuario);
+  return puede(usuario, 'REPORTES_VER') ? <DashboardPage /> : <InicioAdminPage />;
 }

@@ -40,7 +40,6 @@ export interface FiltrosEmpleados {
   page: number;
   limit: number;
   search: string;
-  sucursalId: string;
   areaId: string;
   puestoId: string;
   activo: 'todos' | 'true' | 'false';

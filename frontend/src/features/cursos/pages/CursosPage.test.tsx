@@ -54,7 +54,9 @@ describe('Cursos', () => {
     expect(within(tarjeta).getByText('1 h 25 min')).toBeInTheDocument();
     expect(within(tarjeta).getByText('Obligatorio')).toBeInTheDocument();
     expect(within(tarjeta).getByText('Vence 15 dic 2026')).toBeInTheDocument();
-    expect(tarjeta.querySelector('img')).toHaveAttribute('src', expect.stringContaining('grupo-bonn-logo'));
+    //sin portada: icono de libro, sin imagen ni logotipo
+    expect(tarjeta.querySelector('img')).toBeNull();
+    expect(tarjeta.querySelector('svg.lucide-book-open')).not.toBeNull();
   });
 
   it('la tarjeta lleva al editor de contenido del curso', async () => {

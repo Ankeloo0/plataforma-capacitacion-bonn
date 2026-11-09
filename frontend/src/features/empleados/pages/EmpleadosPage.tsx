@@ -19,6 +19,8 @@ import { puede } from '../../../utils/permisos';
 import { EstadoCuenta } from '../../administradores/components/EstadoCuenta';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { catalogoService } from '../../catalogo/services/catalogo.service';
+import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
+import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
 import { sucursalesService } from '../../empresas/services/sucursales.service';
 import { GestionEmpleado } from '../components/GestionEmpleado';
 import { accionesDeEmpleado, nombreEmpleado, type AccionEmpleado } from '../utils/empleado';
@@ -37,7 +39,6 @@ function leerFiltros(params: URLSearchParams): FiltrosEmpleados {
     page: Number(params.get('page')) || 1,
     limit: Number(params.get('limit')) || 20,
     search: params.get('search') ?? '',
-    sucursalId: params.get('sucursalId') ?? '',
     areaId: params.get('areaId') ?? '',
     puestoId: params.get('puestoId') ?? '',
     activo: activo === 'true' || activo === 'false' ? activo : 'todos',
@@ -50,10 +51,11 @@ export function EmpleadosPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const filtros = useMemo(() => leerFiltros(params), [params]);
-  const hayFiltros = filtros.search !== '' || filtros.sucursalId !== '' || filtros.areaId !== '' || filtros.puestoId !== '' || filtros.activo !== 'todos';
+  const hayFiltros = filtros.search !== '' || filtros.areaId !== '' || filtros.puestoId !== '' || filtros.activo !== 'todos';
   const [accion, setAccion] = useState<AccionEmpleado>(null);
 
-  const consulta = useConsulta(useCallback(() => empleadosService.listar(filtros), [filtros]));
+  const seleccion = useSeleccionStore((s) => s.seleccion);
+  const consulta = useConsulta(useCallback(() => empleadosService.listar(filtros, filtroDeSeleccion(seleccion)), [filtros, seleccion]));
   const sucursales = useConsulta(useCallback(() => sucursalesService.listarEnAlcance(), []));
   const areas = useConsulta(useCallback(() => catalogoService.listarAreas(), []));
   const puestos = useConsulta(useCallback(() => catalogoService.listarPuestos(), []));
@@ -66,7 +68,6 @@ export function EmpleadosPage() {
       if (siguientes.page > 1) nuevos.set('page', String(siguientes.page));
       if (siguientes.limit !== 20) nuevos.set('limit', String(siguientes.limit));
       if (siguientes.search) nuevos.set('search', siguientes.search);
-      if (siguientes.sucursalId) nuevos.set('sucursalId', siguientes.sucursalId);
       if (siguientes.areaId) nuevos.set('areaId', siguientes.areaId);
       if (siguientes.puestoId) nuevos.set('puestoId', siguientes.puestoId);
       if (siguientes.activo !== 'todos') nuevos.set('activo', siguientes.activo);
@@ -95,16 +96,6 @@ export function EmpleadosPage() {
 
       <div className={styles.herramientas}>
         <CampoBusqueda etiqueta="Buscar empleados" placeholder="Buscar por nombre o número" valor={filtros.search} alBuscar={buscar} />
-        {sucursales.datos && sucursales.datos.length > 1 && (
-          <Select
-            etiqueta="Sucursal"
-            className={styles.filtroLista}
-            textoVacio="Todas mis sucursales"
-            opciones={sucursales.datos.map((s) => ({ valor: s.id, etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
-            value={filtros.sucursalId}
-            onChange={(e) => cambiarFiltros({ sucursalId: e.target.value })}
-          />
-        )}
         <Select
           etiqueta="Área"
           className={styles.filtroLista}

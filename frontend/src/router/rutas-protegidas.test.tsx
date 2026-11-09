@@ -14,8 +14,9 @@ function abrir(ruta: string) {
         element: <ProtectedRoute />,
         children: [
           { path: '/cambiar-password', element: <p>Crear contraseña</p> },
-          { element: <RoleRoute roles={['SUPERUSUARIO']} />, children: [{ path: '/empresas', element: <p>Panel super</p> }] },
-          { element: <RoleRoute roles={['ADMIN']} />, children: [{ path: '/panel', element: <p>Panel admin</p> }] },
+          { element: <RoleRoute roles={['SUPERUSUARIO']} />, children: [{ path: '/empresas', element: <p>Empresas</p> }] },
+          //el inicio de los dos roles del panel
+          { element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} />, children: [{ path: '/panel', element: <p>Inicio del panel</p> }] },
           {
             element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['MARCAS_GESTIONAR']} />,
             children: [{ path: '/marcas', element: <p>Marcas</p> }],
@@ -51,19 +52,19 @@ describe('Rutas protegidas', () => {
   it('un rol que escribe la URL de otro rol vuelve a su propio inicio', () => {
     conSesion({ rol: 'ADMIN' });
     abrir('/empresas');
-    expect(screen.getByText('Panel admin')).toBeInTheDocument();
+    expect(screen.getByText('Inicio del panel')).toBeInTheDocument();
   });
 
   it('quien ya tiene sesión no ve el inicio de sesión', () => {
     conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
     abrir('/login');
-    expect(screen.getByText('Panel super')).toBeInTheDocument();
+    expect(screen.getByText('Inicio del panel')).toBeInTheDocument();
   });
 
   it('una ruta con permiso: el administrador sin él vuelve a su inicio; con él, o siendo superusuario, entra', () => {
     conSesion({ rol: 'ADMIN', permisos: ['REPORTES_VER'] });
     abrir('/marcas');
-    expect(screen.getByText('Panel admin')).toBeInTheDocument();
+    expect(screen.getByText('Inicio del panel')).toBeInTheDocument();
   });
 
   it('el administrador con el permiso entra a la ruta', () => {
