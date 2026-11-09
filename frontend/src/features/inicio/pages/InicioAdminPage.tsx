@@ -1,7 +1,7 @@
 import { ChartNoAxesColumn, ShieldAlert } from 'lucide-react';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import { useAuthStore } from '../../auth/stores/auth.store';
-import styles from './InicioAdminPage.module.css';
 
 // Inicio del administrador
 export function InicioAdminPage() {
@@ -13,16 +13,15 @@ export function InicioAdminPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Hola, {usuario.nombres}</h1>
-        {sucursales.length > 0 && (
-          <p className={styles.alcance}>
-            {sucursales.length === 1
-              ? `${sucursales[0].nombre} · ${sucursales[0].empresa.nombre}`
-              : `${sucursales.length} sucursales a tu cargo`}
-          </p>
-        )}
-      </header>
+      <EncabezadoPagina
+        etiqueta="Panel de capacitación"
+        titulo={
+          <>
+            Hola, <em>{usuario.nombres}</em>
+          </>
+        }
+        descripcion={alcanceDeSucursales(sucursales)}
+      />
 
       {sinAcceso ? (
         <EstadoVacio icono={ShieldAlert} titulo="Todavía no tienes permisos o sucursales asignados">
@@ -42,4 +41,9 @@ export function InicioAdminPage() {
       )}
     </>
   );
+}
+
+function alcanceDeSucursales(sucursales: { nombre: string; empresa: { nombre: string } }[]): string | undefined {
+  if (sucursales.length === 0) return undefined;
+  return sucursales.length === 1 ? `${sucursales[0].nombre} · ${sucursales[0].empresa.nombre}` : `${sucursales.length} sucursales a tu cargo`;
 }

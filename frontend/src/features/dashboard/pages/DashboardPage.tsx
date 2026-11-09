@@ -14,6 +14,7 @@ import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
 import { EstadosAsignaciones } from '../components/EstadosAsignaciones';
 import { FiltrosDashboard } from '../components/FiltrosDashboard';
 import { FranjaKpis } from '../components/FranjaKpis';
+import { HeroCumplimiento } from '../components/HeroCumplimiento';
 import { BarrasHorizontales, LineaMensual, type FilaBarra } from '../components/Graficas';
 import { PanelGrafica } from '../components/PanelGrafica';
 import { dashboardService, type ConsultaDashboard } from '../services/dashboard.service';
@@ -24,6 +25,7 @@ import { ATAJOS, hoy, periodoDeAtajo, textoMes, textoPeriodo } from '../utils/pe
 import styles from './DashboardPage.module.css';
 
 const A_HOY = 'A la fecha de hoy';
+const ID_CUMPLIMIENTO = 'cumplimiento-por-area';
 
 function leerFiltros(params: URLSearchParams): Filtros {
   const atajo = params.get('periodo');
@@ -90,25 +92,26 @@ export function DashboardPage() {
     [filtros, setParams],
   );
 
-  const de =
-    seleccion.tipo === 'TODAS' ? (usuario?.rol === 'SUPERUSUARIO' ? 'Toda la plataforma' : 'Todas mis sucursales') : seleccion.nombre;
+  const de = nombreDelAlcance(seleccion, usuario?.rol === 'SUPERUSUARIO');
   const contenido = datos.datos;
 
   return (
     <>
       <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Dashboard</h1>
-        <p className={styles.alcance}>
-          {de}
+        <span className="etiqueta-seccion">Panel de capacitación</span>
+        <h1 className="titulo-pagina">
+          Hola, <em>{usuario?.nombres}</em>
+        </h1>
+        <div className={styles.alcance}>
+          <span className={styles.de}>{de}</span>
           {contenido && (
-            <span className={styles.contexto}>
-              {' · '}
-              {plural(contenido.resumen.contexto.empleadosActivos, 'empleado activo', 'empleados activos')} ·{' '}
-              {plural(contenido.resumen.contexto.cursosConAsignaciones, 'curso asignado', 'cursos asignados')} ·{' '}
-              {plural(contenido.resumen.contexto.areasConEmpleados, 'área', 'áreas')}
-            </span>
+            <ul className={styles.contexto} aria-label="Contexto">
+              <li>{plural(contenido.resumen.contexto.empleadosActivos, 'empleado activo', 'empleados activos')}</li>
+              <li>{plural(contenido.resumen.contexto.cursosConAsignaciones, 'curso asignado', 'cursos asignados')}</li>
+              <li>{plural(contenido.resumen.contexto.areasConEmpleados, 'área', 'áreas')}</li>
+            </ul>
           )}
-        </p>
+        </div>
       </header>
 
       <FiltrosDashboard filtros={filtros} opciones={opciones.datos} alCambiar={cambiarFiltros} />
@@ -134,6 +137,7 @@ export function DashboardPage() {
 
       {contenido && (
         <div className={styles.cuerpo} aria-busy={datos.estado === 'cargando'}>
+          <HeroCumplimiento resumen={contenido.resumen} idDetalle={ID_CUMPLIMIENTO} />
           <FranjaKpis resumen={contenido.resumen} />
 
           <div className={styles.rejilla}>
@@ -287,9 +291,16 @@ export function DashboardPage() {
   );
 }
 
+//lo elegido en la barra superior; "todas" depende de quien mira
+function nombreDelAlcance(seleccion: { tipo: string; nombre?: string }, esSuperusuario: boolean): string {
+  if (seleccion.tipo !== 'TODAS') return seleccion.nombre ?? '';
+  return esSuperusuario ? 'Toda la plataforma' : 'Todas mis sucursales';
+}
+
 function Cumplimiento({ areas }: { areas: AreaDashboard[] }) {
   return (
     <PorArea
+      id={ID_CUMPLIMIENTO}
       titulo="Cumplimiento de obligatorios por área"
       nota={A_HOY}
       areas={areas}
@@ -305,6 +316,7 @@ function Cumplimiento({ areas }: { areas: AreaDashboard[] }) {
 }
 
 interface PorAreaProps {
+  id?: string;
   titulo: string;
   nota: string;
   areas: AreaDashboard[];
@@ -314,10 +326,11 @@ interface PorAreaProps {
   maximo?: number;
 }
 
-function PorArea({ titulo, nota, areas, columna, medir, unidad, maximo }: PorAreaProps) {
+function PorArea({ id, titulo, nota, areas, columna, medir, unidad, maximo }: PorAreaProps) {
   const filas = barrasPorArea(areas, medir);
   return (
     <PanelGrafica
+      id={id}
       titulo={titulo}
       nota={nota}
       vacio={filas.length === 0 ? 'Sin datos con estos filtros.' : null}

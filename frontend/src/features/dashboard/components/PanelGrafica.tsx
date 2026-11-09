@@ -11,14 +11,16 @@ interface PanelGraficaProps {
   tabla: ReactNode;
   //sin datos: el texto que lo explica, en lugar de una grafica vacia
   vacio?: string | null;
+  //para llegar con un enlace, como "Ver por area" del hero
+  id?: string;
 }
 
 // Cada grafica tiene "Ver como tabla"
-export function PanelGrafica({ titulo, nota, grafica, tabla, vacio }: PanelGraficaProps) {
+export function PanelGrafica({ titulo, nota, grafica, tabla, vacio, id }: PanelGraficaProps) {
   const [comoTabla, setComoTabla] = useState(false);
 
   return (
-    <section className={styles.panel} aria-label={titulo}>
+    <section id={id} className={styles.panel} aria-label={titulo}>
       <header className={styles.encabezado}>
         <div>
           <h2 className={styles.titulo}>{titulo}</h2>

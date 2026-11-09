@@ -1,12 +1,14 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
+  gap: var(--esp-6);
   min-width: 0;
-  padding: var(--esp-5);
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
+  padding: var(--esp-8);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
   background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+  scroll-margin-top: calc(var(--alto-barra-superior) + var(--esp-6));
 }
 
 .encabezado {
@@ -17,19 +19,30 @@
 }
 
 .titulo {
-  font-size: var(--texto-lg);
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-2xl);
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 .nota {
-  margin-top: var(--esp-1);
-  color: var(--gris-600);
-  font-size: var(--texto-sm);
+  margin-top: var(--esp-2);
+  color: var(--texto-terciario);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
 }
 
 .vacio {
   padding: var(--esp-8) 0;
-  color: var(--gris-600);
+  color: var(--texto-secundario);
   text-align: center;
+}
+
+@media (max-width: 639px) {
+  .panel {
+    padding: var(--esp-5);
+  }
 }

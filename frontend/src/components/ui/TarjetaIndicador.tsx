@@ -11,8 +11,8 @@ export interface TarjetaIndicadorProps {
   etiqueta: string;
   valor: ReactNode;
   detalle?: ReactNode;
-  //contra el periodo anterior: "+12 pts"
-  comparacion?: { texto: string; tendencia: 'mejor' | 'peor' | 'igual' };
+  //contra el periodo anterior: "+12 pts vs. 1–9 oct"
+  comparacion?: { texto: string; tendencia: 'mejor' | 'peor' | 'igual' } | null;
 }
 
 const TENDENCIA: Record<'mejor' | 'peor' | 'igual', LucideIcon> = { mejor: TrendingUp, peor: TrendingDown, igual: Minus };
@@ -22,20 +22,18 @@ export function TarjetaIndicador({ icono: Icono, tono = 'neutro', etiqueta, valo
   const IconoTendencia = comparacion ? TENDENCIA[comparacion.tendencia] : null;
   return (
     <article className={`${styles.indicador} ${styles[tono]}`}>
-      <div className={styles.cabecera}>
-        <span className={styles.icono}>
-          <Icono size={22} strokeWidth={1.75} aria-hidden="true" />
-        </span>
-        {comparacion && IconoTendencia && (
-          <span className={`${styles.comparacion} ${styles[comparacion.tendencia]} cifras-tabulares`}>
-            <IconoTendencia size={16} strokeWidth={1.75} aria-hidden="true" />
-            {comparacion.texto}
-          </span>
-        )}
-      </div>
+      <span className={styles.icono}>
+        <Icono size={22} strokeWidth={1.75} aria-hidden="true" />
+      </span>
       <h3 className={styles.etiqueta}>{etiqueta}</h3>
       <p className={`${styles.valor} cifra-serif`}>{valor}</p>
-      {detalle && <p className={styles.detalle}>{detalle}</p>}
+      {detalle && <p className={`${styles.detalle} cifras-tabulares`}>{detalle}</p>}
+      {comparacion && IconoTendencia && (
+        <p className={`${styles.comparacion} ${styles[comparacion.tendencia]} cifras-tabulares`}>
+          <IconoTendencia size={16} strokeWidth={1.75} aria-hidden="true" />
+          {comparacion.texto}
+        </p>
+      )}
     </article>
   );
 }

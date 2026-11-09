@@ -1,16 +1,42 @@
 .encabezado {
-  margin-bottom: var(--esp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-8);
 }
 
 .alcance {
-  margin-top: var(--esp-2);
-  color: var(--gris-900);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-top: var(--esp-1);
+}
+
+.de {
   font-weight: 600;
 }
 
+/* el contexto del alcance, en pildoras de solo lectura */
 .contexto {
-  color: var(--gris-600);
-  font-weight: 400;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contexto li {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-pildora);
+  background: var(--fondo);
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -18,7 +44,7 @@
 .cuerpo {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-6);
+  gap: var(--esp-8);
 }
 
 /* Mientras llegan los datos nuevos, los anteriores se ven atenuados */
@@ -47,9 +73,10 @@
 }
 
 .promedioValor {
-  color: var(--gris-900);
-  font-size: var(--texto-2xl);
-  font-weight: 600;
+  color: var(--texto);
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-3xl);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 

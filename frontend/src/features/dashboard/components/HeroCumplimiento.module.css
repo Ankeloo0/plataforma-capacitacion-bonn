@@ -1,0 +1,213 @@
+.hero {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-10);
+  padding: var(--esp-12);
+  overflow: hidden;
+  border-radius: var(--radio-xl);
+  background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
+  color: var(--fondo);
+  box-shadow: var(--sombra-hero);
+}
+
+.hero ::selection {
+  background: var(--dorado);
+  color: var(--noche-900);
+}
+
+.texto {
+  display: flex;
+  flex: 1 1 420px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: 40px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: var(--radio-pildora);
+  background: var(--sobre-noche-velo);
+  font-weight: 500;
+}
+
+.chip svg {
+  color: var(--dorado);
+}
+
+.titular {
+  max-width: 20ch;
+  font-family: var(--fuente-marca);
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.titular em {
+  color: var(--dorado-claro);
+}
+
+.avance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  width: 100%;
+  max-width: 640px;
+}
+
+.lineaAvance {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-4);
+  color: var(--sobre-noche-texto);
+}
+
+.porcentaje {
+  font-weight: 600;
+  color: var(--fondo);
+}
+
+.barra {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radio-pildora);
+  background: var(--sobre-noche-linea);
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dorado-degradado);
+  transition: width 900ms var(--curva-salida);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra span {
+    transition: none;
+  }
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 44px;
+  padding: 0 var(--esp-5);
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: var(--radio-pildora);
+  color: var(--fondo);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--dur-rapida) var(--curva-salida), border-color var(--dur-rapida) var(--curva-salida);
+}
+
+.enlace:hover {
+  border-color: var(--dorado-borde);
+  background: var(--sobre-noche-velo);
+}
+
+.enlace:focus-visible {
+  outline: 2px solid var(--dorado);
+  outline-offset: 2px;
+}
+
+.lado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-8);
+}
+
+.estados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estado {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--esp-4);
+  align-items: center;
+  width: 200px;
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: var(--radio-lg);
+  background: var(--sobre-noche-velo-suave);
+}
+
+.estado svg {
+  grid-row: 1 / span 2;
+  color: var(--dorado);
+}
+
+.cifra {
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-2xl);
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.etiqueta {
+  font-size: var(--texto-sm);
+  color: var(--sobre-noche-suave);
+}
+
+/* vencidas con algun caso: el borde se vuelve dorado, el icono ya dice que es una alerta */
+.alerta {
+  border-color: var(--dorado-borde);
+}
+
+@media (max-width: 1023px) {
+  .hero {
+    padding: var(--esp-10);
+  }
+}
+
+@media (max-width: 639px) {
+  .hero {
+    gap: var(--esp-8);
+    padding: var(--esp-6);
+    border-radius: var(--radio-lg);
+  }
+
+  .lado {
+    width: 100%;
+  }
+
+  .estados {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .estado {
+    flex: 1;
+    grid-template-columns: 1fr;
+    width: auto;
+    padding: var(--esp-3);
+    text-align: center;
+    justify-items: center;
+  }
+
+  .estado svg {
+    grid-row: auto;
+  }
+}

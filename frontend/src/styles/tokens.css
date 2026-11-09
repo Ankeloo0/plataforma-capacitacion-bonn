@@ -53,11 +53,6 @@
   --borde: var(--gris-300);
   --borde-suave: var(--gris-200);
 
-  /* Sobre azul Bonn (barra lateral e indicador principal): el texto y las lineas salen del blanco */
-  --azul-degradado: linear-gradient(180deg, var(--color-marca) 55%, var(--color-marca-hover));
-  --sobre-azul-texto: rgb(255 255 255 / 0.88);
-  --sobre-azul-suave: rgb(255 255 255 / 0.72);
-  --sobre-azul-linea: rgb(255 255 255 / 0.2);
 
   /* Estados */
   --color-exito: #287c42;   --color-exito-fondo: #e6fae9;

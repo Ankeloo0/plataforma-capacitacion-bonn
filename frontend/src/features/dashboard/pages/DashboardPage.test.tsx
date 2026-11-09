@@ -66,7 +66,8 @@ describe('Dashboard', () => {
     expect(screen.getByText('+12 vs. 1–9 oct 2026')).toBeInTheDocument();
     expect(screen.getByText('−4 h vs. 1–9 oct 2026')).toBeInTheDocument();
     expect(screen.getByText('Sin intentos en 1–9 oct 2026')).toBeInTheDocument();
-    expect(screen.getByText(/134 empleados activos · 12 cursos asignados · 5 áreas/)).toBeInTheDocument();
+    const contexto = screen.getByRole('list', { name: 'Contexto' });
+    expect(within(contexto).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['134 empleados activos', '12 cursos asignados', '5 áreas']);
   });
 
   it('cada gráfica se puede ver como tabla, con las áreas de menor a mayor cumplimiento', async () => {

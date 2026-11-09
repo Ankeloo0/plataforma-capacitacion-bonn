@@ -42,20 +42,13 @@
   --tono-fondo: var(--color-critico-fondo);
 }
 
-.cabecera {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--esp-3);
-  margin-bottom: var(--esp-3);
-}
-
 .icono {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 52px;
   height: 52px;
+  margin-bottom: var(--esp-3);
   border-radius: 50%;
   background: var(--tono-fondo);
   color: var(--tono);
@@ -67,24 +60,29 @@
 
 .comparacion {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--esp-1);
-  height: 30px;
-  padding: 0 var(--esp-3);
+  margin-top: auto;
+  padding: var(--esp-1) var(--esp-3);
   border-radius: var(--radio-pildora);
   background: var(--gris-100);
   color: var(--texto-secundario);
   font-size: var(--texto-sm);
   font-weight: 500;
-  white-space: nowrap;
 }
 
+.detalle + .comparacion {
+  margin-top: var(--esp-2);
+}
+
+/* divergente del dashboard: azul si mejora, cobre si empeora; siempre con flecha y texto */
 .mejor {
-  color: var(--color-exito);
+  color: var(--div-mejor-2);
 }
 
 .peor {
-  color: var(--color-critico);
+  color: var(--div-peor-2);
 }
 
 .etiqueta {

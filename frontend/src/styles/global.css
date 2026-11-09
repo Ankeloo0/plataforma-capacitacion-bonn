@@ -48,6 +48,11 @@ textarea {
 }
 
 /* Titulo de cada pagina: la voz editorial en serif */
+/* la palabra destacada del titulo (el nombre en "Hola, Ana") va en italica azul */
+.titulo-pagina em {
+  color: var(--color-marca);
+}
+
 .titulo-pagina {
   font-family: var(--fuente-marca);
   font-size: clamp(2rem, 1.6rem + 1.2vw, var(--titulo-pagina));

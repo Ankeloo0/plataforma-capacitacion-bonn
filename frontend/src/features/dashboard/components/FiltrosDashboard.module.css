@@ -1,18 +1,26 @@
+/* Los filtros en una tarjeta blanca, como en la referencia */
 .filtros {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--esp-3);
-  margin-bottom: var(--esp-6);
+  margin-bottom: var(--esp-8);
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 /* filtroLista ya oculta la etiqueta y la ayuda; aqui solo se ajusta el ancho */
 .filtros .campo {
-  width: min(200px, 100%);
+  flex: 1 1 180px;
+  max-width: 260px;
 }
 
 .filtros .campoAncho {
-  width: min(280px, 100%);
+  flex: 1 1 240px;
+  max-width: 340px;
 }
 
 /* Desde y Hasta conservan su etiqueta visible: un campo de fecha sin ella no se entiende */

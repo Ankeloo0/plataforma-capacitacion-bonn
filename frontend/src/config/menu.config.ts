@@ -2,12 +2,11 @@ import { Award, BookOpen, Building2, ChartNoAxesColumn, House, Layers, ShieldChe
 import type { Perfil, Permiso, Rol } from '../features/auth/types/auth.types';
 import { puede } from '../utils/permisos';
 
-export type GrupoMenu = 'Organización' | 'Formación' | 'Cuenta';
+export type GrupoMenu = 'General' | 'Organización' | 'Formación' | 'Cuenta';
 
 export interface OpcionMenu {
   etiqueta: string;
-  //sin grupo: va arriba de todo (Dashboard o Inicio)
-  grupo?: GrupoMenu;
+  grupo: GrupoMenu;
   ruta: string;
   icono: LucideIcon;
   roles: Rol[];
@@ -19,8 +18,8 @@ export interface OpcionMenu {
 
 // Menu del panel. Solo lo que ya existe: cada iteracion agrega sus opciones.
 const OPCIONES: OpcionMenu[] = [
-  { etiqueta: 'Dashboard', ruta: '/panel', icono: ChartNoAxesColumn, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['REPORTES_VER'] },
-  { etiqueta: 'Inicio', ruta: '/panel', icono: House, roles: ['ADMIN'], sinPermiso: 'REPORTES_VER' },
+  { etiqueta: 'Dashboard', grupo: 'General', ruta: '/panel', icono: ChartNoAxesColumn, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['REPORTES_VER'] },
+  { etiqueta: 'Inicio', grupo: 'General', ruta: '/panel', icono: House, roles: ['ADMIN'], sinPermiso: 'REPORTES_VER' },
   { etiqueta: 'Empresas', grupo: 'Organización', ruta: '/empresas', icono: Building2, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Empleados', grupo: 'Organización', ruta: '/empleados', icono: Users, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['EMPLEADOS_VER'] },
   { etiqueta: 'Áreas y puestos', grupo: 'Organización', ruta: '/catalogo', icono: Layers, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CATALOGO_GESTIONAR'] },
@@ -47,9 +46,9 @@ export function opcionesDeMenu(usuario: Perfil): OpcionMenu[] {
   );
 }
 
-// Opciones agrupadas en el orden del menu; las que no tienen grupo forman el primero
-export function gruposDeMenu(usuario: Perfil): { grupo?: GrupoMenu; opciones: OpcionMenu[] }[] {
-  const grupos: { grupo?: GrupoMenu; opciones: OpcionMenu[] }[] = [];
+// Opciones agrupadas en el orden del menu
+export function gruposDeMenu(usuario: Perfil): { grupo: GrupoMenu; opciones: OpcionMenu[] }[] {
+  const grupos: { grupo: GrupoMenu; opciones: OpcionMenu[] }[] = [];
   for (const opcion of opcionesDeMenu(usuario)) {
     const ultimo = grupos.at(-1);
     if (ultimo && ultimo.grupo === opcion.grupo) ultimo.opciones.push(opcion);

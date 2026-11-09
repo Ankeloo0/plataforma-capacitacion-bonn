@@ -11,13 +11,11 @@ export function NavegacionPanel({ usuario, alNavegar }: { usuario: Perfil; alNav
       {gruposDeMenu(usuario).map(({ grupo, opciones }, indice) => {
         const idGrupo = `${base}-${indice}`;
         return (
-          <div key={grupo ?? 'inicio'} className={styles.grupo}>
-            {grupo && (
-              <span id={idGrupo} className={styles.grupoTitulo}>
-                {grupo}
-              </span>
-            )}
-            <ul className={styles.menu} aria-labelledby={grupo ? idGrupo : undefined}>
+          <div key={grupo} className={styles.grupo}>
+            <span id={idGrupo} className={styles.grupoTitulo}>
+              {grupo}
+            </span>
+            <ul className={styles.menu} aria-labelledby={idGrupo}>
               {opciones.map(({ etiqueta, ruta, icono: Icono }) => (
                 <li key={ruta}>
                   <NavLink

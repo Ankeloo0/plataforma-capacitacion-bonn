@@ -90,6 +90,7 @@
 }
 
 .opcion {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--esp-4);
@@ -127,13 +128,25 @@
   outline-offset: 2px;
 }
 
-/* La opcion activa: velo claro con borde fino y el icono en dorado */
+/* La opcion activa: pildora translucida con borde fino, el icono en dorado y una marca dorada en el borde */
 .activa,
 .activa:hover {
-  border-color: var(--dorado-borde);
-  background: linear-gradient(90deg, var(--dorado-velo), var(--sobre-noche-velo-suave));
+  border-color: var(--sobre-noche-linea);
+  background: var(--sobre-noche-velo);
   color: var(--fondo);
   font-weight: 500;
+}
+
+.activa::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--esp-2));
+  width: 4px;
+  height: 24px;
+  border-radius: 0 var(--radio-pildora) var(--radio-pildora) 0;
+  background: var(--dorado);
+  transform: translateY(-50%);
 }
 
 .activa svg,
