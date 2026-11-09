@@ -1,8 +1,10 @@
+import { ZONA_HORARIA_PREDETERMINADA } from './zona-horaria.js';
+
 export default () => ({
   env: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT ?? 3000),
   //"hoy" para los plazos de los cursos
-  zonaHoraria: process.env.TZ ?? 'America/Mexico_City',
+  zonaHoraria: process.env.TZ ?? ZONA_HORARIA_PREDETERMINADA,
   database: {
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT ?? 5432),

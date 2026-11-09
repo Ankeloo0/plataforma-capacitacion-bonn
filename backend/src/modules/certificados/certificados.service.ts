@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import type { EntityManager } from 'typeorm';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES } from '../../common/constants/roles.js';
@@ -25,7 +26,7 @@ export class CertificadosService {
     private readonly notificacionesService: NotificacionesService,
     config: ConfigService,
   ) {
-    this.zonaHoraria = config.get<string>('zonaHoraria', 'America/Mexico_City');
+    this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
   }
 
   //dentro de la transaccion que aprueba la evaluacion final; el aviso va en la misma

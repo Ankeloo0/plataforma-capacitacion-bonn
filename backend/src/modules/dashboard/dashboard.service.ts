@@ -1,0 +1,114 @@
+import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
+import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { alcanceIncluye } from '../usuarios/alcance.service.js';
+import { DashboardRepository } from './dashboard.repository.js';
+import type {
+  AreaDashboardDto,
+  CursoTiempoDto,
+  DashboardFiltrosDto,
+  MesDashboardDto,
+  OpcionesDashboardDto,
+  Periodo,
+  ResumenDashboardDto,
+} from './dto/dashboard.dto.js';
+import { diasEntre, hoyEn, mesEnCurso, periodoAnterior } from './periodo.js';
+
+//cinco anos: suficiente para comparar y evita consultas sin limite
+const MAXIMO_DIAS = 5 * 366;
+const CURSOS_MAS_LENTOS = 8;
+
+@Injectable()
+export class DashboardService {
+  private readonly zonaHoraria: string;
+
+  constructor(
+    private readonly dashboardRepository: DashboardRepository,
+    config: ConfigService,
+  ) {
+    this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
+  }
+
+  async resumen(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<ResumenDashboardDto> {
+    this.exigirSucursalEnAlcance(f, actor);
+    const periodo = this.periodo(f);
+    const anterior = periodoAnterior(periodo);
+    const { alcance } = actor;
+    const [estado, contexto, certificados, intentos, dias] = await Promise.all([
+      this.dashboardRepository.estadoAsignaciones(f, alcance, this.zonaHoraria),
+      this.dashboardRepository.contexto(f, alcance),
+      this.dashboardRepository.certificados(f, alcance, this.zonaHoraria, [periodo, anterior]),
+      this.dashboardRepository.primerIntento(f, alcance, this.zonaHoraria, [periodo, anterior]),
+      this.dashboardRepository.diasParaCompletar(f, alcance, this.zonaHoraria, periodo),
+    ]);
+    return {
+      periodo,
+      periodoAnterior: anterior,
+      contexto: { empleadosActivos: contexto.empleados, cursosConAsignaciones: estado.cursos, areasConEmpleados: contexto.areas },
+      cumplimientoObligatorios: { parte: estado.obligatoriasCompletadas, total: estado.obligatorias },
+      vencidas: { asignaciones: estado.vencidas, empleados: estado.empleadosConVencidas },
+      finalizacion: { parte: estado.completadas, total: estado.total },
+      estados: { sinIniciar: estado.sinIniciar, enProceso: estado.enProceso, completadas: estado.completadas, vencidas: estado.vencidas },
+      certificados: { actual: certificados.actual, anterior: certificados.anterior },
+      horas: { actual: certificados.horasActual, anterior: certificados.horasAnterior },
+      aprobacionPrimerIntento: {
+        actual: { parte: intentos.aprobados, total: intentos.total },
+        anterior: { parte: intentos.aprobadosAnterior, total: intentos.totalAnterior },
+      },
+      diasParaCompletar: dias === null ? null : Math.round(dias * 10) / 10,
+    };
+  }
+
+  async areas(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<AreaDashboardDto[]> {
+    this.exigirSucursalEnAlcance(f, actor);
+    const filas = await this.dashboardRepository.porArea(f, actor.alcance, this.zonaHoraria, this.periodo(f));
+    return filas.map((a) => ({
+      id: a.id,
+      nombre: a.nombre,
+      cumplimientoObligatorios: { parte: a.obligatoriasCompletadas, total: a.obligatorias },
+      participacion: { parte: a.participantes, total: a.empleados },
+      promedioCalificacion: a.promedioCalificacion === null ? null : Math.round(a.promedioCalificacion * 10) / 10,
+      intentosCalificados: a.intentosCalificados,
+    }));
+  }
+
+  async tendencias(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<MesDashboardDto[]> {
+    this.exigirSucursalEnAlcance(f, actor);
+    return this.dashboardRepository.porMes(f, actor.alcance, this.zonaHoraria, this.periodo(f).hasta);
+  }
+
+  async cursosMasLentos(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<CursoTiempoDto[]> {
+    this.exigirSucursalEnAlcance(f, actor);
+    const filas = await this.dashboardRepository.cursosMasLentos(f, actor.alcance, this.zonaHoraria, this.periodo(f), CURSOS_MAS_LENTOS);
+    return filas.map((c) => ({ ...c, diasPromedio: Math.round(c.diasPromedio * 10) / 10 }));
+  }
+
+  opciones(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<OpcionesDashboardDto> {
+    this.exigirSucursalEnAlcance(f, actor);
+    return this.dashboardRepository.opciones(f, actor.alcance);
+  }
+
+  //sin fechas, el mes en curso; con una sola, se rechaza para no adivinar la otra
+  private periodo(f: DashboardFiltrosDto): Periodo {
+    if (!f.desde && !f.hasta) return mesEnCurso(hoyEn(this.zonaHoraria));
+    if (!f.desde || !f.hasta) {
+      throw new UnprocessableEntityException({ message: 'Indica la fecha inicial y la final.', code: 'PERIODO_INCOMPLETO' });
+    }
+    const periodo = { desde: f.desde, hasta: f.hasta };
+    if (periodo.desde > periodo.hasta) {
+      throw new UnprocessableEntityException({ message: 'La fecha inicial debe ser anterior a la final.', code: 'PERIODO_INVALIDO' });
+    }
+    if (diasEntre(periodo) > MAXIMO_DIAS) {
+      throw new UnprocessableEntityException({ message: 'El periodo no puede ser mayor de cinco años.', code: 'PERIODO_DEMASIADO_LARGO' });
+    }
+    return periodo;
+  }
+
+  //404 y no 403, para no revelar que la sucursal existe
+  private exigirSucursalEnAlcance(f: DashboardFiltrosDto, actor: UsuarioSesion): void {
+    if (f.sucursalId && !alcanceIncluye(actor.alcance, f.sucursalId)) {
+      throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { Cron } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
@@ -28,7 +29,7 @@ export class AsignacionesService {
     @InjectDataSource() private readonly dataSource: DataSource,
     config: ConfigService,
   ) {
-    this.zonaHoraria = config.get<string>('zonaHoraria', 'America/Mexico_City');
+    this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
   }
 
   //se llama en la transaccion de cada cambio que altera a quien llega un curso.

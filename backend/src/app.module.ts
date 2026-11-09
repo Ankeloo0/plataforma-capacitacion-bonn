@@ -10,6 +10,7 @@ import { AprendizajeModule } from './modules/aprendizaje/aprendizaje.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CursosModule } from './modules/cursos/cursos.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { EmpleadosModule } from './modules/empleados/empleados.module.js';
 import { CertificadosModule } from './modules/certificados/certificados.module.js';
 import { EvaluacionesModule } from './modules/evaluaciones/evaluaciones.module.js';
@@ -29,7 +30,7 @@ import { NotificacionesModule } from './modules/notificaciones/notificaciones.mo
       isGlobal: true,
       ignoreEnvFile: process.env.IGNORE_ENV_FILE === 'true',
       load: [configuration],
-      validationSchema: envValidationSchema
+      validationSchema: envValidationSchema,
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
@@ -59,6 +60,7 @@ import { NotificacionesModule } from './modules/notificaciones/notificaciones.mo
     CertificadosModule,
     AprendizajeModule,
     NotificacionesModule,
+    DashboardModule,
   ],
   // Se ejecutan en este orden: sesion, contrasena temporal, rol y permiso
   providers: [

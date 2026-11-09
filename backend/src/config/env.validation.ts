@@ -1,11 +1,12 @@
 import Joi from 'joi';
+import { ZONA_HORARIA_PREDETERMINADA } from './zona-horaria.js';
 
 // La API no arranca si falta una variable obligatoria o tiene un formato invalido.
 // Asi un error de configuracion se detecta al iniciar y no a mitad de una operacion.
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
   PORT: Joi.number().port().default(3000),
-  TZ: Joi.string().default('America/Mexico_City'),
+  TZ: Joi.string().default(ZONA_HORARIA_PREDETERMINADA),
 
   DB_HOST: Joi.string().required(),
   DB_PORT: Joi.number().port().default(5432),

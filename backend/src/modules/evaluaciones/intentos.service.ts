@@ -1,8 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { Cron } from '@nestjs/schedule';
-import { DataSource, QueryFailedError } from 'typeorm';
+import { DataSource } from 'typeorm';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { esErrorDePostgres, PG_UNICO_DUPLICADO } from '../../common/utils/postgres.js';
 import { type EvaluacionConEstado, AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
 import { ESTADOS_EVALUACION, intentosRestantes } from '../aprendizaje/avance.js';
 import { CertificadosService } from '../certificados/certificados.service.js';
@@ -14,7 +15,6 @@ import { TIPOS_PREGUNTA } from './entities/pregunta.entity.js';
 import { EvaluacionesRepository } from './evaluaciones.repository.js';
 import { type Intento, IntentosRepository } from './intentos.repository.js';
 
-const PG_UNICO_DUPLICADO = '23505';
 
 const EVALUACION_NO_ENCONTRADA = { message: 'Esta evaluación no existe o ya no está disponible.', code: 'EVALUACION_NO_ENCONTRADA' };
 const INTENTO_NO_ENCONTRADO = { message: 'Este intento no existe.', code: 'INTENTO_NO_ENCONTRADO' };
@@ -166,7 +166,7 @@ export class IntentosService {
       if (!id) throw new NotFoundException(EVALUACION_NO_ENCONTRADA);
       return id;
     } catch (error) {
-      if (!(error instanceof QueryFailedError) || (error.driverError as { code?: string }).code !== PG_UNICO_DUPLICADO) throw error;
+      if (!esErrorDePostgres(error, PG_UNICO_DUPLICADO)) throw error;
       const abierto = await this.intentosRepository.abiertoDe(evaluacionId, empleadoId);
       if (!abierto) throw new ConflictException({ message: 'No se pudo iniciar el intento. Inténtalo de nuevo.', code: 'INTENTO_EN_CONFLICTO' });
       return abierto;

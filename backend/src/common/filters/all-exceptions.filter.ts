@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { QueryFailedError } from 'typeorm';
+import { PG_CHECK, PG_LLAVE_FORANEA, PG_UNICO_DUPLICADO } from '../utils/postgres.js';
 import { MENSAJES_RESTRICCIONES } from './mensajes-restricciones.js';
 
 // Formato unico de error de la API
@@ -12,11 +13,6 @@ export interface ErrorBody {
   //datos para que la pantalla pueda resolver el error, cuando el mensaje no basta
   detalle?: unknown;
 }
-
-// Codigos de error de PostgreSQL que se traducen
-const PG_UNICO_DUPLICADO = '23505';
-const PG_LLAVE_FORANEA = '23503';
-const PG_CHECK = '23514';
 
 // Atrapa todos los errores y les da el mismo formato.
 // Un error no controlado se escribe en el log, pero el cliente solo recibe un mensaje generico

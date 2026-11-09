@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { ERROR_SESION_REQUERIDA, ERROR_SIN_PERMISO } from '../constants/errores.js';
 import type { Rol } from '../constants/roles.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { ROLES_KEY } from '../decorators/roles.decorator.js';
@@ -37,7 +38,7 @@ export class RolesGuard implements CanActivate {
 
     const usuario = context.switchToHttp().getRequest<Request & { user?: UsuarioSesion }>().user;
     if (!usuario) {
-      throw new UnauthorizedException({ message: 'Inicia sesión para continuar.', code: 'SESION_REQUERIDA' });
+      throw new UnauthorizedException(ERROR_SESION_REQUERIDA);
     }
 
     const roles = this.reflector.getAllAndOverride<Rol[] | undefined>(ROLES_KEY, destinos);
@@ -45,11 +46,11 @@ export class RolesGuard implements CanActivate {
       this.logger.error(
         `La ruta ${context.getClass().name}.${context.getHandler().name} no declara @Roles ni @Public; se rechaza.`,
       );
-      throw new ForbiddenException({ message: 'No tienes permiso para esta acción.', code: 'SIN_PERMISO' });
+      throw new ForbiddenException(ERROR_SIN_PERMISO);
     }
 
     if (!roles.includes(usuario.rol)) {
-      throw new ForbiddenException({ message: 'No tienes permiso para esta acción.', code: 'SIN_PERMISO' });
+      throw new ForbiddenException(ERROR_SIN_PERMISO);
     }
     return true;
   }

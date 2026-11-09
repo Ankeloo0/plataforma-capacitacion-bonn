@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
 import bcrypt from 'bcrypt';
 import { ROLES, type Rol } from '../../common/constants/roles.js';
+import { ERROR_SESION_REQUERIDA } from '../../common/constants/errores.js';
 import { BCRYPT_COSTO } from '../../common/constants/seguridad.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
@@ -86,7 +87,7 @@ export class UsuariosService {
   async cambiarPropiaPassword(id: string, actual: string, nueva: string): Promise<Usuario> {
     const usuario = await this.usuariosRepository.buscarPorId(id);
     if (!usuario) {
-      throw new UnauthorizedException({ message: 'Inicia sesión para continuar.', code: 'SESION_REQUERIDA' });
+      throw new UnauthorizedException(ERROR_SESION_REQUERIDA);
     }
     if (!(await bcrypt.compare(actual, usuario.passwordHash))) {
       throw new UnprocessableEntityException({

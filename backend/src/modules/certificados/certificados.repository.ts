@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
+import { condicionSucursales, type FiltroSucursales } from '../../common/utils/filtro-sucursales.js';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
 
 export interface ReferenciaCertificado {
@@ -81,13 +82,12 @@ export class CertificadosRepository {
   }
 
   //el alcance es por la sucursal actual del empleado: quien lo recibe en un traslado ve su historial
-  async listar(filtros: { search?: string; offset: number; limit: number }, alcance: Alcance): Promise<{ certificados: Certificado[]; total: number }> {
+  async listar(
+    filtros: FiltroSucursales & { search?: string; offset: number; limit: number },
+    alcance: Alcance,
+  ): Promise<{ certificados: Certificado[]; total: number }> {
     const params: unknown[] = [];
-    const condiciones: string[] = [];
-    if (!alcance.sinLimite) {
-      params.push(alcance.sucursalIds);
-      condiciones.push(`u.sucursal_id = ANY($${params.length}::uuid[])`);
-    }
+    const condiciones: string[] = [condicionSucursales('u.sucursal_id', filtros, alcance, params)];
     if (filtros.search) {
       params.push(patronBusqueda(filtros.search));
       condiciones.push(`(c.folio ILIKE $${params.length} OR c.nombre_empleado ILIKE $${params.length} OR c.titulo_curso ILIKE $${params.length})`);

@@ -7,5 +7,5 @@ export const PERMISO_NO_REQUERIDO_KEY = 'permisoNoRequerido';
 //un administrador necesita al menos uno de estos permisos. El superusuario siempre pasa.
 export const RequierePermiso = (...permisos: Permiso[]) => SetMetadata(REQUIERE_PERMISO_KEY, permisos);
 
-//futas que cualquier administrador usa sin permisos (su sesion, su perfil, selectores)
+//rutas que cualquier administrador usa sin permisos (su sesion, su perfil, selectores)
 export const PermisoNoRequerido = () => SetMetadata(PERMISO_NO_REQUERIDO_KEY, true);

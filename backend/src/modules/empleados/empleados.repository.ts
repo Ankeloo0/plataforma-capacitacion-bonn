@@ -45,6 +45,8 @@ export class EmpleadosRepository {
         { patron: patronBusqueda(filtros.search) },
       );
     }
+    if (filtros.empresaId) consulta.andWhere('s.empresa_id = :empresaId', { empresaId: filtros.empresaId });
+    if (filtros.marcaId) consulta.andWhere('s.marca_id = :marcaId', { marcaId: filtros.marcaId });
     if (filtros.sucursalId) consulta.andWhere('u.sucursal_id = :sucursalId', { sucursalId: filtros.sucursalId });
     if (filtros.areaId) consulta.andWhere('p.area_id = :areaId', { areaId: filtros.areaId });
     if (filtros.puestoId) consulta.andWhere('em.puesto_id = :puestoId', { puestoId: filtros.puestoId });

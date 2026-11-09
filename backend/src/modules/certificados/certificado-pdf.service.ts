@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import path from 'node:path';
 import pdfmake from 'pdfmake';
 import type { Column, TDocumentDefinitions } from 'pdfmake/interfaces.js';
@@ -98,7 +99,7 @@ export class CertificadoPdfService {
   private readonly zonaHoraria: string;
 
   constructor(config: ConfigService) {
-    this.zonaHoraria = config.get<string>('zonaHoraria', 'America/Mexico_City');
+    this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
     //las imagenes van en la plantilla: nada de lo que lleva un certificado puede pedir una url o un archivo
     pdfmake.setUrlAccessPolicy(() => false);
     pdfmake.setLocalAccessPolicy((ruta) => path.resolve(ruta).startsWith(FUENTES));

@@ -12,6 +12,15 @@ export class QueryEmpleadosDto extends PaginationQueryDto {
   @MaxLength(100)
   search?: string;
 
+  //empresa, marca y sucursal vienen del selector de la barra superior; solo reducen el alcance
+  @IsOptional()
+  @IsUUID('all', { message: 'La empresa no es válida.' })
+  empresaId?: string;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'La marca no es válida.' })
+  marcaId?: string;
+
   @IsOptional()
   @IsUUID('all', { message: 'La sucursal no es válida.' })
   sucursalId?: string;

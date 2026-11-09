@@ -6,8 +6,8 @@ import { fileTypeFromBuffer, fileTypeFromFile } from 'file-type';
 import { randomUUID } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import sharp from 'sharp';
-import { QueryFailedError } from 'typeorm';
 import { ROLES } from '../../common/constants/roles.js';
+import { esErrorDePostgres, PG_LLAVE_FORANEA } from '../../common/utils/postgres.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { AlmacenamientoService } from './almacenamiento.service.js';
@@ -23,7 +23,6 @@ const PORTADA_LADO_MAYOR_PX = 1280;
 //logotipo y firma de una empresa: PNG porque pdfmake no incrusta WebP, y conserva la transparencia
 export const IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024;
 const IMAGEN_EMPRESA_LADO_MAYOR_PX = 1200;
-const PG_REFERENCIA_EN_USO = '23503';
 const IMAGEN_TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 
 // Archivos de materiales: el limite de Multer es el mayor; el de cada tipo se revisa con su tipo real
@@ -132,7 +131,7 @@ export class ArchivosService {
     try {
       await this.eliminar(archivoId);
     } catch (error) {
-      if (!(error instanceof QueryFailedError) || (error.driverError as { code?: string }).code !== PG_REFERENCIA_EN_USO) throw error;
+      if (!esErrorDePostgres(error, PG_LLAVE_FORANEA)) throw error;
     }
   }
 

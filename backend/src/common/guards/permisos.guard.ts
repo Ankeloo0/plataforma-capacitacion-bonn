@@ -1,13 +1,13 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { ERROR_SIN_PERMISO } from '../constants/errores.js';
 import type { Permiso } from '../constants/permisos.js';
 import { ROLES } from '../constants/roles.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { PERMISO_NO_REQUERIDO_KEY, REQUIERE_PERMISO_KEY } from '../decorators/requiere-permiso.decorator.js';
 import type { UsuarioSesion } from '../interfaces/usuario-sesion.interface.js';
 
-const SIN_PERMISO = { message: 'No tienes permiso para esta acción.', code: 'SIN_PERMISO' };
 
 // Corre despues de RolesGuard. Solo revisa a los administradores: el superusuario puede todo
 // y el empleado ya quedo limitado por @Roles. Una ruta de administrador sin @RequierePermiso
@@ -31,10 +31,10 @@ export class PermisosGuard implements CanActivate {
       this.logger.error(
         `La ruta ${context.getClass().name}.${context.getHandler().name} admite administradores sin declarar permisos; se rechaza.`,
       );
-      throw new ForbiddenException(SIN_PERMISO);
+      throw new ForbiddenException(ERROR_SIN_PERMISO);
     }
     if (!requeridos.some((permiso) => usuario.permisos.includes(permiso))) {
-      throw new ForbiddenException(SIN_PERMISO);
+      throw new ForbiddenException(ERROR_SIN_PERMISO);
     }
     return true;
   }

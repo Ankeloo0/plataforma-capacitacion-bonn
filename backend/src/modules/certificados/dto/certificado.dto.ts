@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { Recortar } from '../../../common/utils/transformaciones.js';
 import type { Certificado } from '../certificados.repository.js';
@@ -10,6 +10,19 @@ export class QueryCertificadosDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(150)
   search?: string;
+
+  //del selector de la barra superior, por la sucursal actual del empleado
+  @IsOptional()
+  @IsUUID('all', { message: 'La empresa no es válida.' })
+  empresaId?: string;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'La marca no es válida.' })
+  marcaId?: string;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'La sucursal no es válida.' })
+  sucursalId?: string;
 }
 
 export class CertificadoResponseDto {

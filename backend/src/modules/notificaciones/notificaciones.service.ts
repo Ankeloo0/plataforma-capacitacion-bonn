@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { Cron } from '@nestjs/schedule';
 import type { EntityManager } from 'typeorm';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
@@ -20,7 +21,7 @@ export class NotificacionesService {
     private readonly notificacionesRepository: NotificacionesRepository,
     config: ConfigService,
   ) {
-    this.zonaHoraria = config.get<string>('zonaHoraria', 'America/Mexico_City');
+    this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
     this.diasAntesDeVencer = config.get<number>('notificaciones.diasAntesDeVencer', 7);
   }
 
