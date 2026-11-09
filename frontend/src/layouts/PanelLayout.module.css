@@ -40,8 +40,8 @@
   padding: var(--esp-8) var(--esp-5) var(--esp-5);
   /* reticula de puntos apenas visible sobre el degradado */
   background:
-    radial-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1.4px) 0 0 / 22px 22px,
-    radial-gradient(120% 60% at 0% 0%, rgb(74 143 212 / 0.16), transparent 60%),
+    var(--noche-reticula),
+    var(--noche-brillo),
     var(--noche-degradado);
   color: var(--sobre-noche-texto);
 }
@@ -76,7 +76,7 @@
   color: var(--sobre-noche-suave);
   font-size: var(--texto-xs);
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: var(--espaciado-versalitas-amplio);
   text-transform: uppercase;
 }
 
@@ -130,8 +130,8 @@
 /* La opcion activa: velo claro con borde fino y el icono en dorado */
 .activa,
 .activa:hover {
-  border-color: rgb(212 173 98 / 0.28);
-  background: linear-gradient(90deg, rgb(212 173 98 / 0.16), rgb(255 255 255 / 0.05));
+  border-color: var(--dorado-borde);
+  background: linear-gradient(90deg, var(--dorado-velo), var(--sobre-noche-velo-suave));
   color: var(--fondo);
   font-weight: 500;
 }
@@ -151,7 +151,7 @@
   padding: var(--esp-4);
   border: 1px solid var(--sobre-noche-linea);
   border-radius: var(--radio-lg);
-  background: rgb(255 255 255 / 0.05);
+  background: var(--sobre-noche-velo-suave);
   color: var(--fondo);
 }
 
@@ -402,7 +402,7 @@
   padding: 0;
   border: 0;
   background:
-    radial-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    var(--noche-reticula),
     var(--noche-degradado);
   color: var(--sobre-noche-texto);
   box-shadow: var(--sombra-2);

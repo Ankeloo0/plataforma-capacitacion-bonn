@@ -10,7 +10,7 @@
   border-radius: 50%;
   background: var(--fondo);
   color: var(--gris-800);
-  box-shadow: 0 1px 2px rgb(15 31 61 / 0.04);
+  box-shadow: var(--sombra-control);
   transition: background-color var(--dur-rapida) var(--curva-salida), border-color var(--dur-rapida) var(--curva-salida);
 }
 

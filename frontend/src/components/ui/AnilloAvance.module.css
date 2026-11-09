@@ -41,7 +41,7 @@
 .leyenda {
   font-size: var(--texto-xs);
   font-weight: 500;
-  letter-spacing: 0.22em;
+  letter-spacing: var(--espaciado-versalitas-amplio);
   text-transform: uppercase;
 }
 
@@ -55,11 +55,11 @@
 
 /* Sobre azul noche: pista translucida y arco dorado */
 .noche .pista {
-  stroke: rgb(255 255 255 / 0.12);
+  stroke: var(--sobre-noche-linea);
 }
 
 .noche .paradaInicio {
-  stop-color: #f3e3bd;
+  stop-color: var(--dorado-50);
 }
 
 .noche .paradaFin {
@@ -80,7 +80,7 @@
 }
 
 .claro .paradaInicio {
-  stop-color: #4a8fd4;
+  stop-color: var(--azul-cielo);
 }
 
 .claro .paradaFin {

@@ -7,21 +7,33 @@
   /* Azul noche y dorado (rediseno 2026-11): marca de la barra lateral y de los momentos de logro */
   --noche-900: #0f1f3d;
   --noche-800: #152b55;
+  --noche-850: #13284f;
   --noche-700: #1c3f7a;
-  --noche-degradado: linear-gradient(180deg, var(--noche-900) 0%, #13284f 55%, var(--noche-800) 100%);
-  --noche-hero: linear-gradient(125deg, var(--noche-900) 0%, var(--noche-700) 60%, #2a5ea8 100%);
+  --noche-600: #2a5ea8;
+  --azul-cielo: #4a8fd4;
+  --noche-degradado: linear-gradient(180deg, var(--noche-900) 0%, var(--noche-850) 55%, var(--noche-800) 100%);
+  --noche-hero: linear-gradient(125deg, var(--noche-900) 0%, var(--noche-700) 60%, var(--noche-600) 100%);
+  /* reticula de puntos y brillo de la esquina: textura de las superficies azul noche */
+  --noche-reticula: radial-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1.4px) 0 0 / 22px 22px;
+  --noche-brillo: radial-gradient(120% 60% at 0% 0%, rgb(74 143 212 / 0.16), transparent 60%);
   --sobre-noche-texto: rgb(255 255 255 / 0.92);
   --sobre-noche-suave: #a9b6cf;
   --sobre-noche-velo: rgb(255 255 255 / 0.07);
+  --sobre-noche-velo-suave: rgb(255 255 255 / 0.05);
   --sobre-noche-linea: rgb(255 255 255 / 0.12);
   --dorado: #d4ad62;
   --dorado-claro: #e3c07a;
   --dorado-texto: #8a6420;
-  --dorado-degradado: linear-gradient(135deg, #ecd08f 0%, var(--dorado) 55%, #c0924a 100%);
+  --dorado-50: #f3e3bd;
+  --dorado-200: #ecd08f;
+  --dorado-600: #c0924a;
+  --dorado-velo: rgb(212 173 98 / 0.16);
+  --dorado-borde: rgb(212 173 98 / 0.28);
+  --dorado-degradado: linear-gradient(135deg, var(--dorado-200) 0%, var(--dorado) 55%, var(--dorado-600) 100%);
   --crema: #faf3e3;
   --crema-borde: #ecd9ad;
   --crema-texto: #5c4310;
-  --avance-degradado: linear-gradient(90deg, var(--noche-700), #4a8fd4);
+  --avance-degradado: linear-gradient(90deg, var(--noche-700), var(--azul-cielo));
 
   --degradado-marca: linear-gradient(90deg, #9f472a, #c47844 22%, #c5925f 40%, #497398 60%, #6aa9d3 78%, #652b46);
 
@@ -35,7 +47,6 @@
   --fondo-secundario: var(--gris-50);
   /* lienzo del panel, detras de las tarjetas blancas */
   --lienzo: #f4f6fa;
-  --fondo-terciario: var(--gris-400);
   --texto: var(--gris-900);
   --texto-secundario: var(--gris-600);
   --texto-terciario: var(--gris-500);
@@ -46,7 +57,6 @@
   --azul-degradado: linear-gradient(180deg, var(--color-marca) 55%, var(--color-marca-hover));
   --sobre-azul-texto: rgb(255 255 255 / 0.88);
   --sobre-azul-suave: rgb(255 255 255 / 0.72);
-  --sobre-azul-velo: rgb(255 255 255 / 0.1);
   --sobre-azul-linea: rgb(255 255 255 / 0.2);
 
   /* Estados */
@@ -72,6 +82,8 @@
   --titulo-pagina: 2.5rem; --titulo-marca: 3rem; --titulo-tarjeta: 1.75rem;
   /* etiquetas en versalitas encima de titulos y en encabezados de tabla */
   --espaciado-versalitas: 0.14em;
+  /* versalitas de marca: nombre, grupos del menu, leyendas del anillo */
+  --espaciado-versalitas-amplio: 0.2em;
 
   /* Espacio */
   --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 20px; --esp-6: 24px;
@@ -83,6 +95,16 @@
   --sombra-2: 0 4px 12px rgb(19 28 36 / 0.08), 0 12px 32px rgb(19 28 36 / 0.10);
   /* tarjetas de contenido: sombra apenas visible, del color de la tinta noche */
   --sombra-tarjeta: 0 1px 2px rgb(15 31 61 / 0.04), 0 8px 24px rgb(15 31 61 / 0.06);
+  /* controles blancos de la barra superior: apenas despegados del fondo */
+  --sombra-control: 0 1px 2px rgb(15 31 61 / 0.04);
+  --sombra-boton: 0 1px 2px rgb(15 31 61 / 0.12), 0 4px 12px rgb(34 83 128 / 0.18);
+  --sombra-boton-dorado: 0 1px 2px rgb(0 0 0 / 0.16), 0 8px 20px rgb(212 173 98 / 0.28);
+  --sombra-pildora-activa: 0 2px 8px rgb(15 31 61 / 0.18);
+  --sombra-monograma: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 16px rgb(0 0 0 / 0.25);
+  --sombra-hero: 0 24px 48px rgb(15 31 61 / 0.18);
+  /* halo de los campos con foco */
+  --halo-foco: 0 0 0 3px rgb(34 83 128 / 0.16);
+  --halo-foco-critico: 0 0 0 3px rgb(187 9 22 / 0.14);
   --borde-tarjeta: rgb(15 31 61 / 0.06);
   --foco: 0 0 0 2px var(--fondo), 0 0 0 4px var(--color-marca);
   /* fondo detras de dialogos, panel lateral y cajon */

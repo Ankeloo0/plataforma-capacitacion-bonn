@@ -38,7 +38,7 @@
 
 .control:focus {
   border-color: var(--color-marca);
-  box-shadow: 0 0 0 3px rgb(34 83 128 / 0.16);
+  box-shadow: var(--halo-foco);
 }
 
 .limpiar {

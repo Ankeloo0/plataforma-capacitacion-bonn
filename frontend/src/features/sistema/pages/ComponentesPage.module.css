@@ -117,7 +117,7 @@
   border-radius: var(--radio-xl);
   background: var(--noche-hero);
   color: var(--fondo);
-  box-shadow: 0 24px 48px rgb(15 31 61 / 0.18);
+  box-shadow: var(--sombra-hero);
 }
 
 .nocheTexto {
@@ -135,7 +135,7 @@
   padding: 0 var(--esp-4);
   border: 1px solid var(--sobre-noche-linea);
   border-radius: var(--radio-pildora);
-  background: rgb(255 255 255 / 0.06);
+  background: var(--sobre-noche-velo);
   font-weight: 500;
 }
 

@@ -41,7 +41,7 @@
 /* Foco: borde azul Bonn con un halo suave que no mueve el contenido */
 .control:focus {
   border-color: var(--color-marca);
-  box-shadow: 0 0 0 3px rgb(34 83 128 / 0.16);
+  box-shadow: var(--halo-foco);
 }
 
 .control[aria-invalid='true'] {
@@ -49,7 +49,7 @@
 }
 
 .control[aria-invalid='true']:focus {
-  box-shadow: 0 0 0 3px rgb(187 9 22 / 0.14);
+  box-shadow: var(--halo-foco-critico);
 }
 
 .control:disabled,
@@ -115,7 +115,7 @@
 
 .lista:focus {
   border-color: var(--color-marca);
-  box-shadow: 0 0 0 3px rgb(34 83 128 / 0.16);
+  box-shadow: var(--halo-foco);
 }
 
 .lista[aria-invalid='true'] {

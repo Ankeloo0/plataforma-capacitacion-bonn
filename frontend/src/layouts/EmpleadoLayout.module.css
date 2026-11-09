@@ -91,7 +91,7 @@
 .activa:hover {
   background: var(--noche-900);
   color: var(--fondo);
-  box-shadow: 0 2px 8px rgb(15 31 61 / 0.18);
+  box-shadow: var(--sombra-pildora-activa);
 }
 
 .barra > :last-child {
