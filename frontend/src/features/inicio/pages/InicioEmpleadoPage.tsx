@@ -15,6 +15,7 @@ import { TarjetaMiCurso } from '../../aprendizaje/components/TarjetaMiCurso';
 import { aprendizajeService } from '../../aprendizaje/services/aprendizaje.service';
 import type { FiltrosMisCursos, MiCurso } from '../../aprendizaje/types/aprendizaje.types';
 import { useAuthStore } from '../../auth/stores/auth.store';
+import type { Perfil } from '../../auth/types/auth.types';
 import { HeroEmpleado, type ConteosEmpleado } from '../components/HeroEmpleado';
 import styles from './InicioEmpleadoPage.module.css';
 
@@ -75,16 +76,15 @@ export function InicioEmpleadoPage() {
   const buscar = useCallback((search: string) => cambiarFiltros({ search }), [cambiarFiltros]);
 
   if (!usuario) return null;
-  const { sucursal, empleado } = usuario;
   const resultado = consulta.datos;
 
   return (
     <>
       <HeroEmpleado
         nombre={usuario.nombres}
-        alcance={sucursal ? `${empleado ? `${empleado.puesto.nombre} · ` : ''}${sucursal.nombre} · ${sucursal.empresa.nombre}` : null}
+        alcance={alcanceDelEmpleado(usuario)}
         resumen={obligatorios.datos ? resumenObligatorios(obligatorios.datos.meta.total, obligatorios.datos.data[0]) : null}
-        conteos={conteos.datos && obligatorios.datos ? { ...conteos.datos, obligatoriosPendientes: obligatorios.datos.meta.total } : null}
+        conteos={unirConteos(conteos.datos, obligatorios.datos?.meta.total)}
         alFiltrar={(filtro) => cambiarFiltros({ filtro, search: '' })}
       />
 
@@ -174,4 +174,15 @@ async function contarMisCursos(): Promise<Omit<ConteosEmpleado, 'obligatoriosPen
   const total = (filtro: FiltrosMisCursos['filtro']) => aprendizajeService.listar({ page: 1, limit: 1, search: '', filtro }).then((p) => p.meta.total);
   const [obligatorios, enProceso, porVencer, completados] = await Promise.all([total('obligatorios'), total('enProceso'), total('porVencer'), total('completados')]);
   return { obligatorios, enProceso, porVencer, completados };
+}
+
+//"Asesor de servicio · VW Bonn Oaxaca · Grupo Bonn"
+function alcanceDelEmpleado({ sucursal, empleado }: Perfil): string | null {
+  if (!sucursal) return null;
+  return `${empleado ? `${empleado.puesto.nombre} · ` : ''}${sucursal.nombre} · ${sucursal.empresa.nombre}`;
+}
+
+function unirConteos(conteos: Omit<ConteosEmpleado, 'obligatoriosPendientes'> | null, pendientes: number | undefined): ConteosEmpleado | null {
+  if (!conteos || pendientes === undefined) return null;
+  return { ...conteos, obligatoriosPendientes: pendientes };
 }
