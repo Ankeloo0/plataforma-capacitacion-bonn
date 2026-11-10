@@ -1,4 +1,4 @@
-import { Award, CircleAlert, CircleCheck, Clock, Target } from 'lucide-react';
+import { Award, CircleAlert, CircleCheck, Clock, Target, Timer } from 'lucide-react';
 import { TarjetaIndicador } from '../../../components/ui/TarjetaIndicador';
 import type { ResumenDashboard } from '../types/dashboard.types';
 import { cifra, comparar, plural, porcentaje, type Comparacion } from '../utils/cifras';
@@ -34,12 +34,9 @@ export function IndicadoresHoy({ resumen }: { resumen: ResumenDashboard }) {
   );
 }
 
-// Certificados, horas y aprobacion, del periodo y comparados con el anterior
-export function IndicadoresPeriodo({ resumen }: { resumen: ResumenDashboard }) {
+// Certificados y horas, del periodo y comparados con el anterior
+export function IndicadoresActividad({ resumen }: { resumen: ResumenDashboard }) {
   const contra = textoPeriodo(resumen.periodoAnterior);
-  const primerIntento = porcentaje(resumen.aprobacionPrimerIntento.actual);
-  const primerIntentoAntes = porcentaje(resumen.aprobacionPrimerIntento.anterior);
-
   return (
     <div className={styles.franja}>
       <TarjetaIndicador
@@ -58,6 +55,18 @@ export function IndicadoresPeriodo({ resumen }: { resumen: ResumenDashboard }) {
         detalle={textoPeriodo(resumen.periodo)}
         comparacion={tendencia(comparar(resumen.horas.actual, resumen.horas.anterior, ' h', contra))}
       />
+    </div>
+  );
+}
+
+// Aprobacion al primer intento comparada con el periodo anterior, y tiempo para completar del periodo
+export function IndicadoresCursos({ resumen }: { resumen: ResumenDashboard }) {
+  const contra = textoPeriodo(resumen.periodoAnterior);
+  const primerIntento = porcentaje(resumen.aprobacionPrimerIntento.actual);
+  const primerIntentoAntes = porcentaje(resumen.aprobacionPrimerIntento.anterior);
+
+  return (
+    <div className={styles.franja}>
       <TarjetaIndicador
         icono={Target}
         tono="info"
@@ -69,6 +78,13 @@ export function IndicadoresPeriodo({ resumen }: { resumen: ResumenDashboard }) {
             ? { tendencia: 'igual', texto: `Sin intentos en ${contra}` }
             : tendencia(comparar(primerIntento, primerIntentoAntes, ' pts', contra))
         }
+      />
+      <TarjetaIndicador
+        icono={Timer}
+        tono="info"
+        etiqueta="Días para completar un curso"
+        valor={cifra(resumen.diasParaCompletar)}
+        detalle={`${textoPeriodo(resumen.periodo)} · promedio`}
       />
     </div>
   );

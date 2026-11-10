@@ -54,10 +54,83 @@ export type Atajo = 'mes' | 'mes-anterior' | 'tres-meses' | 'ano' | 'rango';
 
 //los filtros de la pagina (en la url); empresa, marca y sucursal vienen de la barra superior
 export interface FiltrosDashboard {
+  seccion: SeccionDashboard;
   atajo: Atajo;
   desde: string;
   hasta: string;
   areaId: string;
   puestoId: string;
   cursoId: string;
+}
+
+//las tres pestanas del dashboard, una por pregunta
+export type SeccionDashboard = 'cumplimiento' | 'actividad' | 'cursos';
+
+//listas para actuar, top 5
+export type TipoLista = 'por-vencer' | 'rezagados' | 'menor-finalizacion' | 'abandono' | 'reprobacion' | 'consultados' | 'mayor-avance';
+
+export interface CursoPorVencer {
+  id: string;
+  titulo: string;
+  venceEl: string;
+  empleados: number;
+}
+
+export interface EmpleadoRezagado {
+  id: string;
+  nombre: string;
+  puesto: string;
+  sucursal: string;
+  vencidas: number;
+  sinIniciar: number;
+}
+
+export interface CursoFinalizacion {
+  id: string;
+  titulo: string;
+  completadas: number;
+  asignadas: number;
+}
+
+export interface CursoAbandono {
+  id: string;
+  titulo: string;
+  abandonadas: number;
+  enProceso: number;
+}
+
+export interface EvaluacionReprobacion {
+  id: string;
+  titulo: string;
+  curso: string;
+  intentos: number;
+  reprobados: number;
+  intentosParaAprobar: number | null;
+}
+
+export interface MaterialConsultado {
+  id: string;
+  titulo: string;
+  curso: string;
+  consultas: number;
+  empleados: number;
+}
+
+export interface EmpleadoAvance {
+  id: string;
+  nombre: string;
+  puesto: string;
+  sucursal: string;
+  avance: number;
+  cursos: number;
+}
+
+export interface FilasPorLista {
+  'por-vencer': CursoPorVencer[];
+  rezagados: EmpleadoRezagado[];
+  'menor-finalizacion': CursoFinalizacion[];
+  abandono: CursoAbandono[];
+  reprobacion: EvaluacionReprobacion[];
+  consultados: MaterialConsultado[];
+  'mayor-avance': EmpleadoAvance[];
 }

@@ -9,20 +9,21 @@ import { useConsulta } from '../../../hooks/useConsulta';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
 import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
-import { FiltroPeriodo } from '../components/FiltroPeriodo';
 import { FiltrosDashboard } from '../components/FiltrosDashboard';
-import { PanelesHoy } from '../components/PanelesHoy';
-import { PanelesPeriodo } from '../components/PanelesPeriodo';
-import { SeccionDashboard } from '../components/SeccionDashboard';
+import { SeccionesDashboard } from '../components/SeccionesDashboard';
 import { dashboardService, type ConsultaDashboard } from '../services/dashboard.service';
-import type { Atajo, FiltrosDashboard as Filtros } from '../types/dashboard.types';
+import type { Atajo, FiltrosDashboard as Filtros, SeccionDashboard } from '../types/dashboard.types';
 import { plural } from '../utils/cifras';
-import { ATAJOS, hoy, periodoDeAtajo, textoPeriodo } from '../utils/periodo';
+import { ATAJOS, hoy, periodoDeAtajo } from '../utils/periodo';
 import styles from './DashboardPage.module.css';
+
+const SECCIONES: SeccionDashboard[] = ['cumplimiento', 'actividad', 'cursos'];
 
 function leerFiltros(params: URLSearchParams): Filtros {
   const atajo = params.get('periodo');
+  const seccion = params.get('seccion');
   return {
+    seccion: SECCIONES.includes(seccion as SeccionDashboard) ? (seccion as SeccionDashboard) : 'cumplimiento',
     atajo: ATAJOS.some((a) => a.valor === atajo) ? (atajo as Atajo) : 'mes',
     desde: params.get('desde') ?? '',
     hasta: params.get('hasta') ?? '',
@@ -69,6 +70,7 @@ export function DashboardPage() {
     (cambios: Partial<Filtros>) => {
       const siguientes = { ...filtros, ...cambios };
       const nuevos = new URLSearchParams();
+      if (siguientes.seccion !== 'cumplimiento') nuevos.set('seccion', siguientes.seccion);
       if (siguientes.atajo !== 'mes') nuevos.set('periodo', siguientes.atajo);
       if (siguientes.atajo === 'rango') {
         if (siguientes.desde) nuevos.set('desde', siguientes.desde);
@@ -134,22 +136,7 @@ export function DashboardPage() {
 
       {contenido && (
         <div className={styles.cuerpo} aria-busy={datos.estado === 'cargando'}>
-          <SeccionDashboard
-            etiqueta="A la fecha de hoy"
-            titulo="Estado de la capacitación"
-            descripcion="Cómo están hoy las asignaciones. No cambia con el periodo."
-          >
-            <PanelesHoy resumen={contenido.resumen} areas={contenido.areas} />
-          </SeccionDashboard>
-
-          <SeccionDashboard
-            etiqueta="Por periodo"
-            titulo="Actividad del periodo"
-            descripcion={`${textoPeriodo(contenido.resumen.periodo)}, comparado con ${textoPeriodo(contenido.resumen.periodoAnterior)}.`}
-            accion={<FiltroPeriodo filtros={filtros} alCambiar={cambiarFiltros} />}
-          >
-            <PanelesPeriodo resumen={contenido.resumen} areas={contenido.areas} meses={contenido.meses} tiempos={contenido.tiempos} periodo={periodo} />
-          </SeccionDashboard>
+          <SeccionesDashboard contenido={contenido} consulta={consulta} filtros={filtros} periodo={periodo} alCambiar={cambiarFiltros} />
         </div>
       )}
     </>

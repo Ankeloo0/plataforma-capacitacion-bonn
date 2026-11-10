@@ -53,9 +53,9 @@
   transition: opacity var(--dur-media) var(--curva-salida);
 }
 
-/* entre las dos secciones, mas aire que entre sus tarjetas */
+/* pestanas, la pregunta de la seccion y su contenido */
 .cuerpo {
-  gap: var(--esp-12);
+  gap: var(--esp-4);
 }
 
 .rejilla {

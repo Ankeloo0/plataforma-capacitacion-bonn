@@ -38,6 +38,9 @@ function simular(datos: { resumen?: ResumenDashboard; areas?: AreaDashboard[] } 
     { mes: '2026-11', certificados: 37, horas: 118 },
   ]);
   vi.spyOn(dashboardService, 'tiempos').mockResolvedValue([]);
+  vi.spyOn(dashboardService, 'lista').mockImplementation(async (tipo) =>
+    tipo === 'rezagados' ? [{ id: 'em1', nombre: 'Ana Ruiz', puesto: 'Asesor', sucursal: 'Centro', vencidas: 2, sinIniciar: 1 }] : [],
+  );
   return vi.spyOn(dashboardService, 'opciones').mockResolvedValue({
     areas: [{ id: 'a1', nombre: 'Servicio' }],
     puestos: [{ id: 'p1', nombre: 'Asesor', areaId: 'a1' }],
@@ -63,24 +66,43 @@ describe('Dashboard', () => {
     expect(await screen.findByText('82 %')).toBeInTheDocument();
     expect(screen.getByText('82 de 100 asignaciones obligatorias')).toBeInTheDocument();
     expect(screen.getByText('9 empleados')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Actividad' }));
     expect(screen.getByText('+12 vs. 1–9 oct 2026')).toBeInTheDocument();
     expect(screen.getByText('−4 h vs. 1–9 oct 2026')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Cursos' }));
     expect(screen.getByText('Sin intentos en 1–9 oct 2026')).toBeInTheDocument();
     const contexto = screen.getByRole('list', { name: 'Contexto' });
     expect(within(contexto).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['134 empleados activos', '12 cursos asignados', '5 áreas']);
   });
 
-  it('separa lo que se mide a hoy de lo que depende del periodo, y el periodo solo vive en su sección', async () => {
+  it('tres pestañas por pregunta: el periodo solo aparece donde se usa y la pestaña vive en la URL', async () => {
     simular();
     abrir();
-    const hoy = await screen.findByRole('region', { name: 'Estado de la capacitación' });
-    const delPeriodo = screen.getByRole('region', { name: 'Actividad del periodo' });
+    expect(await screen.findByRole('tab', { name: 'Cumplimiento' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Asignaciones vencidas')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Periodo')).not.toBeInTheDocument();
 
-    expect(within(hoy).getByText('Asignaciones vencidas')).toBeInTheDocument();
-    expect(within(hoy).queryByLabelText('Periodo')).not.toBeInTheDocument();
-    expect(within(delPeriodo).getByText('Certificados emitidos')).toBeInTheDocument();
-    expect(within(delPeriodo).getByLabelText('Periodo')).toBeInTheDocument();
-    expect(within(delPeriodo).getByText('1–9 nov 2026, comparado con 1–9 oct 2026.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Actividad' }));
+    expect(screen.getByRole('tab', { name: 'Actividad' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Periodo')).toBeInTheDocument();
+    expect(screen.getByText(/1–9 nov 2026, comparado con 1–9 oct 2026\./)).toBeInTheDocument();
+    expect(screen.queryByText('Asignaciones vencidas')).not.toBeInTheDocument();
+  });
+
+  it('las listas para actuar de cada pestaña llevan a la ficha si hay permiso', async () => {
+    simular();
+    abrir();
+    const rezagados = await screen.findByRole('region', { name: 'Empleados rezagados' });
+    expect(await within(rezagados).findByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/empleados/em1');
+    expect(within(rezagados).getByText('2 vencidas · 1 sin iniciar')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Cursos por vencer' })).getByText('Ningún curso vence en los próximos días.')).toBeInTheDocument();
+    expect(dashboardService.lista).toHaveBeenCalledWith('mayor-avance', expect.anything());
+    expect(dashboardService.lista).not.toHaveBeenCalledWith('reprobacion', expect.anything());
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Cursos' }));
+    await waitFor(() => expect(dashboardService.lista).toHaveBeenCalledWith('reprobacion', expect.anything()));
+    expect(await screen.findByRole('region', { name: 'Contenidos más consultados' })).toBeInTheDocument();
   });
 
   it('cada gráfica se puede ver como tabla, con las áreas de menor a mayor cumplimiento', async () => {
@@ -100,14 +122,14 @@ describe('Dashboard', () => {
   it('sin asignaciones, explica que no hay datos en lugar de una gráfica vacía', async () => {
     simular({ resumen: resumen({ finalizacion: { parte: 0, total: 0 }, cumplimientoObligatorios: { parte: 0, total: 0 } }), areas: [] });
     abrir();
-    expect(await screen.findByText('Todavía no hay asignaciones con estos filtros.')).toBeInTheDocument();
+    expect(await screen.findAllByText('Sin datos con estos filtros.')).toHaveLength(2);
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
   });
 
   it('los filtros viven en la URL y el selector de la barra superior se manda a la API', async () => {
     simular();
     useSeleccionStore.setState({ seleccion: { tipo: 'EMPRESA', id: 'e1', nombre: 'Grupo Bonn' } });
-    abrir('/?periodo=rango&desde=2026-03-01&hasta=2026-03-31&areaId=a1');
+    abrir('/?seccion=actividad&periodo=rango&desde=2026-03-01&hasta=2026-03-31&areaId=a1');
 
     expect(await screen.findByText('Grupo Bonn')).toBeInTheDocument();
     await waitFor(() =>

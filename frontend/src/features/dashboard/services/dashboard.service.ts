@@ -1,6 +1,6 @@
 import { apiClient } from '../../../services/api/client';
 import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
-import type { AreaDashboard, CursoTiempo, MesDashboard, OpcionesDashboard, Periodo, ResumenDashboard } from '../types/dashboard.types';
+import type { AreaDashboard, CursoTiempo, FilasPorLista, MesDashboard, OpcionesDashboard, Periodo, ResumenDashboard, TipoLista } from '../types/dashboard.types';
 
 export interface ConsultaDashboard extends FiltroSucursales {
   periodo: Periodo;
@@ -32,6 +32,7 @@ export const dashboardService = {
   areas: (c: ConsultaDashboard) => pedir<AreaDashboard[]>('areas', c),
   tendencias: (c: ConsultaDashboard) => pedir<MesDashboard[]>('tendencias', c),
   tiempos: (c: ConsultaDashboard) => pedir<CursoTiempo[]>('tiempos', c),
+  lista: <T extends TipoLista>(tipo: T, c: ConsultaDashboard) => pedir<FilasPorLista[T]>(`listas/${tipo}`, c),
 
   //los cursos dependen del area y el puesto elegidos
   async opciones(sucursales: FiltroSucursales, filtros: { areaId?: string; puestoId?: string } = {}): Promise<OpcionesDashboard> {

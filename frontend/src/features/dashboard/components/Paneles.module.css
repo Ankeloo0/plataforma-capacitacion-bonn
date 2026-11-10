@@ -4,6 +4,13 @@
   gap: var(--esp-6);
 }
 
+/* tres listas lado a lado en escritorio ancho */
+.rejillaTres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-6);
+}
+
 .tiempo {
   display: flex;
   flex-direction: column;
@@ -28,6 +35,12 @@
 .promedioTexto {
   color: var(--gris-600);
   font-size: var(--texto-sm);
+}
+
+@media (max-width: 1279px) {
+  .rejillaTres {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 1023px) {

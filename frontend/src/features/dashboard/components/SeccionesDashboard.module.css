@@ -1,0 +1,33 @@
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-3);
+}
+
+.pregunta {
+  max-width: 80ch;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+}
+
+.panel {
+  display: flex;
+  margin-top: var(--esp-4);
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+
+@media (max-width: 639px) {
+  .periodo {
+    width: 100%;
+  }
+}
