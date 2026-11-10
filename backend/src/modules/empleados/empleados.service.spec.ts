@@ -1,6 +1,7 @@
 import { NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import type { AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
 import type { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { CatalogoService } from '../catalogo/catalogo.service.js';
 import type { AlcanceService } from '../usuarios/alcance.service.js';
@@ -53,6 +54,7 @@ function crear(empleado: Partial<Empleado> | null = { id: 'e1', usuarioId: 'u1',
     alcance as unknown as AlcanceService,
     catalogo as unknown as CatalogoService,
     asignaciones as unknown as AsignacionesService,
+    {} as AprendizajeService,
     dataSource as unknown as DataSource,
   );
   vi.spyOn(servicio, 'obtener').mockResolvedValue({} as never);

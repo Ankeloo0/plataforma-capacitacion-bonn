@@ -322,6 +322,33 @@ describe('Dashboard: KPIs y gráficas', () => {
       expect(avance.map((f: { id: string }) => f.id)).toContain(e2.empleadoId);
     });
 
+    it('resumen del empleado: el suyo en el inicio y el de otro en su ficha, solo en el alcance', async () => {
+      const { e1, e2, adminB } = await escenario();
+      const cookieE1 = await iniciarSesion(e2e.app, e1);
+      const propio = (await http().get('/api/v1/mis-cursos/resumen').set('Cookie', cookieE1).expect(200)).body;
+      expect(propio).toEqual({
+        obligatorios: 1,
+        obligatoriosPendientes: 0,
+        proximoVencimiento: null,
+        asignados: 2,
+        sinIniciar: 1,
+        enProceso: 0,
+        vencidos: 0,
+        completados: 1,
+        porVencer: 0,
+        certificados: 1,
+        horas: 2.5,
+      });
+
+      //e2 empezo Seguridad pero ya vencio: cuenta como vencido, no en proceso
+      const ficha = (await http().get(`/api/v1/empleados/${e2.empleadoId}/resumen`).set('Cookie', superCookie).expect(200)).body;
+      expect(ficha).toMatchObject({ obligatoriosPendientes: 1, vencidos: 1, enProceso: 0, sinIniciar: 1, certificados: 0, horas: 0 });
+      expect(ficha.proximoVencimiento).toEqual({ fecha: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), vencido: true });
+
+      const cookieB = await iniciarSesion(e2e.app, adminB);
+      await http().get(`/api/v1/empleados/${e2.empleadoId}/resumen`).set('Cookie', cookieB).expect(404);
+    });
+
     it('una lista que no existe es 400', async () => {
       await pedir('listas/otra', superCookie).expect(400);
     });

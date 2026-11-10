@@ -4,6 +4,8 @@ import { DataSource } from 'typeorm';
 import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
+import type { ResumenEmpleadoDto } from '../aprendizaje/dto/resumen-empleado.dto.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import { AlcanceService } from '../usuarios/alcance.service.js';
@@ -25,8 +27,15 @@ export class EmpleadosService {
     private readonly alcanceService: AlcanceService,
     private readonly catalogoService: CatalogoService,
     private readonly asignacionesService: AsignacionesService,
+    private readonly aprendizajeService: AprendizajeService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
+
+  //su avance en la ficha (sustituye al filtro por empleado del dashboard); fuera del alcance, 404
+  async resumen(id: string, actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
+    const empleado = await this.buscarEnAlcance(id, actor);
+    return this.aprendizajeService.resumenDe(empleado.id);
+  }
 
   async listar(filtros: QueryEmpleadosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<EmpleadoResponseDto>> {
     if (!actor.alcance.sinLimite && actor.alcance.sucursalIds.length === 0) {

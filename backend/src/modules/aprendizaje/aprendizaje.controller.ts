@@ -6,6 +6,7 @@ import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.
 import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AprendizajeService } from './aprendizaje.service.js';
+import type { ResumenEmpleadoDto } from './dto/resumen-empleado.dto.js';
 import type { MiCursoDetalleResponseDto, MiCursoResponseDto } from './dto/mi-curso-response.dto.js';
 import { PosicionVideoDto, QueryMisCursosDto } from './dto/mis-cursos.dto.js';
 
@@ -25,6 +26,15 @@ export class AprendizajeController {
   @Get()
   listar(@Query() query: QueryMisCursosDto, @UsuarioActual() actor: UsuarioSesion): Promise<PaginatedResponseDto<MiCursoResponseDto>> {
     return this.aprendizajeService.misCursos(query, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Mi resumen',
+    description: 'Resumen del empleado: obligatorios y el próximo a vencer, cursos por estado a hoy, y certificados y horas acumulados.',
+  })
+  @Get('resumen')
+  resumen(@UsuarioActual() actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
+    return this.aprendizajeService.miResumen(actor);
   }
 
   @ApiOperation({

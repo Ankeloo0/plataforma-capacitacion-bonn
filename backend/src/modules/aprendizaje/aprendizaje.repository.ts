@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
+import type { ResumenEmpleadoDto } from './dto/resumen-empleado.dto.js';
 
 // Lo que entra en el avance de un curso: solo temas, materiales y evaluaciones visibles
 export interface ConteoAvance {
@@ -97,6 +98,44 @@ export class AprendizajeRepository {
        WHERE (e.curso_id = $2 OR (t.curso_id = $2 AND t.activo)) AND ${SE_PUEDE_PRESENTAR}`,
       [empleadoId, cursoId],
     );
+  }
+
+  //el resumen del empleado en una consulta; los estados siguen los filtros de sus cursos (en proceso = algun material completado)
+  async resumen(empleadoId: string, zonaHoraria: string): Promise<ResumenEmpleadoDto> {
+    const [fila] = await this.dataSource.query(
+      `WITH hoy AS (SELECT (now() AT TIME ZONE $2)::date AS dia),
+       mis AS (
+         SELECT v.fecha_limite, c.es_obligatorio,
+                EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id) AS completado,
+                EXISTS (SELECT 1 FROM progreso_materiales pm
+                        JOIN materiales m ON m.id = pm.material_id AND m.activo JOIN temas t ON t.id = m.tema_id AND t.activo
+                        WHERE t.curso_id = v.curso_id AND pm.empleado_id = v.empleado_id AND pm.completado_en IS NOT NULL) AS con_avance
+         FROM v_cursos_asignados v JOIN cursos c ON c.id = v.curso_id
+         WHERE v.empleado_id = $1
+       ),
+       pendiente AS (
+         SELECT m.fecha_limite, m.fecha_limite < hoy.dia AS vencido FROM mis m CROSS JOIN hoy
+         WHERE m.es_obligatorio AND NOT m.completado AND m.fecha_limite IS NOT NULL
+         ORDER BY m.fecha_limite LIMIT 1
+       )
+       SELECT count(*) FILTER (WHERE m.es_obligatorio)::int AS obligatorios,
+              count(*) FILTER (WHERE m.es_obligatorio AND NOT m.completado)::int AS "obligatoriosPendientes",
+              count(m.es_obligatorio)::int AS asignados,
+              count(*) FILTER (WHERE m.completado)::int AS completados,
+              count(*) FILTER (WHERE NOT m.completado AND m.fecha_limite < hoy.dia)::int AS vencidos,
+              count(*) FILTER (WHERE NOT m.completado AND coalesce(m.fecha_limite >= hoy.dia, true) AND m.con_avance)::int AS "enProceso",
+              count(*) FILTER (WHERE NOT m.completado AND coalesce(m.fecha_limite >= hoy.dia, true) AND NOT m.con_avance)::int AS "sinIniciar",
+              count(*) FILTER (WHERE NOT m.completado AND m.fecha_limite >= hoy.dia)::int AS "porVencer",
+              (SELECT to_char(fecha_limite, 'YYYY-MM-DD') FROM pendiente) AS "proximaFecha",
+              (SELECT vencido FROM pendiente) AS "proximoVencido",
+              (SELECT count(*)::int FROM certificados ce WHERE ce.empleado_id = $1) AS certificados,
+              (SELECT coalesce(sum(ce.duracion_horas), 0)::float FROM certificados ce WHERE ce.empleado_id = $1) AS horas
+       FROM hoy LEFT JOIN mis m ON true
+       GROUP BY hoy.dia`,
+      [empleadoId, zonaHoraria],
+    );
+    const { proximaFecha, proximoVencido, ...conteos } = fila;
+    return { ...conteos, proximoVencimiento: proximaFecha ? { fecha: proximaFecha, vencido: proximoVencido } : null };
   }
 
   // Los materiales del curso que el empleado ya completo, incluidos los ocultos

@@ -24,6 +24,7 @@ import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.inter
 import { FOTO_TAMANO_MAXIMO_BYTES } from '../archivos/archivos.service.js';
 import { ActualizarEmpleadoDto, CrearEmpleadoDto, QueryEmpleadosDto } from './dto/empleado.dto.js';
 import type { EmpleadoResponseDto } from './dto/empleado-response.dto.js';
+import type { ResumenEmpleadoDto } from '../aprendizaje/dto/resumen-empleado.dto.js';
 import { EmpleadosService } from './empleados.service.js';
 
 //activar, desactivar, desbloquear y restablecer la contrasena estan en /usuarios/:usuarioId
@@ -51,6 +52,16 @@ export class EmpleadosController {
   @Post()
   crear(@Body() dto: CrearEmpleadoDto, @UsuarioActual() actor: UsuarioSesion): Promise<EmpleadoResponseDto> {
     return this.empleadosService.crear(dto, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Resumen de capacitación de un empleado',
+    description: 'Sus obligatorios, sus cursos por estado a hoy, y sus certificados y horas acumulados. Solo de las sucursales del alcance.',
+  })
+  @RequierePermiso(PERMISOS.EMPLEADOS_VER)
+  @Get(':id/resumen')
+  resumen(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
+    return this.empleadosService.resumen(id, actor);
   }
 
   @ApiOperation({ summary: 'Ver la ficha de un empleado', description: 'Incluye quién lo dio de alta y quién lo modificó.' })

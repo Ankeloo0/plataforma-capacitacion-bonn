@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
@@ -16,6 +18,7 @@ import {
   materialesBloqueados,
 } from './avance.js';
 import type { QueryMisCursosDto } from './dto/mis-cursos.dto.js';
+import type { ResumenEmpleadoDto } from './dto/resumen-empleado.dto.js';
 import { MiCursoDetalleResponseDto, MiCursoResponseDto } from './dto/mi-curso-response.dto.js';
 
 const CURSO_NO_ENCONTRADO = { message: 'Este curso no existe o no lo tienes asignado.', code: 'CURSO_NO_ENCONTRADO' };
@@ -28,11 +31,26 @@ const SIN_AVANCE: ConteoAvance = { materiales: 0, completados: 0, evaluaciones: 
 //los cursos del empleado: solo los publicados que recibe hoy por algun destino, con su avance
 @Injectable()
 export class AprendizajeService {
+  private readonly zonaHoraria: string;
+
   constructor(
     private readonly aprendizajeRepository: AprendizajeRepository,
     private readonly asignacionesService: AsignacionesService,
     private readonly temasService: TemasService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
+  }
+
+  //resumen del empleado de la sesion
+  async miResumen(actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
+    return this.resumenDe(await this.exigirEmpleado(actor.id));
+  }
+
+  //quien lo pide ya comprobo que el empleado esta en su alcance
+  resumenDe(empleadoId: string): Promise<ResumenEmpleadoDto> {
+    return this.aprendizajeRepository.resumen(empleadoId, this.zonaHoraria);
+  }
 
   async misCursos(filtros: QueryMisCursosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<MiCursoResponseDto>> {
     const { cursos, total } = await this.asignacionesService.cursosDeEmpleado(actor.id, {
