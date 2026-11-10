@@ -1,0 +1,22 @@
+/* el nombre del grupo como enlace para bajar un nivel */
+.bajar {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-marca);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bajar:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bajar:focus-visible {
+  border-radius: var(--radio-sm);
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}

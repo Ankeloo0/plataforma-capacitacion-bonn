@@ -11,19 +11,21 @@ import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.st
 import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
 import { FiltrosDashboard } from '../components/FiltrosDashboard';
 import { SeccionesDashboard } from '../components/SeccionesDashboard';
+import { useNavegacionDesglose } from '../hooks/useNavegacionDesglose';
 import { dashboardService, type ConsultaDashboard } from '../services/dashboard.service';
 import type { Atajo, FiltrosDashboard as Filtros, SeccionDashboard } from '../types/dashboard.types';
 import { plural } from '../utils/cifras';
 import { ATAJOS, hoy, periodoDeAtajo } from '../utils/periodo';
 import styles from './DashboardPage.module.css';
 
-const SECCIONES: SeccionDashboard[] = ['cumplimiento', 'actividad', 'cursos'];
+const SECCIONES: SeccionDashboard[] = ['cumplimiento', 'actividad', 'cursos', 'comparativo'];
 
 function leerFiltros(params: URLSearchParams): Filtros {
   const atajo = params.get('periodo');
   const seccion = params.get('seccion');
   return {
     seccion: SECCIONES.includes(seccion as SeccionDashboard) ? (seccion as SeccionDashboard) : 'cumplimiento',
+    por: params.get('por') === 'marca' ? 'marca' : 'empresa',
     atajo: ATAJOS.some((a) => a.valor === atajo) ? (atajo as Atajo) : 'mes',
     desde: params.get('desde') ?? '',
     hasta: params.get('hasta') ?? '',
@@ -52,10 +54,9 @@ export function DashboardPage() {
       () =>
         Promise.all([
           dashboardService.resumen(consulta),
-          dashboardService.areas(consulta),
           dashboardService.tendencias(consulta),
           dashboardService.tiempos(consulta),
-        ]).then(([resumen, areas, meses, tiempos]) => ({ resumen, areas, meses, tiempos })),
+        ]).then(([resumen, meses, tiempos]) => ({ resumen, meses, tiempos })),
       [consulta],
     ),
   );
@@ -71,6 +72,7 @@ export function DashboardPage() {
       const siguientes = { ...filtros, ...cambios };
       const nuevos = new URLSearchParams();
       if (siguientes.seccion !== 'cumplimiento') nuevos.set('seccion', siguientes.seccion);
+      if (siguientes.por === 'marca') nuevos.set('por', 'marca');
       if (siguientes.atajo !== 'mes') nuevos.set('periodo', siguientes.atajo);
       if (siguientes.atajo === 'rango') {
         if (siguientes.desde) nuevos.set('desde', siguientes.desde);
@@ -90,6 +92,8 @@ export function DashboardPage() {
   useEffect(() => {
     if (cursoFuera) cambiarFiltros({ cursoId: '' });
   }, [cursoFuera, cambiarFiltros]);
+
+  const { vista, migas } = useNavegacionDesglose({ consulta, filtros, opciones: opciones.datos, alCambiar: cambiarFiltros });
 
   const de = nombreDelAlcance(seleccion, usuario?.rol === 'SUPERUSUARIO');
   const contenido = datos.datos;
@@ -136,7 +140,15 @@ export function DashboardPage() {
 
       {contenido && (
         <div className={styles.cuerpo} aria-busy={datos.estado === 'cargando'}>
-          <SeccionesDashboard contenido={contenido} consulta={consulta} filtros={filtros} periodo={periodo} alCambiar={cambiarFiltros} />
+          <SeccionesDashboard
+            contenido={contenido}
+            consulta={consulta}
+            filtros={filtros}
+            periodo={periodo}
+            alCambiar={cambiarFiltros}
+            desglose={vista}
+            migas={migas}
+          />
         </div>
       )}
     </>

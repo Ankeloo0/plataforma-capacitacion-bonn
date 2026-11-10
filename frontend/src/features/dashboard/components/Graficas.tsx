@@ -42,7 +42,8 @@ function TooltipBarra({ active, payload, unidad }: ContenidoTooltip & { unidad: 
 }
 
 // Una sola serie (posicion 1), sin leyenda: el titulo la nombra. Valor al final de cada barra
-export function BarrasHorizontales({ filas, unidad, maximo }: { filas: FilaBarra[]; unidad: string; maximo?: number }) {
+//alElegir: tocar una barra baja un nivel (con el teclado, desde la vista de tabla)
+export function BarrasHorizontales({ filas, unidad, maximo, alElegir }: { filas: FilaBarra[]; unidad: string; maximo?: number; alElegir?: (id: string) => void }) {
   return (
     <div className={styles.lienzo} style={{ height: filas.length * ALTO_FILA + 32 }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -67,6 +68,8 @@ export function BarrasHorizontales({ filas, unidad, maximo }: { filas: FilaBarra
             maxBarSize={24}
             background={{ fill: 'var(--color-marca-tinte)', radius: 4 }}
             isAnimationActive={false}
+            cursor={alElegir ? 'pointer' : undefined}
+            onClick={alElegir ? (dato: { payload?: FilaBarra }) => dato.payload && alElegir(dato.payload.id) : undefined}
           >
             <LabelList dataKey="valor" position="right" fill="var(--gris-900)" fontSize={12} formatter={(v) => cifra(Number(v), unidad)} />
           </Bar>

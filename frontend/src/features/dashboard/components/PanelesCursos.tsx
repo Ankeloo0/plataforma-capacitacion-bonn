@@ -1,37 +1,37 @@
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import type { ConsultaDashboard } from '../services/dashboard.service';
-import type { AreaDashboard, CursoTiempo, ResumenDashboard, TipoLista } from '../types/dashboard.types';
+import type { CursoTiempo, ResumenDashboard, TipoLista } from '../types/dashboard.types';
 import { cifra, plural } from '../utils/cifras';
 import type { Enlaces } from '../utils/listas';
 import { IndicadoresCursos } from './FranjaKpis';
 import { BarrasHorizontales } from './Graficas';
 import { ListaAccion } from './ListaAccion';
 import { PanelGrafica } from './PanelGrafica';
-import { PorArea } from './PorArea';
+import { PorNivelDesglose, type VistaDesglose } from './PorNivel';
 import styles from './Paneles.module.css';
 
 const LISTAS_CURSOS: TipoLista[] = ['menor-finalizacion', 'abandono', 'reprobacion', 'consultados'];
 
 interface PanelesCursosProps {
   resumen: ResumenDashboard;
-  areas: AreaDashboard[];
+  desglose: VistaDesglose;
   tiempos: CursoTiempo[];
   consulta: ConsultaDashboard;
   enlaces: Enlaces;
 }
 
 // Q3: si los cursos y las evaluaciones estan bien hechos
-export function PanelesCursos({ resumen, areas, tiempos, consulta, enlaces }: PanelesCursosProps) {
+export function PanelesCursos({ resumen, desglose, tiempos, consulta, enlaces }: PanelesCursosProps) {
   return (
     <>
       <IndicadoresCursos resumen={resumen} />
 
       <div className={styles.rejilla}>
-        <PorArea
-          titulo="Calificación promedio por área"
+        <PorNivelDesglose
+          titulo="Calificación promedio"
           nota="Intentos calificados"
-          areas={areas}
+          desglose={desglose}
           columna="Calificación"
           medir={(a) => ({ valor: a.promedioCalificacion, detalle: plural(a.intentosCalificados, 'intento calificado', 'intentos calificados') })}
           unidad=""

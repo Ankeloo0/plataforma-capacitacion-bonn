@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
 import { TODAS, useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
 import { dashboardService } from '../services/dashboard.service';
-import type { AreaDashboard, ResumenDashboard } from '../types/dashboard.types';
+import type { FilaDesglose, ResumenDashboard } from '../types/dashboard.types';
 import { DashboardPage } from './DashboardPage';
 
 const resumen = (datos: Partial<ResumenDashboard> = {}): ResumenDashboard => ({
@@ -21,18 +21,22 @@ const resumen = (datos: Partial<ResumenDashboard> = {}): ResumenDashboard => ({
   ...datos,
 });
 
-const area = (nombre: string, parte: number, total: number): AreaDashboard => ({
+const grupo = (nombre: string, parte: number, total: number): FilaDesglose => ({
   id: nombre,
   nombre,
   cumplimientoObligatorios: { parte, total },
+  vencidas: total - parte,
   participacion: { parte: 1, total: 2 },
+  certificados: parte,
+  horas: parte * 2,
+  aprobacionPrimerIntento: { parte: 1, total: 2 },
   promedioCalificacion: null,
   intentosCalificados: 0,
 });
 
-function simular(datos: { resumen?: ResumenDashboard; areas?: AreaDashboard[] } = {}) {
+function simular(datos: { resumen?: ResumenDashboard; grupos?: FilaDesglose[] } = {}) {
   vi.spyOn(dashboardService, 'resumen').mockResolvedValue(datos.resumen ?? resumen());
-  vi.spyOn(dashboardService, 'areas').mockResolvedValue(datos.areas ?? [area('Ventas', 1, 4), area('Servicio', 3, 4)]);
+  vi.spyOn(dashboardService, 'desglose').mockResolvedValue(datos.grupos ?? [grupo('Ventas', 1, 4), grupo('Servicio', 3, 4)]);
   vi.spyOn(dashboardService, 'tendencias').mockResolvedValue([
     { mes: '2026-10', certificados: 25, horas: 80 },
     { mes: '2026-11', certificados: 37, horas: 118 },
@@ -105,10 +109,10 @@ describe('Dashboard', () => {
     expect(await screen.findByRole('region', { name: 'Contenidos más consultados' })).toBeInTheDocument();
   });
 
-  it('cada gráfica se puede ver como tabla, con las áreas de menor a mayor cumplimiento', async () => {
+  it('cada gráfica se puede ver como tabla, con los grupos de menor a mayor cumplimiento', async () => {
     simular();
     abrir();
-    const panel = await screen.findByRole('region', { name: 'Cumplimiento de obligatorios por área' });
+    const panel = await screen.findByRole('region', { name: 'Cumplimiento de obligatorios por empresa' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Ver como tabla' }));
 
     const filas = within(panel).getAllByRole('row').slice(1);
@@ -120,7 +124,7 @@ describe('Dashboard', () => {
   });
 
   it('sin asignaciones, explica que no hay datos en lugar de una gráfica vacía', async () => {
-    simular({ resumen: resumen({ finalizacion: { parte: 0, total: 0 }, cumplimientoObligatorios: { parte: 0, total: 0 } }), areas: [] });
+    simular({ resumen: resumen({ finalizacion: { parte: 0, total: 0 }, cumplimientoObligatorios: { parte: 0, total: 0 } }), grupos: [] });
     abrir();
     expect(await screen.findAllByText('Sin datos con estos filtros.')).toHaveLength(2);
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
@@ -156,5 +160,43 @@ describe('Dashboard', () => {
     await waitFor(() => expect(opciones).toHaveBeenLastCalledWith(expect.anything(), { areaId: 'a1', puestoId: '' }));
     await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: 'a1', cursoId: '' })));
     expect(screen.getByLabelText('Curso')).toHaveValue('');
+  });
+
+  it('desglose: bajar un nivel cambia el selector de arriba y las migas permiten subir', async () => {
+    simular();
+    abrir();
+    await waitFor(() => expect(dashboardService.desglose).toHaveBeenCalledWith('empresa', expect.anything()));
+    const panel = await screen.findByRole('region', { name: 'Cumplimiento de obligatorios por empresa' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ver como tabla' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ver el detalle de Ventas' }));
+
+    expect(useSeleccionStore.getState().seleccion).toEqual({ tipo: 'EMPRESA', id: 'Ventas', nombre: 'Ventas' });
+    await waitFor(() => expect(dashboardService.desglose).toHaveBeenLastCalledWith('sucursal', expect.objectContaining({ empresaId: 'Ventas' })));
+    const migas = screen.getByRole('navigation', { name: 'Nivel del desglose' });
+    fireEvent.click(within(migas).getByRole('button', { name: 'Toda la plataforma' }));
+    expect(useSeleccionStore.getState().seleccion).toEqual(TODAS);
+  });
+
+  it('con un solo grupo pasa al siguiente nivel, y el superusuario compara por marca', async () => {
+    simular();
+    vi.spyOn(dashboardService, 'desglose').mockImplementation(async (nivel) => (nivel === 'empresa' ? [grupo('Grupo Bonn', 1, 2)] : [grupo('Centro', 1, 2), grupo('Norte', 0, 2)]));
+    abrir();
+    expect(await screen.findByRole('region', { name: 'Cumplimiento de obligatorios por sucursal' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Por marca' }));
+    await waitFor(() => expect(dashboardService.desglose).toHaveBeenCalledWith('marca', expect.anything()));
+  });
+
+  it('el comparativo ordena la tabla por cada columna', async () => {
+    simular({ grupos: [grupo('Norte', 3, 4), grupo('Centro', 1, 4)] });
+    abrir('/?seccion=comparativo');
+    const tabla = await screen.findByRole('table', { name: 'Comparativo por empresa' });
+    const nombres = () => within(tabla).getAllByRole('row').slice(1).map((f) => within(f).getAllByRole('cell')[0].textContent);
+    expect(nombres()).toEqual(['Centro', 'Norte']);
+    expect(within(tabla).getByRole('columnheader', { name: /Cumplimiento/ })).toHaveAttribute('aria-sort', 'ascending');
+
+    fireEvent.click(within(tabla).getByRole('button', { name: /Cumplimiento/ }));
+    expect(nombres()).toEqual(['Norte', 'Centro']);
+    expect(screen.getByLabelText('Periodo')).toBeInTheDocument();
   });
 });

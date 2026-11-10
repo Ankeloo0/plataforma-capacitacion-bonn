@@ -35,7 +35,7 @@ export function HeroCumplimiento({ resumen, idDetalle }: { resumen: ResumenDashb
         </div>
 
         <a href={`#${idDetalle}`} className={styles.enlace}>
-          Ver por área
+          Ver el desglose
           <ArrowDownRight size={20} strokeWidth={1.75} aria-hidden="true" />
         </a>
       </div>

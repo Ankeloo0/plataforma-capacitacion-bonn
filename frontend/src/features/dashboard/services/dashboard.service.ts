@@ -1,6 +1,6 @@
 import { apiClient } from '../../../services/api/client';
 import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
-import type { AreaDashboard, CursoTiempo, FilasPorLista, MesDashboard, OpcionesDashboard, Periodo, ResumenDashboard, TipoLista } from '../types/dashboard.types';
+import type { CursoTiempo, FilaDesglose, FilasPorLista, MesDashboard, OpcionesDashboard, NivelDesglose, Periodo, ResumenDashboard, TipoLista } from '../types/dashboard.types';
 
 export interface ConsultaDashboard extends FiltroSucursales {
   periodo: Periodo;
@@ -29,7 +29,10 @@ async function pedir<T>(ruta: string, consulta: ConsultaDashboard): Promise<T> {
 
 export const dashboardService = {
   resumen: (c: ConsultaDashboard) => pedir<ResumenDashboard>('resumen', c),
-  areas: (c: ConsultaDashboard) => pedir<AreaDashboard[]>('areas', c),
+  async desglose(nivel: NivelDesglose, c: ConsultaDashboard): Promise<FilaDesglose[]> {
+    const { data } = await apiClient.get<FilaDesglose[]>('/dashboard/desglose', { params: { ...parametros(c), nivel } });
+    return data;
+  },
   tendencias: (c: ConsultaDashboard) => pedir<MesDashboard[]>('tendencias', c),
   tiempos: (c: ConsultaDashboard) => pedir<CursoTiempo[]>('tiempos', c),
   lista: <T extends TipoLista>(tipo: T, c: ConsultaDashboard) => pedir<FilasPorLista[T]>(`listas/${tipo}`, c),

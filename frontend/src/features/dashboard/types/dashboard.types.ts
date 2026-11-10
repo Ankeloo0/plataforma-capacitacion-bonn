@@ -22,11 +22,20 @@ export interface ResumenDashboard {
   diasParaCompletar: number | null;
 }
 
-export interface AreaDashboard {
+export type NivelDesglose = 'empresa' | 'marca' | 'sucursal' | 'area' | 'puesto';
+
+//un grupo del desglose; los porcentajes se calculan aqui sobre los conteos
+export interface FilaDesglose {
   id: string;
   nombre: string;
+  //a hoy
   cumplimientoObligatorios: Proporcion;
+  vencidas: number;
   participacion: Proporcion;
+  //del periodo
+  certificados: number;
+  horas: number;
+  aprobacionPrimerIntento: Proporcion;
   promedioCalificacion: number | null;
   intentosCalificados: number;
 }
@@ -55,6 +64,8 @@ export type Atajo = 'mes' | 'mes-anterior' | 'tres-meses' | 'ano' | 'rango';
 //los filtros de la pagina (en la url); empresa, marca y sucursal vienen de la barra superior
 export interface FiltrosDashboard {
   seccion: SeccionDashboard;
+  //en toda la plataforma, el superusuario compara por empresa o por marca
+  por: 'empresa' | 'marca';
   atajo: Atajo;
   desde: string;
   hasta: string;
@@ -64,7 +75,7 @@ export interface FiltrosDashboard {
 }
 
 //las tres pestanas del dashboard, una por pregunta
-export type SeccionDashboard = 'cumplimiento' | 'actividad' | 'cursos';
+export type SeccionDashboard = 'cumplimiento' | 'actividad' | 'cursos' | 'comparativo';
 
 //listas para actuar, top 5
 export type TipoLista = 'por-vencer' | 'rezagados' | 'menor-finalizacion' | 'abandono' | 'reprobacion' | 'consultados' | 'mayor-avance';

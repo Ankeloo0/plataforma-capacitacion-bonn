@@ -1,11 +1,11 @@
 import type { ConsultaDashboard } from '../services/dashboard.service';
-import type { AreaDashboard, ResumenDashboard, TipoLista } from '../types/dashboard.types';
+import type { ResumenDashboard, TipoLista } from '../types/dashboard.types';
 import type { Enlaces } from '../utils/listas';
 import { cifra, plural, porcentaje } from '../utils/cifras';
 import { IndicadoresHoy } from './FranjaKpis';
 import { ListaAccion } from './ListaAccion';
 import { HeroCumplimiento } from './HeroCumplimiento';
-import { PorArea } from './PorArea';
+import { PorNivelDesglose, type VistaDesglose } from './PorNivel';
 import styles from './Paneles.module.css';
 
 const ID_CUMPLIMIENTO = 'cumplimiento-por-area';
@@ -14,24 +14,24 @@ const LISTAS_CUMPLIMIENTO: TipoLista[] = ['por-vencer', 'rezagados', 'mayor-avan
 
 interface PanelesCumplimientoProps {
   resumen: ResumenDashboard;
-  areas: AreaDashboard[];
+  desglose: VistaDesglose;
   consulta: ConsultaDashboard;
   enlaces: Enlaces;
 }
 
 // Q1 y Q2: si se cumple lo obligatorio y donde no. Todo a hoy: no cambia con el periodo
-export function PanelesCumplimiento({ resumen, areas, consulta, enlaces }: PanelesCumplimientoProps) {
+export function PanelesCumplimiento({ resumen, desglose, consulta, enlaces }: PanelesCumplimientoProps) {
   return (
     <>
       <HeroCumplimiento resumen={resumen} idDetalle={ID_CUMPLIMIENTO} />
       <IndicadoresHoy resumen={resumen} />
 
       <div className={styles.rejilla}>
-        <PorArea
+        <PorNivelDesglose
           id={ID_CUMPLIMIENTO}
-          titulo="Cumplimiento de obligatorios por área"
+          titulo="Cumplimiento de obligatorios"
           nota="Asignaciones obligatorias completadas"
-          areas={areas}
+          desglose={desglose}
           columna="Cumplimiento"
           medir={(a) => ({
             valor: porcentaje(a.cumplimientoObligatorios),
@@ -40,10 +40,10 @@ export function PanelesCumplimiento({ resumen, areas, consulta, enlaces }: Panel
           unidad=" %"
           maximo={100}
         />
-        <PorArea
-          titulo="Participación por área"
+        <PorNivelDesglose
+          titulo="Participación"
           nota="Empleados activos que ya empezaron algún curso"
-          areas={areas}
+          desglose={desglose}
           columna="Participación"
           medir={(a) => ({
             valor: porcentaje(a.participacion),

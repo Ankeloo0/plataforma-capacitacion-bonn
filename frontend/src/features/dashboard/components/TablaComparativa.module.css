@@ -1,0 +1,46 @@
+/* encabezado que ordena: conserva las versalitas de la tabla */
+.ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.ordenar:hover {
+  color: var(--texto);
+}
+
+.ordenar:focus-visible {
+  border-radius: var(--radio-sm);
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.bajar {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-marca);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bajar:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bajar:focus-visible {
+  border-radius: var(--radio-sm);
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}

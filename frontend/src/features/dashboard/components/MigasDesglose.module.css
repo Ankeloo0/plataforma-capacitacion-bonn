@@ -1,0 +1,56 @@
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3) var(--esp-4);
+}
+
+.migas ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--texto-sm);
+}
+
+.migas li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.migas li + li::before {
+  content: '›';
+  color: var(--gris-400);
+}
+
+.paso {
+  min-height: 32px;
+  padding: 0 var(--esp-2);
+  border: 0;
+  border-radius: var(--radio-sm);
+  background: none;
+  color: var(--color-marca);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.paso:hover {
+  background: var(--color-marca-tinte);
+}
+
+.paso:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.actual {
+  padding: 0 var(--esp-2);
+  color: var(--texto);
+  font-weight: 600;
+}
