@@ -61,13 +61,26 @@ describe('Dashboard', () => {
     abrir();
     expect(await screen.findByText('Toda la plataforma')).toBeInTheDocument();
     expect(await screen.findByText('82 %')).toBeInTheDocument();
-    expect(screen.getByText('82 de 100 asignaciones obligatorias · a hoy')).toBeInTheDocument();
-    expect(screen.getByText('9 empleados · a hoy')).toBeInTheDocument();
+    expect(screen.getByText('82 de 100 asignaciones obligatorias')).toBeInTheDocument();
+    expect(screen.getByText('9 empleados')).toBeInTheDocument();
     expect(screen.getByText('+12 vs. 1–9 oct 2026')).toBeInTheDocument();
     expect(screen.getByText('−4 h vs. 1–9 oct 2026')).toBeInTheDocument();
     expect(screen.getByText('Sin intentos en 1–9 oct 2026')).toBeInTheDocument();
     const contexto = screen.getByRole('list', { name: 'Contexto' });
     expect(within(contexto).getAllByRole('listitem').map((c) => c.textContent)).toEqual(['134 empleados activos', '12 cursos asignados', '5 áreas']);
+  });
+
+  it('separa lo que se mide a hoy de lo que depende del periodo, y el periodo solo vive en su sección', async () => {
+    simular();
+    abrir();
+    const hoy = await screen.findByRole('region', { name: 'Estado de la capacitación' });
+    const delPeriodo = screen.getByRole('region', { name: 'Actividad del periodo' });
+
+    expect(within(hoy).getByText('Asignaciones vencidas')).toBeInTheDocument();
+    expect(within(hoy).queryByLabelText('Periodo')).not.toBeInTheDocument();
+    expect(within(delPeriodo).getByText('Certificados emitidos')).toBeInTheDocument();
+    expect(within(delPeriodo).getByLabelText('Periodo')).toBeInTheDocument();
+    expect(within(delPeriodo).getByText('1–9 nov 2026, comparado con 1–9 oct 2026.')).toBeInTheDocument();
   });
 
   it('cada gráfica se puede ver como tabla, con las áreas de menor a mayor cumplimiento', async () => {
@@ -102,9 +115,24 @@ describe('Dashboard', () => {
         expect.objectContaining({ empresaId: 'e1', areaId: 'a1', periodo: { desde: '2026-03-01', hasta: '2026-03-31' } }),
       ),
     );
-    expect(screen.getByLabelText('Desde')).toHaveValue('2026-03-01');
+    expect(await screen.findByLabelText('Desde')).toHaveValue('2026-03-01');
 
     fireEvent.change(screen.getByLabelText('Curso'), { target: { value: 'c1' } });
     await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ cursoId: 'c1', areaId: 'a1' })));
+  });
+  it('los cursos siguen al área y al puesto, y un curso que ya no corresponde se quita del filtro', async () => {
+    const opciones = simular();
+    opciones.mockImplementation(async (_sucursales, filtros = {}) => ({
+      areas: [{ id: 'a1', nombre: 'Servicio' }],
+      puestos: [{ id: 'p1', nombre: 'Asesor', areaId: 'a1' }],
+      cursos: filtros.areaId ? [{ id: 'c2', titulo: 'Recepción' }] : [{ id: 'c1', titulo: 'Seguridad' }, { id: 'c2', titulo: 'Recepción' }],
+    }));
+    abrir('/?cursoId=c1');
+    await waitFor(() => expect(dashboardService.resumen).toHaveBeenCalledWith(expect.objectContaining({ cursoId: 'c1' })));
+
+    fireEvent.change(await screen.findByLabelText('Área'), { target: { value: 'a1' } });
+    await waitFor(() => expect(opciones).toHaveBeenLastCalledWith(expect.anything(), { areaId: 'a1', puestoId: '' }));
+    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: 'a1', cursoId: '' })));
+    expect(screen.getByLabelText('Curso')).toHaveValue('');
   });
 });

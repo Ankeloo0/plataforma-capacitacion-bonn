@@ -23,19 +23,9 @@
   max-width: 340px;
 }
 
-/* Desde y Hasta conservan su etiqueta visible: un campo de fecha sin ella no se entiende */
-.fecha {
-  width: min(170px, 100%);
-}
-
-.fecha > div:last-child {
-  display: none;
-}
-
 @media (max-width: 639px) {
   .filtros .campo,
-  .filtros .campoAncho,
-  .fecha {
+  .filtros .campoAncho {
     width: 100%;
   }
 }

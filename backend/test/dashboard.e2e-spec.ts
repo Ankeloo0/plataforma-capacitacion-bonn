@@ -37,11 +37,11 @@ describe('Dashboard: KPIs y gráficas', () => {
 
   const pedir = (ruta: string, cookie: string, query: Record<string, string> = {}) => http().get(`/api/v1/dashboard/${ruta}`).query(query).set('Cookie', cookie);
 
-  async function publicarParaTodos(titulo: string, datos: { obligatorio?: boolean; horas?: number } = {}): Promise<string> {
+  async function publicarParaTodos(titulo: string, datos: { obligatorio?: boolean; horas?: number; areaId?: string; puestoId?: string } = {}): Promise<string> {
     const curso = await crearCurso(ds(), { titulo });
     await crearContenidoMinimo(ds(), curso.id);
     await ds().query(`UPDATE cursos SET es_obligatorio = $2, duracion_horas = $3 WHERE id = $1`, [curso.id, datos.obligatorio ?? false, datos.horas ?? 0]);
-    await http().post(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', superCookie).send({ tipo: 'TODOS' }).expect(201);
+    await http().post(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', superCookie).send({ tipo: 'TODOS', areaId: datos.areaId, puestoId: datos.puestoId }).expect(201);
     await http().post(`/api/v1/cursos/${curso.id}/publicar`).set('Cookie', superCookie).expect(200);
     return curso.id;
   }
@@ -225,6 +225,22 @@ describe('Dashboard: KPIs y gráficas', () => {
     expect(opciones.puestos).toEqual(expect.arrayContaining([expect.objectContaining({ nombre: 'Vendedor' })]));
     expect(opciones.cursos.map((c: { id: string }) => c.id).sort()).toEqual([seguridad, extra].sort());
     expect(opciones.cursos.map((c: { id: string }) => c.id)).not.toContain(borrador.id);
+  });
+
+  it('los cursos de las opciones siguen al área y al puesto elegidos, sin salir del alcance', async () => {
+    const { servicio, ventas, asesor, vendedor, sucursalB, seguridad, extra } = await escenario();
+    const soloAsesores = await publicarParaTodos('Recepción de vehículos', { puestoId: asesor.id });
+    const soloVentas = await publicarParaTodos('Cierre de ventas', { areaId: ventas.id });
+    const cursos = async (consulta: Record<string, string>) =>
+      (await pedir('opciones', superCookie, consulta).expect(200)).body.cursos.map((c: { id: string }) => c.id).sort();
+
+    expect(await cursos({})).toEqual([seguridad, extra, soloAsesores, soloVentas].sort());
+    expect(await cursos({ areaId: servicio.id })).toEqual([seguridad, extra, soloAsesores].sort());
+    expect(await cursos({ areaId: ventas.id, puestoId: vendedor.id })).toEqual([seguridad, extra, soloVentas].sort());
+    //en la sucursal B solo hay un vendedor: los cursos de asesores no aparecen aunque se elija el puesto
+    expect(await cursos({ sucursalId: sucursalB.id, puestoId: asesor.id })).toEqual([]);
+    //el curso elegido no se filtra a si mismo: la lista sigue completa para cambiarlo
+    expect(await cursos({ areaId: servicio.id, cursoId: seguridad })).toEqual([seguridad, extra, soloAsesores].sort());
   });
 
   it('el selector de la barra superior también filtra empleados y certificados', async () => {

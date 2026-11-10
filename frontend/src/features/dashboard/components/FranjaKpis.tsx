@@ -11,14 +11,9 @@ function tendencia(comparacion: Comparacion | null) {
   return comparacion ? { texto: comparacion.texto, tendencia: TENDENCIA[comparacion.direccion] } : null;
 }
 
-// Los demas indicadores en tarjetas. El cumplimiento de obligatorios va en el hero.
-// Los de estado son a hoy; los de flujo se comparan con el periodo anterior
-export function FranjaKpis({ resumen }: { resumen: ResumenDashboard }) {
-  const contra = textoPeriodo(resumen.periodoAnterior);
-  const primerIntento = porcentaje(resumen.aprobacionPrimerIntento.actual);
-  const primerIntentoAntes = porcentaje(resumen.aprobacionPrimerIntento.anterior);
+// Vencidas y finalizacion, a hoy. El cumplimiento de obligatorios va en el hero
+export function IndicadoresHoy({ resumen }: { resumen: ResumenDashboard }) {
   const { finalizacion, vencidas } = resumen;
-
   return (
     <div className={styles.franja}>
       <TarjetaIndicador
@@ -26,15 +21,27 @@ export function FranjaKpis({ resumen }: { resumen: ResumenDashboard }) {
         tono={vencidas.asignaciones > 0 ? 'critico' : 'exito'}
         etiqueta="Asignaciones vencidas"
         valor={cifra(vencidas.asignaciones)}
-        detalle={`${plural(vencidas.empleados, 'empleado', 'empleados')} · a hoy`}
+        detalle={plural(vencidas.empleados, 'empleado', 'empleados')}
       />
       <TarjetaIndicador
         icono={CircleCheck}
         tono="info"
         etiqueta="Finalización general"
         valor={cifra(porcentaje(finalizacion), ' %')}
-        detalle={`${cifra(finalizacion.parte)} de ${plural(finalizacion.total, 'asignación', 'asignaciones')} · a hoy`}
+        detalle={`${cifra(finalizacion.parte)} de ${plural(finalizacion.total, 'asignación', 'asignaciones')}`}
       />
+    </div>
+  );
+}
+
+// Certificados, horas y aprobacion, del periodo y comparados con el anterior
+export function IndicadoresPeriodo({ resumen }: { resumen: ResumenDashboard }) {
+  const contra = textoPeriodo(resumen.periodoAnterior);
+  const primerIntento = porcentaje(resumen.aprobacionPrimerIntento.actual);
+  const primerIntentoAntes = porcentaje(resumen.aprobacionPrimerIntento.anterior);
+
+  return (
+    <div className={styles.franja}>
       <TarjetaIndicador
         icono={Award}
         tono="info"

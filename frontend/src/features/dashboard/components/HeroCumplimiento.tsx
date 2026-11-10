@@ -18,14 +18,14 @@ export function HeroCumplimiento({ resumen, idDetalle }: { resumen: ResumenDashb
           <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
           Cumplimiento de obligatorios
         </span>
-        <h2 id="titulo-cumplimiento" className={styles.titular}>
+        <h3 id="titulo-cumplimiento" className={styles.titular}>
           <Titular total={obligatorios.total} faltan={faltan} />
-        </h2>
+        </h3>
 
         <div className={styles.avance}>
           <div className={styles.lineaAvance}>
             <span className="cifras-tabulares">
-              {cifra(obligatorios.parte)} de {plural(obligatorios.total, 'asignación obligatoria', 'asignaciones obligatorias')} · a hoy
+              {cifra(obligatorios.parte)} de {plural(obligatorios.total, 'asignación obligatoria', 'asignaciones obligatorias')}
             </span>
             <span className={`${styles.porcentaje} cifras-tabulares`}>{cifra(cumplimiento, ' %')}</span>
           </div>

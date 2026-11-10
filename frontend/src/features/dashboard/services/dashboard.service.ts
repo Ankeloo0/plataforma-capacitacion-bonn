@@ -33,8 +33,10 @@ export const dashboardService = {
   tendencias: (c: ConsultaDashboard) => pedir<MesDashboard[]>('tendencias', c),
   tiempos: (c: ConsultaDashboard) => pedir<CursoTiempo[]>('tiempos', c),
 
-  async opciones(sucursales: FiltroSucursales): Promise<OpcionesDashboard> {
-    const { data } = await apiClient.get<OpcionesDashboard>('/dashboard/opciones', { params: sucursales });
+  //los cursos dependen del area y el puesto elegidos
+  async opciones(sucursales: FiltroSucursales, filtros: { areaId?: string; puestoId?: string } = {}): Promise<OpcionesDashboard> {
+    const params = { ...sucursales, areaId: filtros.areaId || undefined, puestoId: filtros.puestoId || undefined };
+    const { data } = await apiClient.get<OpcionesDashboard>('/dashboard/opciones', { params });
     return data;
   },
 };

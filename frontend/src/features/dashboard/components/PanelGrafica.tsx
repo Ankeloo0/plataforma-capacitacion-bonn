@@ -23,7 +23,7 @@ export function PanelGrafica({ titulo, nota, grafica, tabla, vacio, id }: PanelG
     <section id={id} className={styles.panel} aria-label={titulo}>
       <header className={styles.encabezado}>
         <div>
-          <h2 className={styles.titulo}>{titulo}</h2>
+          <h3 className={styles.titulo}>{titulo}</h3>
           <p className={styles.nota}>{nota}</p>
         </div>
         {!vacio && (

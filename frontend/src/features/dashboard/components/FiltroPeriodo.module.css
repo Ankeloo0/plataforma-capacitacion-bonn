@@ -1,0 +1,20 @@
+/* filtroLista ya oculta la etiqueta y la ayuda; aqui solo se ajusta el ancho */
+.campo {
+  width: 220px;
+}
+
+/* Desde y Hasta conservan su etiqueta visible: un campo de fecha sin ella no se entiende */
+.fecha {
+  width: min(170px, 100%);
+}
+
+.fecha > div:last-child {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .campo,
+  .fecha {
+    width: 100%;
+  }
+}

@@ -304,17 +304,25 @@ export class DashboardRepository {
     puestos: { id: string; nombre: string; areaId: string }[];
     cursos: { id: string; titulo: string }[];
   }> {
+    //los cursos siguen al area y al puesto elegidos; el curso elegido no se filtra a si mismo
     const paramsCursos: unknown[] = [];
-    const enAsignaciones = condicionSucursales('v.sucursal_id', f, alcance, paramsCursos);
-    const conCertificados = condicionSucursales('u.sucursal_id', f, alcance, paramsCursos);
+    const sinCurso: DashboardFiltrosDto = {
+      empresaId: f.empresaId,
+      marcaId: f.marcaId,
+      sucursalId: f.sucursalId,
+      areaId: f.areaId,
+      puestoId: f.puestoId,
+    };
+    const enAsignaciones = condiciones(sinCurso, alcance, paramsCursos, COLUMNAS_ASIGNACION);
+    const conCertificados = condiciones(sinCurso, alcance, paramsCursos, COLUMNAS_CERTIFICADO);
     const [areas, puestos, cursos] = await Promise.all([
       this.dataSource.query(`SELECT id, nombre FROM areas WHERE activo ORDER BY nombre, id`),
       this.dataSource.query(`SELECT id, nombre, area_id AS "areaId" FROM puestos WHERE activo ORDER BY nombre, id`),
       this.dataSource.query(
         `SELECT c.id, c.titulo FROM cursos c
-         WHERE EXISTS (SELECT 1 FROM v_cursos_asignados v WHERE v.curso_id = c.id AND ${enAsignaciones})
-            OR EXISTS (SELECT 1 FROM certificados ce JOIN empleados e ON e.id = ce.empleado_id JOIN usuarios u ON u.id = e.usuario_id
-                       WHERE ce.curso_id = c.id AND ${conCertificados})
+         WHERE EXISTS (SELECT 1 FROM v_cursos_asignados v JOIN empleados e ON e.id = v.empleado_id JOIN puestos p ON p.id = e.puesto_id
+                       WHERE v.curso_id = c.id AND ${enAsignaciones})
+            OR EXISTS (SELECT 1 ${CERTIFICADOS} WHERE ce.curso_id = c.id AND ${conCertificados})
          ORDER BY c.titulo, c.id`,
         paramsCursos,
       ),
