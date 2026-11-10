@@ -7,6 +7,8 @@ import { Toaster } from '../components/ui/Toaster';
 import { NOMBRE_ROL } from '../config/menu.config';
 import { CampanaAvisos } from '../features/notificaciones/components/CampanaAvisos';
 import { SelectorSucursales } from '../features/selector-sucursales/components/SelectorSucursales';
+import { aplicaAlcance } from '../features/selector-sucursales/utils/seleccion';
+import { puede } from '../utils/permisos';
 import { rutaInicio } from '../utils/rutas';
 import { useAuthStore } from '../features/auth/stores/auth.store';
 import { MenuUsuario } from './MenuUsuario';
@@ -85,7 +87,7 @@ export function PanelLayout() {
         <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Cursos, ir al inicio">
           <LogoPlataforma alto={40} variante="completa" />
         </Link>
-        <SelectorSucursales />
+        {aplicaAlcance(ubicacion.pathname, puede(usuario, 'REPORTES_VER')) && <SelectorSucursales />}
         <div className={styles.cuenta}>
           {/* el superusuario no recibe avisos */}
           {usuario.rol === 'ADMIN' && <CampanaAvisos />}

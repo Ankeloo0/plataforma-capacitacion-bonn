@@ -50,7 +50,8 @@ function armarGrupos(sucursales: SucursalResumen[], conEmpresasYMarcas: boolean)
   return grupos;
 }
 
-// Barra superior del panel: de que datos se trata en empleados, certificados y dashboard
+// Barra superior del panel: de que datos se trata en empleados, certificados y dashboard.
+// Solo se monta en esas pantallas, asi que al volver a una de ellas vuelve a pedir las sucursales
 export function SelectorSucursales() {
   const usuario = useAuthStore((s) => s.usuario);
   const esSuperusuario = usuario?.rol === 'SUPERUSUARIO';

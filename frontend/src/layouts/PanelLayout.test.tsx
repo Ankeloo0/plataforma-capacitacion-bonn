@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Link, RouterProvider } from 'react-router';
+import { sucursalesService } from '../features/empresas/services/sucursales.service';
 import { authService } from '../features/auth/services/auth.service';
 import { conSesion } from '../test/sesion';
 import { PanelLayout } from './PanelLayout';
@@ -11,7 +12,8 @@ function abrir(ruta: string) {
         element: <PanelLayout />,
         children: [
           { path: '/panel', element: <p>Inicio admin</p> },
-          { path: '/empresas', element: <p>Empresas</p> },
+          { path: '/empresas', element: <p>Página de empresas</p> },
+          { path: '/empleados', element: <Link to="/empresas">Ir a empresas</Link> },
           { path: '/perfil', element: <p>Perfil</p> },
         ],
       },
@@ -91,5 +93,24 @@ describe('PanelLayout', () => {
     conSesion();
     abrir('/panel');
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('Saltar al contenido');
+  });
+
+  it('el selector de alcance solo aparece donde filtra, y al volver trae las empresas nuevas', async () => {
+    conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
+    const sucursal = (id: string, empresa: string) => ({ id, nombre: `Sucursal ${id}`, empresa: { id: empresa, nombre: empresa }, marca: { id: 'm1', nombre: 'Volkswagen' } });
+    const listar = vi
+      .spyOn(sucursalesService, 'listarEnAlcance')
+      .mockResolvedValueOnce([sucursal('s1', 'Grupo Bonn')] as never)
+      .mockResolvedValueOnce([sucursal('s1', 'Grupo Bonn'), sucursal('s2', 'Bonn Dorada')] as never);
+    abrir('/empleados');
+    expect(await screen.findByRole('option', { name: 'Grupo Bonn' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Ir a empresas' }));
+    expect(await screen.findByText('Página de empresas')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Grupo Bonn' })).not.toBeInTheDocument();
+
+    menuLateral().getByRole('link', { name: 'Empleados' }).click();
+    expect(await screen.findByRole('option', { name: 'Bonn Dorada' })).toBeInTheDocument();
+    expect(listar).toHaveBeenCalledTimes(2);
   });
 });
