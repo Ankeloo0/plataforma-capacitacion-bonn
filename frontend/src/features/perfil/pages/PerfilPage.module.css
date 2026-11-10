@@ -1,24 +1,40 @@
-.titulo {
-  margin-bottom: var(--esp-10);
-}
-
 .contenido {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-12);
-  max-width: 720px;
+  gap: var(--esp-10);
+  max-width: 880px;
 }
 
+/* Tarjeta de identidad: foto con anillo dorado, nombre en serif y acciones */
 .foto {
   display: flex;
   align-items: center;
-  gap: var(--esp-6);
+  gap: var(--esp-8);
+  padding: var(--esp-8) var(--esp-10);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .fotoControles {
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
+  min-width: 0;
+}
+
+.nombre {
+  font-family: var(--fuente-marca);
+  font-size: var(--titulo-tarjeta);
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.rol {
+  margin-bottom: var(--esp-3);
+  color: var(--texto-secundario);
 }
 
 .botones {
@@ -43,31 +59,36 @@
 }
 
 .seccionTitulo {
-  margin-bottom: var(--esp-4);
-  font-size: var(--texto-xl);
-  font-weight: 600;
-  line-height: 1.3;
+  margin-bottom: var(--esp-5);
+  font-family: var(--fuente-marca);
+  font-size: var(--titulo-tarjeta);
+  font-weight: 500;
+  line-height: 1.15;
 }
 
 .datos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--esp-5) var(--esp-8);
+  gap: var(--esp-8) var(--esp-6);
   margin: 0;
-  padding: var(--esp-6);
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
-  background: var(--fondo-secundario);
+  padding: var(--esp-8) var(--esp-10);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .datos dt {
-  font-size: var(--texto-sm);
+  color: var(--texto-terciario);
+  font-size: var(--texto-xs);
   font-weight: 500;
-  color: var(--texto-secundario);
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
 }
 
 .datos dd {
-  margin: var(--esp-1) 0 0;
+  margin: var(--esp-2) 0 0;
+  font-size: var(--texto-lg);
   overflow-wrap: anywhere;
 }
 
@@ -116,17 +137,6 @@
   gap: var(--esp-3);
 }
 
-@media (max-width: 639px) {
-  .foto {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .datos {
-    padding: var(--esp-5);
-  }
-}
-
 .secundario {
   display: block;
   font-size: var(--texto-sm);
@@ -140,4 +150,17 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (max-width: 639px) {
+  .foto {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--esp-5);
+    padding: var(--esp-6) var(--esp-5);
+  }
+
+  .datos {
+    padding: var(--esp-6) var(--esp-5);
+  }
 }

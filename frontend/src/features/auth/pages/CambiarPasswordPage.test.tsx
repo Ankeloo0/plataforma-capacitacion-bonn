@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion, perfil } from '../../../test/sesion';
 import { authService } from '../services/auth.service';
@@ -32,7 +32,7 @@ describe('CambiarPasswordPage', () => {
   it('marca cada regla de la política mientras se escribe, con texto y no solo color', () => {
     abrir();
     escribir('Nueva contraseña', 'abc');
-    const reglas = screen.getAllByRole('listitem');
+    const reglas = within(screen.getByRole('list', { name: 'Tu contraseña debe tener' })).getAllByRole('listitem');
     expect(reglas[0]).toHaveTextContent('Al menos 8 caracteres (pendiente)');
     expect(reglas[1]).toHaveTextContent('Al menos una letra (cumplido)');
     expect(reglas[2]).toHaveTextContent('Al menos un número (pendiente)');

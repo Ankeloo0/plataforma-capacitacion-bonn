@@ -35,7 +35,7 @@ export function BarraEntrandoComo() {
           Estás viendo la plataforma como <strong>{nombre}</strong>. Solo puedes ver: no se guarda nada en su nombre.
         </span>
       </p>
-      <Button variante="secundario" tamano="compacto" icono={ArrowLeft} cargando={volviendo} textoCargando="Volviendo…" onClick={alVolver}>
+      <Button variante="dorado" tamano="compacto" icono={ArrowLeft} cargando={volviendo} textoCargando="Volviendo…" onClick={alVolver}>
         Volver a mi cuenta
       </Button>
     </div>

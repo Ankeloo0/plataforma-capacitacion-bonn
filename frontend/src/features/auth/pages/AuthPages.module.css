@@ -1,4 +1,23 @@
-/* Unica serif de la pantalla */
+/* versalitas azules con una linea dorada delante */
+.etiqueta {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+  color: var(--color-marca);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-versalitas-amplio);
+  text-transform: uppercase;
+}
+
+.etiqueta::before {
+  content: '';
+  width: 32px;
+  height: 1.5px;
+  background: var(--dorado);
+}
+
 .titulo {
   font-family: var(--fuente-marca);
   font-size: var(--titulo-marca);
@@ -7,6 +26,10 @@
   letter-spacing: -0.01em;
   color: var(--texto);
   text-wrap: balance;
+}
+
+.titulo em {
+  color: var(--color-marca);
 }
 
 .bajada {
@@ -28,8 +51,14 @@
   gap: var(--esp-3);
 }
 
-.enviar {
+.formulario .ingresar {
   width: 100%;
+  background: var(--acceso-boton);
+}
+
+.formulario .ingresar:not([aria-disabled]):hover,
+.formulario .ingresar:not([aria-disabled]):active {
+  background: var(--color-marca-hover);
 }
 
 .acciones {
@@ -42,14 +71,14 @@
 
 .nota {
   margin-top: var(--esp-8);
-  font-size: var(--texto-sm);
-  line-height: 1.45;
-  color: var(--texto-terciario);
-  text-wrap: pretty;
+}
+
+.nota strong {
+  font-weight: 600;
 }
 
 @media (max-width: 639px) {
   .titulo {
-    font-size: 2.5rem;
+    font-size: var(--titulo-pagina);
   }
 }

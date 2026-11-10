@@ -64,6 +64,20 @@
   cursor: not-allowed;
 }
 
+/* icono decorativo al inicio del campo */
+.icono {
+  position: absolute;
+  top: 50%;
+  left: var(--esp-4);
+  color: var(--texto-terciario);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.conIcono {
+  padding-left: 48px;
+}
+
 .conFinal {
   padding-right: 52px;
 }

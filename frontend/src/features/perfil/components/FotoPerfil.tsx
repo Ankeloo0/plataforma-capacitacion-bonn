@@ -4,6 +4,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { Dialogo } from '../../../components/ui/Dialogo';
 import { mostrarToast } from '../../../components/ui/toast.store';
+import { NOMBRE_ROL } from '../../../config/menu.config';
 import type { ApiError } from '../../../services/api/client';
 import type { Perfil } from '../../auth/types/auth.types';
 import styles from '../pages/PerfilPage.module.css';
@@ -76,8 +77,10 @@ export function FotoPerfil({ datos, alActualizar }: { datos: Perfil; alActualiza
       <h2 id="titulo-foto" className="solo-lector">
         Foto de perfil
       </h2>
-      <Avatar id={datos.id} nombres={datos.nombres} apellidoPaterno={datos.apellidoPaterno} src={vistaPrevia ?? datos.fotoUrl} tamano={96} />
+      <Avatar id={datos.id} nombres={datos.nombres} apellidoPaterno={datos.apellidoPaterno} src={vistaPrevia ?? datos.fotoUrl} tamano={96} anillo />
       <div className={styles.fotoControles}>
+        <p className={styles.nombre}>{[datos.nombres, datos.apellidoPaterno, datos.apellidoMaterno].filter(Boolean).join(' ')}</p>
+        <p className={styles.rol}>{NOMBRE_ROL[datos.rol]}</p>
         <div className={styles.botones}>
           {nueva ? (
             <>

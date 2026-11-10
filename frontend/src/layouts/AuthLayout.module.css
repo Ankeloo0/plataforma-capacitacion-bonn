@@ -2,77 +2,186 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100dvh;
-  background: var(--fondo);
+  background: var(--lienzo);
 }
 
-/* Panel azul mientras no haya fotos de las sucursales ni logotipo en blanco */
+/* ── Marca: azul noche con reticula y dos aros tenues ── */
 .marca {
-  display: flex;
-  align-items: flex-end;
-  padding: var(--esp-16);
-  background: var(--color-marca);
-  color: var(--fondo);
-}
-
-.marcaTexto {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--esp-3);
-  max-width: 28rem;
+  gap: var(--esp-16);
+  overflow: hidden;
+  padding: var(--esp-12) var(--esp-16);
+  background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
+  color: var(--sobre-noche-texto);
 }
 
-.marcaNombre {
-  font-size: var(--texto-3xl);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+.marca::before,
+.marca::after {
+  content: '';
+  position: absolute;
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.marca::before {
+  top: -18%;
+  right: -22%;
+  width: 70%;
+  aspect-ratio: 1;
+}
+
+.marca::after {
+  bottom: -30%;
+  left: -18%;
+  width: 55%;
+  aspect-ratio: 1;
+}
+
+.mensaje {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--esp-6);
+  max-width: 34rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--esp-2);
+  height: 36px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: var(--radio-pildora);
+  background: var(--sobre-noche-velo-suave);
+  font-size: var(--texto-sm);
+  font-weight: 500;
+}
+
+.chip svg {
+  color: var(--dorado);
+}
+
+.titular {
+  font-family: var(--fuente-marca);
+  font-size: clamp(2.5rem, 3.6vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--fondo);
   text-wrap: balance;
 }
 
-.marcaLinea {
+.titular em {
+  color: var(--dorado-claro);
+}
+
+.bajada {
+  max-width: 30rem;
+  color: var(--sobre-noche-suave);
   font-size: var(--texto-lg);
-  font-weight: 400;
-  line-height: 1.45;
-  /* Texto secundario teñido del mismo azul, no gris: 6.0:1 sobre --color-marca */
-  color: color-mix(in srgb, var(--fondo) 82%, var(--color-marca));
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
-.acceso {
-  position: relative;
+.funciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: var(--esp-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.funcion {
   display: flex;
   align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: var(--radio-lg);
+  background: var(--sobre-noche-velo);
+}
+
+.funcionIcono {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--sobre-noche-velo);
+  color: var(--dorado);
+}
+
+.funcionTitulo {
+  display: block;
+  color: var(--fondo);
+  font-weight: 600;
+}
+
+.funcionTexto {
+  display: block;
+  margin-top: 2px;
+  color: var(--sobre-noche-suave);
+  font-size: var(--texto-sm);
+}
+
+/* ── Acceso: fondo claro con brillo calido y tarjeta blanca ── */
+.acceso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: var(--esp-12) var(--esp-8);
+  padding: var(--esp-12) var(--esp-10);
+  background: var(--acceso-brillo), var(--lienzo);
 }
 
-/* Trazo del auto: unica aparicion del degradado en esta pantalla */
-.acceso::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 3px;
-  background: var(--degradado-marca);
-}
-
-.contenido {
+.tarjeta {
   width: 100%;
-  max-width: 400px;
+  max-width: 520px;
+  padding: var(--esp-12);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-xl);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
-.logo {
-  margin: 0 auto var(--esp-12);
+/* el logotipo solo aparece aqui cuando se oculta la marca */
+.acceso .logoMovil {
+  display: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .marca {
+    padding: var(--esp-10);
+  }
+
+  .acceso {
+    padding: var(--esp-10) var(--esp-6);
+  }
+
+  .tarjeta {
     padding: var(--esp-10);
   }
 }
 
-@media (max-width: 639px) {
+/* en tableta la marca se queda con el mensaje y suelta las tarjetas */
+@media (max-width: 1023px) {
+  .funciones {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
   .pantalla {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .marca {
@@ -80,11 +189,18 @@
   }
 
   .acceso {
-    align-items: flex-start;
+    justify-content: flex-start;
+    gap: var(--esp-8);
     padding: var(--esp-10) var(--esp-4) var(--esp-12);
   }
 
-  .logo {
-    margin-bottom: var(--esp-10);
+  .acceso .logoMovil {
+    display: flex;
+    align-self: flex-start;
+  }
+
+  .tarjeta {
+    padding: var(--esp-8) var(--esp-6);
+    border-radius: var(--radio-lg);
   }
 }

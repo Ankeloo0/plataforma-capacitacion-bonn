@@ -5,8 +5,9 @@
   justify-content: center;
   gap: var(--esp-2) var(--esp-4);
   padding: var(--esp-2) var(--esp-4);
-  background: var(--color-aviso-fondo);
-  color: var(--color-aviso);
+  border-bottom: 1px solid var(--dorado-borde);
+  background: var(--noche-900);
+  color: var(--sobre-noche-texto);
   font-size: var(--texto-sm);
 }
 
@@ -18,4 +19,10 @@
 
 .texto svg {
   flex-shrink: 0;
+  color: var(--dorado);
+}
+
+.texto strong {
+  color: var(--dorado-claro);
+  font-weight: 600;
 }

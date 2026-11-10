@@ -9,12 +9,14 @@ const ICONOS: Record<TonoAlerta, LucideIcon> = { critico: CircleAlert, exito: Ci
 
 export interface AlertaProps {
   tono?: TonoAlerta;
+  //sustituye al icono del tono cuando el mensaje lo pide (un candado para la contrasena)
+  icono?: LucideIcon;
   children: ReactNode;
 }
 
 // Mensaje de la pagina o del formulario completo. Los errores de un campo van junto al campo.
-export function Alerta({ tono = 'critico', children }: AlertaProps) {
-  const Icono = ICONOS[tono];
+export function Alerta({ tono = 'critico', icono, children }: AlertaProps) {
+  const Icono = icono ?? ICONOS[tono];
   return (
     <div className={`${styles.alerta} ${styles[tono]}`} role={tono === 'critico' ? 'alert' : 'status'}>
       <Icono size={20} strokeWidth={1.75} aria-hidden="true" />

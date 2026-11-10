@@ -67,7 +67,10 @@ export function CambiarPasswordPage() {
 
   return (
     <AuthLayout>
-      <h1 className={styles.titulo}>{esTemporal ? 'Crea tu contraseña' : 'Cambia tu contraseña'}</h1>
+      <p className={styles.etiqueta}>{esTemporal ? 'Primer acceso' : 'Seguridad'}</p>
+      <h1 className={styles.titulo}>
+        {esTemporal ? 'Crea tu' : 'Cambia tu'} <em>contraseña</em>
+      </h1>
       <p className={styles.bajada}>
         {esTemporal
           ? 'La contraseña con la que entraste es temporal. Crea una que solo tú conozcas para continuar.'
@@ -101,7 +104,7 @@ export function CambiarPasswordPage() {
         {errorServidor && <Alerta>{errorServidor}</Alerta>}
 
         <div className={styles.acciones}>
-          <Button type="submit" tamano="grande" cargando={isSubmitting} textoCargando="Guardando…" className={styles.enviar}>
+          <Button type="submit" tamano="grande" cargando={isSubmitting} textoCargando="Guardando…" className={styles.ingresar}>
             Guardar contraseña
           </Button>
           {esTemporal ? (

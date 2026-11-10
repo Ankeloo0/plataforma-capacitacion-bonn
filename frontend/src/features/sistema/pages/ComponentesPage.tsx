@@ -9,6 +9,8 @@ import {
   CircleCheck,
   CircleDashed,
   Clock,
+  IdCard,
+  LockKeyhole,
   Plus,
   Save,
   Trash2,
@@ -136,6 +138,9 @@ export function ComponentesPage() {
       <Seccion titulo="Alertas en línea">
         <div className={styles.columna}>
           <Alerta tono="nota">Nota crema: orienta sin urgencia.</Alerta>
+          <Alerta tono="nota" icono={LockKeyhole}>
+            <strong>Con su propio icono.</strong> Como el aviso de la contraseña en el acceso.
+          </Alerta>
           <Alerta tono="info">Información.</Alerta>
           <Alerta tono="exito">Se guardaron los cambios.</Alerta>
           <Alerta>No se pudo cargar la información. Intenta de nuevo.</Alerta>
@@ -195,6 +200,7 @@ export function ComponentesPage() {
             error="Ese número ya existe en esta empresa. Revisa si el empleado ya fue dado de alta."
           />
           <Input etiqueta="Apellido materno" placeholder="p. ej. Ramírez" />
+          <Input etiqueta="Número de empleado (con icono)" icono={IdCard} placeholder="p. ej. 1024" />
           <Input etiqueta="Sucursal" defaultValue="Volkswagen Bonn Oaxaca" readOnly ayuda="Se asigna desde tu sesión." />
           <Input etiqueta="Fecha de ingreso" type="date" disabled />
         </div>

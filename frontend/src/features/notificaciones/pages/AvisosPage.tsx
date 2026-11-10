@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Paginacion } from '../../../components/ui/Paginacion';
@@ -86,14 +87,19 @@ export function AvisosPage() {
 
   return (
     <>
-      <header className={pagina.encabezado}>
-        <h1 className="titulo-pagina">Avisos</h1>
-        {hayNoLeidos && !soloLectura && (
-          <Button variante="secundario" icono={CheckCheck} cargando={marcandoTodos} textoCargando="Marcando…" onClick={marcarTodos}>
-            Marcar todos como leídos
-          </Button>
-        )}
-      </header>
+      <EncabezadoPagina
+        etiqueta="Cuenta"
+        titulo="Avisos"
+        descripcion="Cursos que recibes, los que están por vencer y los certificados que obtienes."
+        acciones={
+          hayNoLeidos &&
+          !soloLectura && (
+            <Button variante="secundario" icono={CheckCheck} cargando={marcandoTodos} textoCargando="Marcando…" onClick={marcarTodos}>
+              Marcar todos como leídos
+            </Button>
+          )
+        }
+      />
 
       {consulta.estado === 'error' && (
         <div className={pagina.errorCarga}>

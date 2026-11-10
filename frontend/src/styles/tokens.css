@@ -34,6 +34,10 @@
   --crema-borde: #ecd9ad;
   --crema-texto: #5c4310;
   --avance-degradado: linear-gradient(90deg, var(--noche-700), var(--azul-cielo));
+  /* acceso: boton de ingresar (blanco 6.4:1 en su extremo claro) y fondo claro con brillo calido */
+  --acceso-boton: linear-gradient(90deg, var(--color-marca), var(--noche-600));
+  --acceso-brillo: radial-gradient(55% 45% at 20% 0%, rgb(250 243 227 / 0.9), transparent 70%),
+    radial-gradient(45% 45% at 100% 0%, rgb(74 143 212 / 0.14), transparent 70%);
 
   --degradado-marca: linear-gradient(90deg, #9f472a, #c47844 22%, #c5925f 40%, #497398 60%, #6aa9d3 78%, #652b46);
 

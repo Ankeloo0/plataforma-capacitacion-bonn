@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import styles from '../../../components/ui/Pagina.module.css';
 import { Paginacion } from '../../../components/ui/Paginacion';
@@ -49,9 +50,11 @@ export function CertificadosPage() {
 
   return (
     <>
-      <header className={styles.encabezado}>
-        <h1 className="titulo-pagina">Certificados</h1>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Formación"
+        titulo="Certificados"
+        descripcion="Los que obtuvieron los empleados al aprobar la evaluación final de un curso."
+      />
 
       <div className={styles.herramientas}>
         <CampoBusqueda etiqueta="Buscar certificados" placeholder="Buscar por folio, empleado o curso" valor={filtros.search} alBuscar={buscar} />
@@ -66,7 +69,7 @@ export function CertificadosPage() {
         </div>
       )}
 
-      {!pagina && consulta.estado === 'cargando' && <Skeleton alto={240} />}
+      {!pagina && consulta.estado === 'cargando' && <TablaCargando />}
 
       {pagina && pagina.meta.total === 0 && !filtros.search && (
         <EstadoVacio icono={Award} titulo="Todavía no hay certificados">
@@ -131,5 +134,20 @@ export function CertificadosPage() {
         </div>
       )}
     </>
+  );
+}
+
+function TablaCargando() {
+  return (
+    <div className={styles.cargando} aria-busy="true" aria-label="Cargando certificados">
+      {Array.from({ length: 5 }, (_, i) => (
+        <div key={i} className={styles.filaCargando}>
+          <Skeleton ancho="40%" alto={14} />
+          <Skeleton ancho="60%" alto={14} />
+          <Skeleton ancho="50%" alto={14} />
+          <Skeleton ancho={88} alto={14} />
+        </div>
+      ))}
+    </div>
   );
 }

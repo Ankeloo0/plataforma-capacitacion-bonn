@@ -2,6 +2,7 @@ import { RotateCw } from 'lucide-react';
 import { useCallback } from 'react';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
+import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { useConsulta } from '../../../hooks/useConsulta';
 import { useAuthStore } from '../../auth/stores/auth.store';
@@ -25,7 +26,7 @@ export function PerfilPage() {
 
   return (
     <>
-      <h1 className={`titulo-pagina ${styles.titulo}`}>Mi perfil</h1>
+      <EncabezadoPagina etiqueta="Cuenta" titulo="Mi perfil" descripcion="Tus datos en la plataforma, tu foto y tu contraseña." />
 
       {perfil.estado === 'error' && !datos && (
         <div className={styles.errorCarga}>

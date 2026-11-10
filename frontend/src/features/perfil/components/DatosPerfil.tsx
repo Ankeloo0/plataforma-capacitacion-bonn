@@ -1,6 +1,5 @@
 import { KeyRound } from 'lucide-react';
 import { Link } from 'react-router';
-import { NOMBRE_ROL } from '../../../config/menu.config';
 import { fechaDia, fechaHora } from '../../../utils/formato';
 import type { Perfil } from '../../auth/types/auth.types';
 import styles from '../pages/PerfilPage.module.css';
@@ -18,10 +17,6 @@ export function DatosPerfil({ datos }: { datos: Perfil }) {
         Tus datos
       </h2>
       <dl className={styles.datos}>
-        <div>
-          <dt>Nombre</dt>
-          <dd>{[datos.nombres, datos.apellidoPaterno, datos.apellidoMaterno].filter(Boolean).join(' ')}</dd>
-        </div>
         {datos.numeroEmpleado && (
           <div>
             <dt>Número de empleado</dt>
@@ -31,10 +26,6 @@ export function DatosPerfil({ datos }: { datos: Perfil }) {
             </dd>
           </div>
         )}
-        <div>
-          <dt>Rol</dt>
-          <dd>{NOMBRE_ROL[datos.rol]}</dd>
-        </div>
         <DatosDelRol datos={datos} />
       </dl>
       {NOTA[datos.rol] && <p className={styles.nota}>{NOTA[datos.rol]}</p>}
