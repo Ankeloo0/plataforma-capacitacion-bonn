@@ -4,6 +4,8 @@ import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { alcanceIncluye } from '../usuarios/alcance.service.js';
 import { DashboardRepository } from './dashboard.repository.js';
+import type { TipoLista } from './dto/listas.dto.js';
+import { ListasRepository } from './listas.repository.js';
 import type {
   AreaDashboardDto,
   CursoTiempoDto,
@@ -22,12 +24,16 @@ const CURSOS_MAS_LENTOS = 8;
 @Injectable()
 export class DashboardService {
   private readonly zonaHoraria: string;
+  private readonly diasAntesDeVencer: number;
 
   constructor(
     private readonly dashboardRepository: DashboardRepository,
+    private readonly listasRepository: ListasRepository,
     config: ConfigService,
   ) {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
+    //la misma ventana que el aviso de curso por vencer
+    this.diasAntesDeVencer = config.get<number>('notificaciones.diasAntesDeVencer', 7);
   }
 
   async resumen(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<ResumenDashboardDto> {
@@ -82,6 +88,24 @@ export class DashboardService {
     this.exigirSucursalEnAlcance(f, actor);
     const filas = await this.dashboardRepository.cursosMasLentos(f, actor.alcance, this.zonaHoraria, this.periodo(f), CURSOS_MAS_LENTOS);
     return filas.map((c) => ({ ...c, diasPromedio: Math.round(c.diasPromedio * 10) / 10 }));
+  }
+
+  //cada una con sus filtros; solo la de reprobacion usa el periodo
+  lista(tipo: TipoLista, f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<unknown[]> {
+    this.exigirSucursalEnAlcance(f, actor);
+    const { alcance } = actor;
+    const repo = this.listasRepository;
+    const z = this.zonaHoraria;
+    const consultas: Record<TipoLista, () => Promise<unknown[]>> = {
+      'por-vencer': () => repo.porVencer(f, alcance, z, this.diasAntesDeVencer),
+      rezagados: () => repo.rezagados(f, alcance, z),
+      'menor-finalizacion': () => repo.menorFinalizacion(f, alcance, z),
+      abandono: () => repo.abandono(f, alcance, z),
+      reprobacion: () => repo.reprobacion(f, alcance, z, this.periodo(f)),
+      consultados: () => repo.consultados(f, alcance),
+      'mayor-avance': () => repo.mayorAvance(f, alcance, z),
+    };
+    return consultas[tipo]();
   }
 
   opciones(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<OpcionesDashboardDto> {

@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES } from '../../common/constants/roles.js';
@@ -15,6 +15,7 @@ import {
   type OpcionesDashboardDto,
   type ResumenDashboardDto,
 } from './dto/dashboard.dto.js';
+import { ListaParamDto } from './dto/listas.dto.js';
 
 //el administrador ve solo sus sucursales; el superusuario, toda la plataforma o lo que elija
 @ApiTags('Dashboard')
@@ -49,6 +50,17 @@ export class DashboardController {
   @Get('tiempos')
   tiempos(@Query() filtros: DashboardFiltrosDto, @UsuarioActual() actor: UsuarioSesion): Promise<CursoTiempoDto[]> {
     return this.dashboardService.cursosMasLentos(filtros, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Listas para actuar',
+    description:
+      'Las 5 primeras de cada lista: por-vencer (vencen en los próximos días del aviso), rezagados, menor-finalizacion (mínimo 5 asignaciones), ' +
+      'abandono (en proceso sin actividad en 30 días), reprobacion (mínimo 5 intentos en el periodo), consultados y mayor-avance. Solo reprobación usa el periodo.',
+  })
+  @Get('listas/:tipo')
+  lista(@Param() { tipo }: ListaParamDto, @Query() filtros: DashboardFiltrosDto, @UsuarioActual() actor: UsuarioSesion): Promise<unknown[]> {
+    return this.dashboardService.lista(tipo, filtros, actor);
   }
 
   @ApiOperation({ summary: 'Opciones de los filtros', description: 'Áreas y puestos activos, y los cursos con asignaciones o certificados en el alcance.' })

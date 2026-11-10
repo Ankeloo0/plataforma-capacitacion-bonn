@@ -43,7 +43,7 @@ export const CURSO_DE_EVALUACION = 'coalesce(ev.curso_id, te.curso_id)';
 export function asignaciones(donde: string): string {
   return `hoy AS (SELECT (now() AT TIME ZONE $1)::date AS dia),
     asig AS (
-      SELECT v.empleado_id, v.curso_id, p.area_id, c.es_obligatorio,
+      SELECT v.empleado_id, v.curso_id, v.fecha_limite, p.area_id, c.es_obligatorio,
              EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id) AS completada,
              coalesce(v.fecha_limite < hoy.dia, false) AS fuera_de_plazo,
              (EXISTS (SELECT 1 FROM progreso_materiales pm

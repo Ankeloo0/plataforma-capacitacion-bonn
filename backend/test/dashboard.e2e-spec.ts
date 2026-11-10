@@ -254,4 +254,76 @@ describe('Dashboard: KPIs y gráficas', () => {
     expect((await certificados({ empresaId: empresaA.id })).body.meta.total).toBe(1);
     expect((await certificados({ sucursalId: sucursalB.id })).body.meta.total).toBe(0);
   });
+  describe('Listas para actuar', () => {
+    const lista = async (tipo: string, cookie = superCookie, query: Record<string, string> = {}) => (await pedir(`listas/${tipo}`, cookie, query).expect(200)).body;
+
+    it('rezagados: obligatorias vencidas o sin iniciar, sin salir del alcance', async () => {
+      const { e2, e3, e4, adminB } = await escenario();
+      //Seguridad vencio ayer: e2, e3 y e4 lo deben; e1 ya lo aprobo
+      const filas = await lista('rezagados');
+      expect(filas.map((f: { id: string }) => f.id).sort()).toEqual([e2.empleadoId, e3.empleadoId, e4.empleadoId].sort());
+      expect(filas[0]).toMatchObject({ vencidas: 1, sinIniciar: 0, puesto: expect.any(String), sucursal: expect.any(String) });
+
+      const soloB = await lista('rezagados', await iniciarSesion(e2e.app, adminB));
+      expect(soloB.map((f: { id: string }) => f.id)).toEqual([e4.empleadoId]);
+    });
+
+    it('por vencer: cursos sin completar que vencen en los próximos días del aviso', async () => {
+      const { extra } = await escenario();
+      await ds().query(`UPDATE cursos SET fecha_limite = (now() AT TIME ZONE 'America/Mexico_City')::date + 3 WHERE id = $1`, [extra]);
+      const filas = await lista('por-vencer');
+      //Seguridad ya vencio: no esta por vencer
+      expect(filas).toEqual([{ id: extra, titulo: 'Extra', venceEl: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), empleados: 4 }]);
+    });
+
+    it('menor finalización: solo cursos con al menos 5 asignaciones, de menor a mayor', async () => {
+      const { sucursalA, asesor, seguridad, extra } = await escenario();
+      expect(await lista('menor-finalizacion')).toEqual([]);
+      await crearEmpleado(ds(), { sucursalId: sucursalA.id, puestoId: asesor.id });
+      expect(await lista('menor-finalizacion')).toEqual([
+        { id: extra, titulo: 'Extra', completadas: 0, asignadas: 5 },
+        { id: seguridad, titulo: 'Seguridad', completadas: 1, asignadas: 5 },
+      ]);
+    });
+
+    it('abandono: en proceso y sin actividad en 30 días', async () => {
+      const { seguridad, e2 } = await escenario();
+      expect(await lista('abandono')).toEqual([]);
+      await ds().query(`UPDATE progreso_materiales SET ultima_consulta_en = now() - interval '40 days' WHERE empleado_id = $1`, [e2.empleadoId]);
+      expect(await lista('abandono')).toEqual([{ id: seguridad, titulo: 'Seguridad', abandonadas: 1, enProceso: 1 }]);
+    });
+
+    it('reprobación: evaluaciones con al menos 5 intentos en el periodo', async () => {
+      const { seguridad, e2, e3, e4 } = await escenario();
+      expect(await lista('reprobacion')).toEqual([]);
+      const [{ id: finalId }] = await ds().query(`SELECT id FROM evaluaciones WHERE curso_id = $1`, [seguridad]);
+      for (const [empleado, numero] of [[e2, 1], [e2, 2], [e3, 1], [e4, 1]] as const) {
+        await ds().query(
+          `INSERT INTO intentos (evaluacion_id, empleado_id, numero, finalizado_en, calificacion, aprobado) VALUES ($1, $2, $3, now(), 40, false)`,
+          [finalId, empleado.empleadoId, numero],
+        );
+      }
+      //el de e1 aprobo al primer intento
+      expect(await lista('reprobacion')).toEqual([
+        { id: finalId, titulo: expect.any(String), curso: 'Seguridad', intentos: 5, reprobados: 4, intentosParaAprobar: 1 },
+      ]);
+    });
+
+    it('consultados y mayor avance', async () => {
+      const { seguridad, e1, e2 } = await escenario();
+      await ds().query(`UPDATE progreso_materiales SET total_consultas = 7 WHERE empleado_id = $1`, [e2.empleadoId]);
+      const consultados = await lista('consultados');
+      expect(consultados[0]).toMatchObject({ curso: 'Seguridad', consultas: 8, empleados: 2 });
+      expect(consultados[0].id).toBe((await ds().query(`SELECT m.id FROM materiales m JOIN temas t ON t.id = m.tema_id WHERE t.curso_id = $1`, [seguridad]))[0].id);
+
+      //e1: Seguridad con certificado (100) y Extra sin avance (0)
+      const avance = await lista('mayor-avance');
+      expect(avance[0]).toMatchObject({ id: e1.empleadoId, avance: 50, cursos: 2 });
+      expect(avance.map((f: { id: string }) => f.id)).toContain(e2.empleadoId);
+    });
+
+    it('una lista que no existe es 400', async () => {
+      await pedir('listas/otra', superCookie).expect(400);
+    });
+  });
 });
