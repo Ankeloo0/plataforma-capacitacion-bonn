@@ -10,13 +10,12 @@ import pagina from '../../../components/ui/Pagina.module.css';
 import { Paginacion } from '../../../components/ui/Paginacion';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { useConsulta } from '../../../hooks/useConsulta';
-import { fechaDia } from '../../../utils/formato';
 import { TarjetaMiCurso } from '../../aprendizaje/components/TarjetaMiCurso';
 import { aprendizajeService } from '../../aprendizaje/services/aprendizaje.service';
-import type { FiltrosMisCursos, MiCurso } from '../../aprendizaje/types/aprendizaje.types';
+import type { FiltrosMisCursos } from '../../aprendizaje/types/aprendizaje.types';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import type { Perfil } from '../../auth/types/auth.types';
-import { HeroEmpleado, type ConteosEmpleado } from '../components/HeroEmpleado';
+import { HeroEmpleado } from '../components/HeroEmpleado';
 import styles from './InicioEmpleadoPage.module.css';
 
 const OPCIONES_FILTRO: { valor: FiltrosMisCursos['filtro']; etiqueta: string }[] = [
@@ -46,8 +45,6 @@ function leerFiltros(params: URLSearchParams): FiltrosMisCursos {
   };
 }
 
-const OBLIGATORIOS: FiltrosMisCursos = { page: 1, limit: 1, search: '', filtro: 'obligatoriosPendientes' };
-
 // Inicio del empleado: su saludo, lo obligatorio pendiente y sus cursos en tarjetas.
 // Obligatorios y proximos a vencer primero; los filtros viven en la URL.
 export function InicioEmpleadoPage() {
@@ -57,9 +54,8 @@ export function InicioEmpleadoPage() {
   const hayFiltros = filtros.search !== '' || filtros.filtro !== 'todos';
 
   const consulta = useConsulta(useCallback(() => aprendizajeService.listar(filtros), [filtros]));
-  //el primero es el obligatorio que vence antes
-  const obligatorios = useConsulta(useCallback(() => aprendizajeService.listar(OBLIGATORIOS), []));
-  const conteos = useConsulta(contarMisCursos);
+  //el resumen en una sola consulta
+  const resumen = useConsulta(aprendizajeService.resumen);
 
   const cambiarFiltros = useCallback(
     (cambios: Partial<FiltrosMisCursos>) => {
@@ -83,8 +79,7 @@ export function InicioEmpleadoPage() {
       <HeroEmpleado
         nombre={usuario.nombres}
         alcance={alcanceDelEmpleado(usuario)}
-        resumen={obligatorios.datos ? resumenObligatorios(obligatorios.datos.meta.total, obligatorios.datos.data[0]) : null}
-        conteos={unirConteos(conteos.datos, obligatorios.datos?.meta.total)}
+        resumen={resumen.datos}
         alFiltrar={(filtro) => cambiarFiltros({ filtro, search: '' })}
       />
 
@@ -160,29 +155,8 @@ export function InicioEmpleadoPage() {
   );
 }
 
-//"Tienes 2 cursos obligatorios pendientes. El más próximo vence el 12 oct 2026."
-function resumenObligatorios(total: number, primero: MiCurso | undefined): string {
-  if (total === 0) return 'No tienes cursos obligatorios pendientes.';
-  const cuantos = total === 1 ? 'Tienes 1 curso obligatorio pendiente.' : `Tienes ${total} cursos obligatorios pendientes.`;
-  if (!primero?.fechaLimite) return cuantos;
-  if (primero.estado === 'VENCIDO') return `${cuantos} Uno venció el ${fechaDia(primero.fechaLimite)}.`;
-  return `${cuantos} ${total === 1 ? 'Vence' : 'El más próximo vence'} el ${fechaDia(primero.fechaLimite)}.`;
-}
-
-//cuantos cursos tiene en cada estado; solo se pide el total de cada filtro
-async function contarMisCursos(): Promise<Omit<ConteosEmpleado, 'obligatoriosPendientes'>> {
-  const total = (filtro: FiltrosMisCursos['filtro']) => aprendizajeService.listar({ page: 1, limit: 1, search: '', filtro }).then((p) => p.meta.total);
-  const [obligatorios, enProceso, porVencer, completados] = await Promise.all([total('obligatorios'), total('enProceso'), total('porVencer'), total('completados')]);
-  return { obligatorios, enProceso, porVencer, completados };
-}
-
 //"Asesor de servicio · VW Bonn Oaxaca · Grupo Bonn"
 function alcanceDelEmpleado({ sucursal, empleado }: Perfil): string | null {
   if (!sucursal) return null;
   return `${empleado ? `${empleado.puesto.nombre} · ` : ''}${sucursal.nombre} · ${sucursal.empresa.nombre}`;
-}
-
-function unirConteos(conteos: Omit<ConteosEmpleado, 'obligatoriosPendientes'> | null, pendientes: number | undefined): ConteosEmpleado | null {
-  if (!conteos || pendientes === undefined) return null;
-  return { ...conteos, obligatoriosPendientes: pendientes };
 }

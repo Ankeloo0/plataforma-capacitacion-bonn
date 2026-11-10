@@ -67,6 +67,36 @@
   color: var(--sobre-noche-suave);
 }
 
+/* sus certificados y horas, con enlace a ellos */
+.logros {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--esp-2);
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--dorado-borde);
+  border-radius: var(--radio-pildora);
+  color: var(--fondo);
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.logros svg {
+  color: var(--dorado);
+}
+
+.logros:hover {
+  background: var(--sobre-noche-velo);
+}
+
+.logros:focus-visible {
+  outline: 2px solid var(--dorado);
+  outline-offset: 2px;
+}
+
 .lado {
   display: flex;
   flex-wrap: wrap;

@@ -18,9 +18,10 @@ import { GestionEmpleado } from '../components/GestionEmpleado';
 import { accionesDeEmpleado, nombreEmpleado, puedeAsignarCursos, type AccionEmpleado } from '../utils/empleado';
 import { empleadosService } from '../services/empleados.service';
 import { IntentosAgotados } from '../../evaluaciones/components/IntentosAgotados';
+import { ResumenCapacitacion } from '../components/ResumenCapacitacion';
 import styles from './EmpleadoPage.module.css';
 
-// Ficha del empleado. Sus cursos y certificados se agregan con los cursos.
+// Ficha del empleado: sus datos y su avance de capacitacion
 export function EmpleadoPage() {
   const { id = '' } = useParams();
   const usuario = useAuthStore((s) => s.usuario);
@@ -86,6 +87,8 @@ export function EmpleadoPage() {
               {acciones.length > 0 && <MenuAcciones etiqueta={`Más acciones de ${nombreEmpleado(empleado)}`} acciones={acciones} />}
             </div>
           </header>
+
+          <ResumenCapacitacion empleadoId={empleado.id} />
 
           <section aria-labelledby="titulo-laborales">
             <h2 id="titulo-laborales" className={`${pagina.seccionTitulo} ${styles.tituloSeccion}`}>

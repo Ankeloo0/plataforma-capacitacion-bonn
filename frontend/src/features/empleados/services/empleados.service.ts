@@ -1,6 +1,7 @@
 import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
 import { apiClient } from '../../../services/api/client';
 import type { Paginado } from '../../../types/api.types';
+import type { ResumenEmpleado } from '../../aprendizaje/types/aprendizaje.types';
 import type { CursoAsignable, DatosEmpleado, Empleado, FiltrosEmpleados } from '../types/empleados.types';
 
 // Activar, desactivar, desbloquear y restablecer usan /usuarios con el usuarioId del empleado
@@ -18,6 +19,11 @@ export const empleadosService = {
         activo: filtros.activo === 'todos' ? undefined : filtros.activo,
       },
     });
+    return data;
+  },
+
+  async resumen(id: string): Promise<ResumenEmpleado> {
+    const { data } = await apiClient.get<ResumenEmpleado>(`/empleados/${id}/resumen`);
     return data;
   },
 

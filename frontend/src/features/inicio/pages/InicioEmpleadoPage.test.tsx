@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
 import { aprendizajeService } from '../../aprendizaje/services/aprendizaje.service';
-import type { FiltrosMisCursos, MiCurso } from '../../aprendizaje/types/aprendizaje.types';
+import type { FiltrosMisCursos, MiCurso, ResumenEmpleado } from '../../aprendizaje/types/aprendizaje.types';
 import { InicioEmpleadoPage } from './InicioEmpleadoPage';
 
 const curso = (datos: Partial<MiCurso>): MiCurso => ({
@@ -18,6 +18,21 @@ const curso = (datos: Partial<MiCurso>): MiCurso => ({
   temasCompletados: 0,
   avance: 0,
   estado: 'NO_INICIADO',
+  ...datos,
+});
+
+const resumen = (datos: Partial<ResumenEmpleado> = {}): ResumenEmpleado => ({
+  obligatorios: 0,
+  obligatoriosPendientes: 0,
+  proximoVencimiento: null,
+  asignados: 0,
+  sinIniciar: 0,
+  enProceso: 0,
+  vencidos: 0,
+  completados: 0,
+  porVencer: 0,
+  certificados: 0,
+  horas: 0,
   ...datos,
 });
 
@@ -39,17 +54,23 @@ function abrir() {
 }
 
 describe('Inicio del empleado con sus cursos', () => {
+  beforeEach(() => {
+    vi.spyOn(aprendizajeService, 'resumen').mockResolvedValue(resumen());
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('muestra sus cursos en tarjetas, con lo obligatorio pendiente arriba', async () => {
     empleado();
     const vencido = curso({ id: 'c2', titulo: 'Recepción del vehículo', esObligatorio: true, fechaLimite: '2026-10-01', estado: 'VENCIDO' });
-    vi.spyOn(aprendizajeService, 'listar').mockImplementation(async (f: FiltrosMisCursos) =>
-      f.filtro === 'obligatoriosPendientes' ? { ...pagina([vencido]), meta: { page: 1, limit: 1, total: 2, totalPages: 2 } } : pagina([vencido, curso({})]),
+    vi.spyOn(aprendizajeService, 'listar').mockResolvedValue(pagina([vencido, curso({})]));
+    vi.spyOn(aprendizajeService, 'resumen').mockResolvedValue(
+      resumen({ obligatorios: 3, obligatoriosPendientes: 2, proximoVencimiento: { fecha: '2026-10-01', vencido: true }, certificados: 3, horas: 4.5 }),
     );
     abrir();
 
     expect(await screen.findByText('Tienes 2 cursos obligatorios pendientes. Uno venció el 1 oct 2026.')).toBeInTheDocument();
+    expect(screen.getByText('1 de 3 completados')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '3 certificados · 4.5 h de capacitación' })).toHaveAttribute('href', '/mis-certificados');
     expect(screen.getByText('Asesor de servicio · VW Bonn Oaxaca · Grupo Bonn')).toBeInTheDocument();
     const lista = screen.getByRole('list', { name: 'Mis cursos' });
     const [primera, segunda] = within(lista).getAllByRole('listitem');

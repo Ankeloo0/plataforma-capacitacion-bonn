@@ -1,0 +1,112 @@
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  margin-bottom: var(--esp-12);
+  padding: var(--esp-8) var(--esp-10);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.titulo {
+  font-family: var(--fuente-marca);
+  font-size: var(--titulo-tarjeta);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-8) var(--esp-10);
+}
+
+.obligatorios {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-5);
+}
+
+.textoObligatorios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  max-width: 24ch;
+  color: var(--texto-secundario);
+}
+
+.textoObligatorios strong {
+  color: var(--texto);
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-2xl);
+  font-weight: 500;
+}
+
+.vence {
+  font-size: var(--texto-sm);
+}
+
+.vencido {
+  color: var(--color-critico);
+  font-weight: 500;
+}
+
+.cifras {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--esp-5);
+  min-width: 260px;
+  margin: 0;
+}
+
+.cifras dt {
+  color: var(--texto-terciario);
+  font-size: var(--texto-xs);
+  font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
+}
+
+.cifras dd {
+  margin: var(--esp-1) 0 0;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-2xl);
+  font-weight: 500;
+}
+
+/* vencidos con algun caso: la cifra en rojo, la etiqueta ya dice que es una alerta */
+.alerta dd {
+  color: var(--color-critico);
+}
+
+.vacio,
+.error {
+  color: var(--texto-secundario);
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+@media (max-width: 639px) {
+  .resumen {
+    padding: var(--esp-6) var(--esp-5);
+  }
+
+  .cifras {
+    min-width: 0;
+  }
+}

@@ -56,6 +56,22 @@ export interface FiltrosMisCursos {
   page: number;
   limit: number;
   search: string;
-  //obligatoriosPendientes: el resumen del inicio; no se ofrece como filtro
-  filtro: 'todos' | 'obligatorios' | 'obligatoriosPendientes' | 'porVencer' | 'enProceso' | 'completados';
+  filtro: 'todos' | 'obligatorios' | 'porVencer' | 'enProceso' | 'completados';
+}
+
+// Resumen del empleado (GET /mis-cursos/resumen y /empleados/:id/resumen)
+export interface ResumenEmpleado {
+  obligatorios: number;
+  obligatoriosPendientes: number;
+  //el obligatorio pendiente que vence antes, aunque ya haya vencido
+  proximoVencimiento: { fecha: string; vencido: boolean } | null;
+  //por estado, a hoy: sin iniciar + en proceso + vencidos + completados = asignados
+  asignados: number;
+  sinIniciar: number;
+  enProceso: number;
+  vencidos: number;
+  completados: number;
+  porVencer: number;
+  certificados: number;
+  horas: number;
 }

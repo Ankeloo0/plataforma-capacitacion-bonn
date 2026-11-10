@@ -1,34 +1,27 @@
-import { CircleCheck, CircleDashed, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Award, CircleCheck, CircleDashed, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router';
 import { AnilloAvance } from '../../../components/ui/AnilloAvance';
-import type { FiltrosMisCursos } from '../../aprendizaje/types/aprendizaje.types';
+import { fechaDia } from '../../../utils/formato';
+import type { FiltrosMisCursos, ResumenEmpleado } from '../../aprendizaje/types/aprendizaje.types';
 import styles from './HeroEmpleado.module.css';
-
-export interface ConteosEmpleado {
-  obligatorios: number;
-  obligatoriosPendientes: number;
-  enProceso: number;
-  porVencer: number;
-  completados: number;
-}
 
 interface HeroEmpleadoProps {
   nombre: string;
   //puesto, sucursal y empresa
   alcance: string | null;
-  //"Tienes 2 cursos obligatorios pendientes..."
-  resumen: string | null;
-  conteos: ConteosEmpleado | null;
+  resumen: ResumenEmpleado | null;
   alFiltrar: (filtro: FiltrosMisCursos['filtro']) => void;
 }
 
-const INDICADORES: { filtro: FiltrosMisCursos['filtro']; clave: keyof ConteosEmpleado; etiqueta: string; icono: LucideIcon }[] = [
+const INDICADORES: { filtro: FiltrosMisCursos['filtro']; clave: 'enProceso' | 'porVencer' | 'completados'; etiqueta: string; icono: LucideIcon }[] = [
   { filtro: 'enProceso', clave: 'enProceso', etiqueta: 'En proceso', icono: CircleDashed },
   { filtro: 'porVencer', clave: 'porVencer', etiqueta: 'Por vencer', icono: TriangleAlert },
   { filtro: 'completados', clave: 'completados', etiqueta: 'Completados', icono: CircleCheck },
 ];
 
 // Saludo del empleado en azul noche: lo obligatorio que lleva cumplido y atajos a sus cursos
-export function HeroEmpleado({ nombre, alcance, resumen, conteos, alFiltrar }: HeroEmpleadoProps) {
+export function HeroEmpleado({ nombre, alcance, resumen, alFiltrar }: HeroEmpleadoProps) {
+  const conteos = resumen;
   const cumplidos = conteos ? conteos.obligatorios - conteos.obligatoriosPendientes : 0;
   const conObligatorios = conteos !== null && conteos.obligatorios > 0;
 
@@ -43,7 +36,15 @@ export function HeroEmpleado({ nombre, alcance, resumen, conteos, alFiltrar }: H
           Hola, <em>{nombre}</em>
         </h1>
         {alcance && <p className={styles.alcance}>{alcance}</p>}
-        {resumen && <p className={styles.resumen}>{resumen}</p>}
+        {resumen && <p className={styles.resumen}>{textoObligatorios(resumen)}</p>}
+        {resumen && resumen.certificados > 0 && (
+          <Link to="/mis-certificados" className={styles.logros}>
+            <Award size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span className="cifras-tabulares">
+              {resumen.certificados === 1 ? '1 certificado' : `${resumen.certificados} certificados`} · {resumen.horas} h de capacitación
+            </span>
+          </Link>
+        )}
       </div>
 
       {conteos && (
@@ -76,4 +77,13 @@ export function HeroEmpleado({ nombre, alcance, resumen, conteos, alFiltrar }: H
       )}
     </header>
   );
+}
+
+//"Tienes 2 cursos obligatorios pendientes. El más próximo vence el 12 oct 2026."
+function textoObligatorios({ obligatoriosPendientes: total, proximoVencimiento: proximo }: ResumenEmpleado): string {
+  if (total === 0) return 'No tienes cursos obligatorios pendientes.';
+  const cuantos = total === 1 ? 'Tienes 1 curso obligatorio pendiente.' : `Tienes ${total} cursos obligatorios pendientes.`;
+  if (!proximo) return cuantos;
+  if (proximo.vencido) return `${cuantos} Uno venció el ${fechaDia(proximo.fecha)}.`;
+  return `${cuantos} ${total === 1 ? 'Vence' : 'El más próximo vence'} el ${fechaDia(proximo.fecha)}.`;
 }
