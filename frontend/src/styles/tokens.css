@@ -12,7 +12,8 @@
   --noche-600: #2a5ea8;
   --azul-cielo: #4a8fd4;
   --noche-degradado: linear-gradient(180deg, var(--noche-900) 0%, var(--noche-850) 55%, var(--noche-800) 100%);
-  --noche-hero: linear-gradient(125deg, var(--noche-900) 0%, var(--noche-700) 60%, var(--noche-600) 100%);
+  /* termina en noche-700: el texto suave sobre noche conserva 5:1 en todo el bloque (noche-600 lo bajaba a 3.2:1) */
+  --noche-hero: linear-gradient(125deg, var(--noche-900) 0%, var(--noche-800) 45%, var(--noche-700) 100%);
   /* reticula de puntos y brillo de la esquina: textura de las superficies azul noche */
   --noche-reticula: radial-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1.4px) 0 0 / 22px 22px;
   --noche-brillo: radial-gradient(120% 60% at 0% 0%, rgb(74 143 212 / 0.16), transparent 60%);
@@ -53,7 +54,8 @@
   --lienzo: #f4f6fa;
   --texto: var(--gris-900);
   --texto-secundario: var(--gris-600);
-  --texto-terciario: var(--gris-500);
+  /* mas oscuro que gris-500 para pasar 4.5:1 tambien sobre el lienzo y la crema */
+  --texto-terciario: #646b73;
   --borde: var(--gris-300);
   --borde-suave: var(--gris-200);
 

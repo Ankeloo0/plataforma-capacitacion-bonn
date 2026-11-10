@@ -37,7 +37,7 @@ const OPCIONES: OpcionMenu[] = [
   { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN'] },
 ];
 
-export function opcionesDeMenu(usuario: Perfil): OpcionMenu[] {
+function opcionesDeMenu(usuario: Perfil): OpcionMenu[] {
   return OPCIONES.filter(
     (opcion) =>
       opcion.roles.includes(usuario.rol) &&

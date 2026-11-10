@@ -20,7 +20,7 @@ export function hoy(ahora = new Date()): string {
   return texto(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
 }
 
-export function esFecha(valor: string): boolean {
+function esFecha(valor: string): boolean {
   return FECHA.test(valor) && !Number.isNaN(Date.parse(`${valor}T00:00:00Z`));
 }
 

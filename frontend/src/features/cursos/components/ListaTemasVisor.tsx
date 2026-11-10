@@ -2,7 +2,7 @@ import { ChevronDown, CircleCheck, Lock, PanelLeftClose } from 'lucide-react';
 import type { Tema } from '../types/contenido.types';
 import { detalleMaterial } from '../utils/material';
 import { FilaEvaluacion, type EvaluacionVisor } from './FilaEvaluacion';
-import type { EvaluacionesVisor, ProgresoVisor } from './VisorCurso';
+import type { EvaluacionesVisor, ProgresoVisor } from '../types/visor.types';
 import styles from './VisorCurso.module.css';
 
 export interface Posicion {

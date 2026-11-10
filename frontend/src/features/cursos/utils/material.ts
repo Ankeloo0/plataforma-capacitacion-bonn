@@ -52,7 +52,7 @@ export function tamano(bytes: number): string {
 }
 
 // "12 min", "1 h 5 min", "45 s"
-export function duracionCorta(segundos: number): string {
+function duracionCorta(segundos: number): string {
   if (segundos < 60) return `${segundos} s`;
   const minutos = Math.round(segundos / 60);
   const h = Math.floor(minutos / 60);
