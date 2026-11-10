@@ -87,7 +87,7 @@ describe('Empleados', () => {
     abrir('/empleados');
 
     const fila = (await screen.findByRole('link', { name: 'Ana Ruiz' })).closest('tr')!;
-    expect(within(fila).getByText('No. 1024')).toBeInTheDocument();
+    expect(within(fila).getByText(/^No\. 1024/)).toBeInTheDocument();
     expect(within(fila).getByText('Asesor de servicio')).toBeInTheDocument();
     expect(within(fila).getByText('Grupo Bonn')).toBeInTheDocument();
   });

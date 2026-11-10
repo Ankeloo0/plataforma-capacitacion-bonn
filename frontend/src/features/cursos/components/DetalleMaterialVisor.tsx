@@ -31,7 +31,7 @@ export function DetalleMaterialVisor({ material, numero, posicionEnTema, conAvan
     <>
       <div className={styles.encabezadoMaterial}>
         <h3 className={styles.tituloMaterial}>
-          <span className="cifras-tabulares">{numero}</span> {material.titulo}
+          <span className={`${styles.numeroTitulo} cifras-tabulares`}>{numero}</span> {material.titulo}
         </h3>
         <p className={styles.detalle}>
           <Icono size={16} strokeWidth={1.75} aria-hidden="true" />

@@ -115,15 +115,15 @@ describe('Vista previa del curso', () => {
     abrir();
 
     await screen.findByRole('heading', { name: '1.1 Antes de empezar' });
-    expect(screen.queryByRole('button', { name: 'Material anterior' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Material anterior/ })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente material' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Siguiente material/ }));
     expect(screen.getByRole('heading', { name: '1.2 Manual de VW' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir enlace (se abre en otra pestaña)' })).toHaveAttribute('href', 'https://www.vw.com.mx/manual');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente material' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Siguiente material/ }));
     expect(screen.getByRole('heading', { name: 'Tema 2 · Herramientas' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Siguiente material' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Siguiente material/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '1.1 Antes de empezar' }));
     expect(screen.getByRole('heading', { name: '1.1 Antes de empezar' })).toBeInTheDocument();

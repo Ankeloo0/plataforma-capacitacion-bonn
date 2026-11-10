@@ -13,25 +13,24 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* columna de temas: fija al desplazarse, con su propio scroll */
+/* columna de temas: dos tarjetas, la del curso y la del contenido; fija al desplazarse y
+   la lista con su propio scroll */
 .columna {
   position: sticky;
   top: var(--tope);
   display: flex;
   flex-direction: column;
+  gap: var(--esp-5);
   max-height: calc(100dvh - var(--tope) - var(--esp-6));
-  overflow: hidden;
-  border: 1px solid var(--borde-tarjeta);
-  border-radius: var(--radio-lg);
-  background: var(--fondo);
-  box-shadow: var(--sombra-tarjeta);
 }
 
-/* datos del curso en azul noche con su reticula; el texto secundario se tine del azul, nunca gris */
+/* datos del curso en una tarjeta azul noche con su reticula; el texto secundario se tine del azul, nunca gris */
 .cabecera {
   flex-shrink: 0;
-  padding: var(--esp-8) var(--esp-6) var(--esp-6);
+  padding: var(--esp-8);
+  border-radius: var(--radio-xl);
   background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
+  box-shadow: var(--sombra-hero);
   color: var(--fondo);
 }
 
@@ -44,6 +43,11 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .encabezadoLista {
@@ -52,14 +56,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2);
-  padding: var(--esp-3) var(--esp-3) var(--esp-3) var(--esp-5);
+  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6);
   border-bottom: 1px solid var(--borde-suave);
 }
 
 .tituloLista {
   font-size: var(--texto-xs);
   font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas);
+  letter-spacing: var(--espaciado-versalitas-amplio);
   text-transform: uppercase;
   color: var(--texto-terciario);
 }
@@ -114,10 +118,11 @@
   align-items: flex-start;
   gap: var(--esp-3);
   width: 100%;
-  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-5);
+  padding: var(--esp-5) var(--esp-5) var(--esp-4) var(--esp-6);
   border: none;
   background: none;
   color: var(--texto);
+  font-size: var(--texto-lg);
   font-weight: 600;
   line-height: 1.35;
   text-align: left;
@@ -140,13 +145,14 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--gris-100);
   color: var(--texto-secundario);
-  font-size: var(--texto-sm);
-  font-weight: 600;
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-lg);
+  font-weight: 500;
   transition: background-color var(--dur-media) var(--curva-salida), color var(--dur-media) var(--curva-salida);
 }
 
@@ -165,19 +171,19 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding-top: 3px;
+  padding-top: 6px;
   overflow-wrap: anywhere;
 }
 
 .temaCuenta {
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   font-weight: 400;
   color: var(--texto-terciario);
 }
 
 .flecha {
   flex-shrink: 0;
-  margin-top: 4px;
+  margin-top: 8px;
   color: var(--texto-secundario);
   transition: transform var(--dur-media) var(--curva-salida);
 }
@@ -186,32 +192,102 @@
   transform: rotate(180deg);
 }
 
+/* linea de tiempo: una linea vertical une los marcadores de los materiales */
 .materiales {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 0 var(--esp-3) var(--esp-3);
+  gap: var(--esp-1);
+  padding: 0 var(--esp-4) var(--esp-4);
+}
+
+.materiales::before {
+  content: '';
+  position: absolute;
+  top: var(--esp-4);
+  bottom: var(--esp-8);
+  left: calc(var(--esp-4) + var(--esp-3) + 17px);
+  width: 2px;
+  background: var(--borde-suave);
 }
 
 /* el boton se extiende sobre toda la fila, dato incluido */
 .fila {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  /* el numero 1.1 empieza debajo del titulo del tema */
-  padding: var(--esp-3) var(--esp-3) var(--esp-3) calc(var(--esp-5) + 28px);
-  border-radius: var(--radio-sm);
+  align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-3);
+  border: 1px solid transparent;
+  border-radius: var(--radio-md);
   transition: background-color var(--dur-rapida) var(--curva-salida);
 }
 
 .fila:hover {
-  background: var(--gris-100);
+  background: var(--gris-50);
 }
 
 .filaElegida,
 .filaElegida:hover {
+  border-color: var(--color-marca-tinte);
   background: var(--color-marca-tinte);
+}
+
+.filaTexto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* marcador del estado: tipo del material, palomita verde o candado gris */
+.marcador {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--borde);
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--texto-secundario);
+}
+
+.marcadorHecho {
+  border-color: var(--color-exito);
+  background: var(--color-exito);
+  color: var(--fondo);
+}
+
+.marcadorCerrado {
+  border-color: var(--borde-suave);
+  background: var(--gris-100);
+  color: var(--texto-terciario);
+}
+
+.filaElegida .marcador {
+  border: 2px solid var(--color-marca);
+  color: var(--color-marca);
+}
+
+.filaElegida .marcadorHecho {
+  color: var(--fondo);
+}
+
+.ahora {
+  flex-shrink: 0;
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: var(--radio-pildora);
+  background: var(--noche-900);
+  color: var(--fondo);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
 }
 
 .material {
@@ -223,7 +299,7 @@
   border: none;
   background: none;
   color: var(--texto);
-  font-size: var(--texto-sm);
+  font-size: var(--texto-base);
   font-weight: 500;
   line-height: 1.4;
   text-align: left;
@@ -255,7 +331,6 @@
 
 .numeroMaterial {
   flex-shrink: 0;
-  min-width: 2.25em;
   color: var(--texto-terciario);
 }
 
@@ -264,8 +339,7 @@
 }
 
 .datoMaterial {
-  padding-left: calc(2.25em + var(--esp-2));
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   color: var(--texto-terciario);
 }
 
@@ -296,10 +370,22 @@
 .tituloTema {
   font-size: var(--texto-xs);
   font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas);
+  letter-spacing: var(--espaciado-versalitas-amplio);
   text-transform: uppercase;
   color: var(--texto-terciario);
   overflow-wrap: anywhere;
+}
+
+/* el tipo del material despues de un punto dorado */
+.tipoMaterial::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: var(--esp-3);
+  border-radius: 50%;
+  background: var(--dorado);
+  vertical-align: middle;
 }
 
 .encabezadoMaterial {
@@ -316,6 +402,10 @@
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+
+.numeroTitulo {
+  color: var(--color-marca);
 }
 
 .detalle {
@@ -364,47 +454,89 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--esp-4);
   margin-top: var(--esp-2);
   padding-top: var(--esp-6);
   border-top: 1px solid var(--borde-suave);
 }
 
-.siguiente {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--esp-3) var(--esp-5);
-  min-width: 0;
-  margin-left: auto;
-}
-
-.avance {
+/* anterior y siguiente: la accion en versalitas y debajo a donde lleva */
+.botonTextos {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  max-width: 320px;
-  text-align: right;
+  text-align: left;
 }
 
-.avanceEtiqueta {
+.botonEtiqueta {
   font-size: var(--texto-xs);
-  color: var(--texto-terciario);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-versalitas-amplio);
+  text-transform: uppercase;
 }
 
-.avanceTitulo {
+.botonTitulo {
   overflow: hidden;
-  font-size: var(--texto-sm);
+  font-size: var(--texto-base);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.botonSiguiente span {
+.anterior {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-2);
+  gap: var(--esp-3);
+  min-width: 0;
+  max-width: 45%;
+  min-height: 56px;
+  padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-2);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: none;
+  color: var(--texto);
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.anterior:hover {
+  background: var(--gris-100);
+}
+
+.anterior:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.anterior .botonEtiqueta {
+  color: var(--texto-terciario);
+}
+
+.anterior svg {
+  flex-shrink: 0;
+  color: var(--texto-secundario);
+}
+
+/* siguiente: boton primario alto, con dos lineas */
+.botonSiguiente {
+  height: auto;
+  min-height: 64px;
+  max-width: 100%;
+  margin-left: auto;
+  padding: var(--esp-2) var(--esp-5) var(--esp-2) var(--esp-8);
+}
+
+.botonSiguiente > span {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-6);
+  min-width: 0;
+}
+
+.botonSiguiente .botonEtiqueta {
+  opacity: 0.85;
 }
 
 .final {
@@ -452,17 +584,16 @@
     padding: var(--esp-4);
   }
 
-  .siguiente {
-    width: 100%;
-  }
-
-  .avance {
-    max-width: none;
-    text-align: left;
+  .anterior {
+    max-width: 100%;
   }
 
   .botonSiguiente {
     width: 100%;
+  }
+
+  .botonSiguiente > span {
+    justify-content: space-between;
   }
 
   .iconoBoton {
@@ -485,12 +616,6 @@
   color: var(--color-exito);
 }
 
-.fila > .hecho {
-  position: absolute;
-  top: calc(var(--esp-3) + 3px);
-  left: calc(var(--esp-5) + 6px);
-}
-
 .tema[aria-disabled='true'] {
   color: var(--texto-secundario);
   cursor: not-allowed;
@@ -498,14 +623,6 @@
 
 .tema[aria-disabled='true']:hover {
   background: none;
-}
-
-/* Material que se abre al completar los anteriores del tema: el candado ocupa el lugar de la palomita */
-.fila > .candado {
-  position: absolute;
-  top: calc(var(--esp-3) + 3px);
-  left: calc(var(--esp-5) + 7px);
-  color: var(--texto-secundario);
 }
 
 .material[aria-disabled='true'] {
@@ -526,22 +643,15 @@
 }
 
 /* evaluaciones en la lista de temas */
-.iconoEvaluacion {
-  flex-shrink: 0;
-  align-self: center;
-  width: 2.25em;
-  color: var(--color-marca);
-}
-
 .evaluacionCerrada {
   display: flex;
   align-items: baseline;
   gap: var(--esp-2);
-  font-size: var(--texto-sm);
+  font-size: var(--texto-base);
   font-weight: 500;
   color: var(--texto-secundario);
 }
 
 .evaluacionFinal {
-  padding-top: var(--esp-3);
+  padding-top: var(--esp-4);
 }

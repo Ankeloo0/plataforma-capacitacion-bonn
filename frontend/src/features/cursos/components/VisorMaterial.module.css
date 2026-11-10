@@ -11,6 +11,67 @@
   max-height: 72dvh;
 }
 
+/* marco del video: esquinas amplias, sombra de tinta y el play dorado antes de empezar */
+.marcoVideo {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radio-xl);
+  background: var(--noche-900);
+  box-shadow: var(--sombra-hero);
+}
+
+.marcoVideo .video {
+  border-radius: 0;
+}
+
+.reproducir {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(180deg, transparent 40%, var(--velo));
+  cursor: pointer;
+}
+
+.play {
+  display: inline-grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  padding-left: 4px;
+  border-radius: 50%;
+  background: var(--dorado-degradado);
+  box-shadow: var(--sombra-boton-dorado);
+  color: var(--noche-900);
+  transition: transform var(--dur-media) var(--curva-salida);
+}
+
+.reproducir:hover .play {
+  transform: scale(1.05);
+}
+
+.reproducir:focus-visible {
+  outline: none;
+}
+
+.reproducir:focus-visible .play {
+  outline: 3px solid var(--fondo);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .marcoVideo {
+    border-radius: var(--radio-lg);
+  }
+
+  .play {
+    width: 64px;
+    height: 64px;
+  }
+}
+
 .imagen {
   height: auto;
   background: var(--gris-100);

@@ -1,5 +1,5 @@
-import { Download, ExternalLink } from 'lucide-react';
-import { useCallback, useEffect, useRef } from 'react';
+import { Download, ExternalLink, Play } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Material } from '../types/contenido.types';
 import { detalleMaterial, TIPOS_MATERIAL } from '../utils/material';
 import styles from './VisorMaterial.module.css';
@@ -98,6 +98,8 @@ function Video({
   alGuardarPosicion?: (segundos: number) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  //antes de reproducir se ve el boton dorado; despues, los controles del navegador
+  const [iniciado, setIniciado] = useState(false);
   const guardado = useRef(inicio ?? 0);
   //antes de cargar y saltar a inicio, currentTime es 0: guardarlo borraria donde se quedo
   //(pasa al salir antes de que cargue y con el montaje doble de StrictMode en desarrollo)
@@ -128,29 +130,44 @@ function Video({
     };
   }, [guardar]);
 
+  function reproducir() {
+    setIniciado(true);
+    void video.current?.play().catch(() => undefined);
+  }
+
   return (
-    <video
-      ref={video}
-      className={styles.video}
-      src={url}
-      controls
-      preload="metadata"
-      aria-label={titulo}
-      onLoadedMetadata={(e) => {
-        if (inicio && inicio < e.currentTarget.duration - MARGEN_FINAL) e.currentTarget.currentTime = inicio;
-        listo.current = true;
-      }}
-      onTimeUpdate={(e) => {
-        if (Math.abs(e.currentTarget.currentTime - guardado.current) >= GUARDAR_CADA) guardar(e.currentTarget);
-      }}
-      onPause={(e) => guardar(e.currentTarget)}
-      onEnded={() => {
-        //visto completo: la proxima vez empieza desde el principio
-        guardado.current = 0;
-        alGuardarPosicion?.(0);
-        alTerminar?.();
-      }}
-    />
+    <div className={styles.marcoVideo}>
+      <video
+        ref={video}
+        className={styles.video}
+        src={url}
+        controls={iniciado}
+        preload="metadata"
+        aria-label={titulo}
+        onLoadedMetadata={(e) => {
+          if (inicio && inicio < e.currentTarget.duration - MARGEN_FINAL) e.currentTarget.currentTime = inicio;
+          listo.current = true;
+        }}
+        onTimeUpdate={(e) => {
+          if (Math.abs(e.currentTarget.currentTime - guardado.current) >= GUARDAR_CADA) guardar(e.currentTarget);
+        }}
+        onPlay={() => setIniciado(true)}
+        onPause={(e) => guardar(e.currentTarget)}
+        onEnded={() => {
+          //visto completo: la proxima vez empieza desde el principio
+          guardado.current = 0;
+          alGuardarPosicion?.(0);
+          alTerminar?.();
+        }}
+      />
+      {!iniciado && (
+        <button type="button" className={styles.reproducir} onClick={reproducir} aria-label={inicio ? `Continuar video: ${titulo}` : `Reproducir video: ${titulo}`}>
+          <span className={styles.play}>
+            <Play size={32} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+        </button>
+      )}
+    </div>
   );
 }
 

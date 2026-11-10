@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
+import { BarraFiltros } from '../../../components/ui/BarraFiltros';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { Chip } from '../../../components/ui/Chip';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
@@ -112,10 +113,9 @@ export function MarcasPage() {
         }
       />
 
-      <div className={styles.herramientas}>
+      <BarraFiltros estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />} total={lista?.length}>
         <CampoBusqueda etiqueta="Buscar marcas" placeholder="Buscar por nombre" valor={search} alBuscar={setSearch} />
-        <ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />
-      </div>
+      </BarraFiltros>
 
       {consulta.estado === 'error' && (
         <div className={styles.errorCarga}>

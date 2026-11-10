@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
+import { BarraFiltros } from '../../../components/ui/BarraFiltros';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
 import type { Accion } from '../../../components/ui/MenuAcciones';
@@ -165,7 +166,7 @@ export function CatalogoPage() {
       />
 
       <div role="tabpanel" id="panel-catalogo" aria-labelledby={`panel-catalogo-${vista}`}>
-        <div className={styles.herramientas}>
+        <BarraFiltros estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />} total={(vista === 'areas' ? areas.datos : puestos.datos)?.length}>
           <CampoBusqueda
             key={vista}
             etiqueta={POR_VISTA[vista].buscar}
@@ -183,8 +184,7 @@ export function CatalogoPage() {
               onChange={(e) => setAreaFiltro(e.target.value)}
             />
           )}
-          <ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />
-        </div>
+        </BarraFiltros>
 
         <ResultadosCatalogo
           vista={vista}

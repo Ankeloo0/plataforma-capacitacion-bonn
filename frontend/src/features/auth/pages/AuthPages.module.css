@@ -53,12 +53,6 @@
 
 .formulario .ingresar {
   width: 100%;
-  background: var(--acceso-boton);
-}
-
-.formulario .ingresar:not([aria-disabled]):hover,
-.formulario .ingresar:not([aria-disabled]):active {
-  background: var(--color-marca-hover);
 }
 
 .acciones {

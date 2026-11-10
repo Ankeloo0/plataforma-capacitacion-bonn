@@ -1,4 +1,4 @@
-import { CircleCheck, ClipboardCheck, Lock } from 'lucide-react';
+import { Check, ClipboardCheck, Lock } from 'lucide-react';
 import { Link } from 'react-router';
 import { calificacion } from '../../evaluaciones/utils/evaluacion';
 import type { EstadoEvaluacion } from '../../evaluaciones/types/intentos.types';
@@ -29,22 +29,43 @@ export function FilaEvaluacion({ evaluacion, motivoBloqueo, resaltada }: { evalu
 
   return (
     <div className={`${styles.fila} ${resaltada ? styles.filaElegida : ''}`}>
-      {estado === 'APROBADA' && <CircleCheck className={styles.hecho} size={16} strokeWidth={2} aria-hidden="true" />}
-      {estado === 'BLOQUEADA' && <Lock className={styles.candado} size={14} strokeWidth={2} aria-hidden="true" />}
+      <Marcador estado={estado} />
+      <span className={styles.filaTexto}>
       {presentable ? (
         <Link to={`/evaluaciones/${evaluacion.id}`} className={styles.material} aria-current={resaltada ? 'true' : undefined}>
-          <ClipboardCheck className={styles.iconoEvaluacion} size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>{titulo}</span>
           {estado === 'APROBADA' && <span className="solo-lector"> (aprobada)</span>}
         </Link>
       ) : (
         <span className={styles.evaluacionCerrada} title={estado === 'BLOQUEADA' ? motivoBloqueo : undefined}>
-          <ClipboardCheck className={styles.iconoEvaluacion} size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>{titulo}</span>
           {estado === 'BLOQUEADA' && <span className="solo-lector"> (bloqueada: {motivoBloqueo})</span>}
         </span>
       )}
       <span className={`${styles.datoMaterial} cifras-tabulares`}>{dato(evaluacion)}</span>
+      </span>
     </div>
+  );
+}
+
+function Marcador({ estado }: { estado?: EstadoEvaluacion }) {
+  if (estado === 'APROBADA') {
+    return (
+      <span className={`${styles.marcador} ${styles.marcadorHecho}`} aria-hidden="true">
+        <Check size={16} strokeWidth={2.5} />
+      </span>
+    );
+  }
+  if (estado === 'BLOQUEADA') {
+    return (
+      <span className={`${styles.marcador} ${styles.marcadorCerrado}`} aria-hidden="true">
+        <Lock size={14} strokeWidth={2} />
+      </span>
+    );
+  }
+  return (
+    <span className={styles.marcador} aria-hidden="true">
+      <ClipboardCheck size={16} strokeWidth={1.75} />
+    </span>
   );
 }

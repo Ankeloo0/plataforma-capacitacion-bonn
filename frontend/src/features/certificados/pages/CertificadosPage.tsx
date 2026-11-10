@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
+import { BarraFiltros } from '../../../components/ui/BarraFiltros';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
@@ -56,9 +57,9 @@ export function CertificadosPage() {
         descripcion="Los que obtuvieron los empleados al aprobar la evaluación final de un curso."
       />
 
-      <div className={styles.herramientas}>
+      <BarraFiltros total={pagina?.meta.total}>
         <CampoBusqueda etiqueta="Buscar certificados" placeholder="Buscar por folio, empleado o curso" valor={filtros.search} alBuscar={buscar} />
-      </div>
+      </BarraFiltros>
 
       {consulta.estado === 'error' && (
         <div className={styles.errorCarga}>

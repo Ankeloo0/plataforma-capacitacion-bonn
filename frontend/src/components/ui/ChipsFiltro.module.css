@@ -1,30 +1,35 @@
+/* Control segmentado: pista gris y la opcion elegida en azul noche */
 .grupo {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--esp-2);
+  gap: var(--esp-1);
+  padding: var(--esp-1);
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-pildora);
+  background: var(--gris-100);
 }
 
 .chip {
   height: 40px;
   padding: 0 var(--esp-5);
-  border: 1px solid var(--borde);
+  border: 0;
   border-radius: var(--radio-pildora);
-  background: var(--fondo);
+  background: transparent;
   color: var(--texto-secundario);
   font-size: var(--texto-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color var(--dur-rapida) var(--curva-salida), border-color var(--dur-rapida) var(--curva-salida);
+  transition: background-color var(--dur-rapida) var(--curva-salida), color var(--dur-rapida) var(--curva-salida);
 }
 
 .chip:hover {
-  border-color: var(--gris-500);
+  background: var(--fondo);
   color: var(--texto);
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--noche-900);
   background: var(--noche-900);
+  box-shadow: var(--sombra-pildora-activa);
   color: var(--fondo);
   font-weight: 600;
 }

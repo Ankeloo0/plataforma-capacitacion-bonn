@@ -38,7 +38,7 @@
 }
 
 .tabla td {
-  height: 68px;
+  height: 76px;
   padding: var(--esp-3) var(--esp-5);
   border-bottom: 1px solid var(--borde-suave);
   vertical-align: middle;
@@ -104,6 +104,12 @@
   color: var(--texto-secundario);
   font-size: var(--texto-sm);
   font-weight: 400;
+}
+
+/* un chip debajo del dato principal (el area bajo el puesto) */
+.chipDebajo {
+  display: block;
+  margin-top: var(--esp-1);
 }
 
 .persona {

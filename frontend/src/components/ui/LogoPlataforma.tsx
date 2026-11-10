@@ -5,8 +5,8 @@ interface LogoPlataformaProps {
   alto?: number;
   //blanco sobre la barra lateral azul noche
   tono?: 'marca' | 'blanco';
-  //completa: monograma dorado, nombre y linea en versalitas
-  variante?: 'nombre' | 'completa';
+  //completa: monograma dorado, nombre y linea en versalitas; monograma: solo el cuadro dorado
+  variante?: 'nombre' | 'completa' | 'monograma';
   className?: string;
 }
 
@@ -14,6 +14,14 @@ interface LogoPlataformaProps {
 // Cuando llegue, se cambia solo aqui
 export function LogoPlataforma({ alto = 40, tono = 'marca', variante = 'nombre', className }: LogoPlataformaProps) {
   const clases = [styles.logo, tono === 'blanco' && styles.blanco, className].filter(Boolean).join(' ');
+
+  if (variante === 'monograma') {
+    return (
+      <span className={`${clases} ${styles.completa}`} style={{ ['--alto-logo' as string]: `${alto}px` }} aria-hidden="true">
+        <span className={styles.monograma}>C</span>
+      </span>
+    );
+  }
 
   if (variante === 'completa') {
     return (

@@ -1,11 +1,13 @@
-import { RotateCw, SearchX, UserPlus, Users } from 'lucide-react';
+import { Layers, RotateCw, SearchX, UserPlus, Users } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
+import { BarraFiltros } from '../../../components/ui/BarraFiltros';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
+import { Chip } from '../../../components/ui/Chip';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
 import { MenuAcciones } from '../../../components/ui/MenuAcciones';
@@ -101,7 +103,10 @@ export function EmpleadosPage() {
         }
       />
 
-      <div className={styles.herramientas}>
+      <BarraFiltros
+        estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={filtros.activo} alCambiar={(activo) => cambiarFiltros({ activo })} />}
+        total={pagina?.meta.total}
+      >
         <CampoBusqueda etiqueta="Buscar empleados" placeholder="Buscar por nombre o número" valor={filtros.search} alBuscar={buscar} />
         <Select
           etiqueta="Área"
@@ -119,8 +124,7 @@ export function EmpleadosPage() {
           value={filtros.puestoId}
           onChange={(e) => cambiarFiltros({ puestoId: e.target.value })}
         />
-        <ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={filtros.activo} alCambiar={(activo) => cambiarFiltros({ activo })} />
-      </div>
+      </BarraFiltros>
 
       {consulta.estado === 'error' && (
         <div className={styles.errorCarga}>
@@ -192,20 +196,25 @@ export function EmpleadosPage() {
                         nombres={empleado.nombres}
                         apellidoPaterno={empleado.apellidoPaterno}
                         src={empleado.fotoUrl}
-                        tamano={32}
+                        tamano={40}
                         decorativo
                       />
                       <div>
                         <Link to={`/empleados/${empleado.id}`}>
                           <strong>{nombreEmpleado(empleado)}</strong>
                         </Link>
-                        <span className={`${styles.usuarioSecundario} cifras-tabulares`}>No. {empleado.numeroEmpleado}</span>
+                        <span className={`${styles.usuarioSecundario} cifras-tabulares`}>
+                          No. {empleado.numeroEmpleado}
+                          {!empleado.ultimoAccesoEn && ' · Sin acceso'}
+                        </span>
                       </div>
                     </div>
                   </td>
                   <td data-etiqueta="Puesto">
                     {empleado.puesto.nombre}
-                    <span className={clasesTabla.secundario}>{empleado.area.nombre}</span>
+                    <span className={clasesTabla.chipDebajo}>
+                      <Chip tono="marca" icono={Layers}>{empleado.area.nombre}</Chip>
+                    </span>
                   </td>
                   <td data-etiqueta="Sucursal">
                     {empleado.sucursal.nombre}

@@ -18,6 +18,22 @@
   max-width: 64ch;
 }
 
+/* el grupo del menu en versalitas azules, con el destello dorado */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--color-marca);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-versalitas-amplio);
+  text-transform: uppercase;
+}
+
+.etiqueta svg {
+  color: var(--dorado-600);
+}
+
 .descripcion {
   color: var(--texto-secundario);
   font-size: var(--texto-lg);

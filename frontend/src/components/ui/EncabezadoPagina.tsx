@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import styles from './EncabezadoPagina.module.css';
 
@@ -19,7 +20,12 @@ export function EncabezadoPagina({ etiqueta, titulo, descripcion, acciones, ante
       {antes}
       <div className={styles.fila}>
         <div className={styles.textos}>
-          {etiqueta && <span className="etiqueta-seccion">{etiqueta}</span>}
+          {etiqueta && (
+            <span className={styles.etiqueta}>
+              <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
+              {etiqueta}
+            </span>
+          )}
           <h1 className="titulo-pagina">{titulo}</h1>
           {descripcion && <p className={styles.descripcion}>{descripcion}</p>}
         </div>

@@ -2,10 +2,10 @@ import { CircleAlert, RotateCw, SearchX, Users } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
+import { BarraFiltros } from '../../../components/ui/BarraFiltros';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { Chip } from '../../../components/ui/Chip';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
-import pagina from '../../../components/ui/Pagina.module.css';
 import { Paginacion } from '../../../components/ui/Paginacion';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
@@ -52,9 +52,9 @@ export function AsignadosCurso({ curso, destinos, esSuperusuario }: { curso: Cur
 
   return (
     <section className={styles.seccion} aria-label="A quién llega el curso">
-      <div className={pagina.herramientas}>
+      <BarraFiltros total={datos?.meta.total}>
         <CampoBusqueda etiqueta="Buscar empleados" placeholder="Buscar por nombre o número" valor={filtros.search} alBuscar={buscar} />
-      </div>
+      </BarraFiltros>
 
       {consulta.estado === 'error' && (
         <div className={styles.error}>

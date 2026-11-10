@@ -5,6 +5,7 @@ import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
+import { BarraFiltros } from '../../../components/ui/BarraFiltros';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
 import { Dialogo } from '../../../components/ui/Dialogo';
@@ -190,10 +191,9 @@ export function AdministradoresPage() {
         }
       />
 
-      <div className={styles.herramientas}>
+      <BarraFiltros estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={filtros.activo} alCambiar={(activo) => cambiarFiltros({ activo })} />} total={pagina?.meta.total}>
         <CampoBusqueda etiqueta="Buscar administradores" placeholder="Buscar por nombre o usuario" valor={filtros.search} alBuscar={buscar} />
-        <ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={filtros.activo} alCambiar={(activo) => cambiarFiltros({ activo })} />
-      </div>
+      </BarraFiltros>
 
       {consulta.estado === 'error' && (
         <div className={styles.errorCarga}>

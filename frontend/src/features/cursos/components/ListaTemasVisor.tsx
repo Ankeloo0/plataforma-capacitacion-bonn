@@ -1,6 +1,6 @@
-import { ChevronDown, CircleCheck, Lock, PanelLeftClose } from 'lucide-react';
+import { Check, ChevronDown, CircleCheck, Lock, PanelLeftClose, type LucideIcon } from 'lucide-react';
 import type { Tema } from '../types/contenido.types';
-import { detalleMaterial } from '../utils/material';
+import { detalleMaterial, TIPOS_MATERIAL } from '../utils/material';
 import { FilaEvaluacion, type EvaluacionVisor } from './FilaEvaluacion';
 import type { EvaluacionesVisor, ProgresoVisor } from '../types/visor.types';
 import styles from './VisorCurso.module.css';
@@ -84,6 +84,7 @@ function TemaVisor({ tema, indice: i, posicion, desplegados, progreso, evaluacio
           </span>
           <span className={`${styles.temaCuenta} cifras-tabulares`}>
             {tema.materiales.length === 1 ? '1 material' : `${tema.materiales.length} materiales`}
+            {evaluacion && ' · 1 evaluación'}
           </span>
         </span>
         <EstadoTema estado={progreso?.estados[tema.id]} />
@@ -94,6 +95,7 @@ function TemaVisor({ tema, indice: i, posicion, desplegados, progreso, evaluacio
           {tema.materiales.map((m, j) => (
             <FilaMaterial
               key={m.id}
+              icono={TIPOS_MATERIAL[m.tipo].icono}
               titulo={m.titulo}
               numero={`${i + 1}.${j + 1}`}
               detalle={detalleMaterial(m)}
@@ -119,6 +121,7 @@ function TemaVisor({ tema, indice: i, posicion, desplegados, progreso, evaluacio
 }
 
 interface FilaMaterialProps {
+  icono: LucideIcon;
   titulo: string;
   numero: string;
   detalle: string;
@@ -128,25 +131,35 @@ interface FilaMaterialProps {
   alElegir: () => void;
 }
 
-//el boton cubre la fila; el dato queda fuera para no alargar su nombre
-function FilaMaterial({ titulo, numero, detalle, elegido, completado, cerrado, alElegir }: FilaMaterialProps) {
+//el boton cubre la fila; el dato queda fuera para no alargar su nombre.
+//el marcador de la izquierda dice el estado: palomita, candado, o el tipo del material
+function FilaMaterial({ icono: Icono, titulo, numero, detalle, elegido, completado, cerrado, alElegir }: FilaMaterialProps) {
+  const estado = completado ? styles.marcadorHecho : cerrado ? styles.marcadorCerrado : '';
   return (
     <li className={`${styles.fila} ${elegido ? styles.filaElegida : ''}`}>
-      {completado && <CircleCheck className={styles.hecho} size={16} strokeWidth={2} aria-hidden="true" />}
-      {cerrado && <Lock className={styles.candado} size={14} strokeWidth={2} aria-hidden="true" />}
-      <button
-        type="button"
-        className={styles.material}
-        aria-current={elegido ? 'true' : undefined}
-        aria-disabled={cerrado || undefined}
-        title={cerrado ? 'Completa los materiales anteriores de este tema para abrirlo.' : undefined}
-        onClick={() => !cerrado && alElegir()}
-      >
-        <span className={`${styles.numeroMaterial} cifras-tabulares`}>{numero}</span> <span>{titulo}</span>
-        {completado && <span className="solo-lector"> (completado)</span>}
-        {cerrado && <span className="solo-lector"> (bloqueado)</span>}
-      </button>
-      <span className={`${styles.datoMaterial} cifras-tabulares`}>{detalle}</span>
+      <span className={`${styles.marcador} ${estado}`} aria-hidden="true">
+        {completado ? <Check size={16} strokeWidth={2.5} /> : cerrado ? <Lock size={14} strokeWidth={2} /> : <Icono size={16} strokeWidth={1.75} />}
+      </span>
+      <span className={styles.filaTexto}>
+        <button
+          type="button"
+          className={styles.material}
+          aria-current={elegido ? 'true' : undefined}
+          aria-disabled={cerrado || undefined}
+          title={cerrado ? 'Completa los materiales anteriores de este tema para abrirlo.' : undefined}
+          onClick={() => !cerrado && alElegir()}
+        >
+          <span className={`${styles.numeroMaterial} cifras-tabulares`}>{numero}</span> <span>{titulo}</span>
+          {completado && <span className="solo-lector"> (completado)</span>}
+          {cerrado && <span className="solo-lector"> (bloqueado)</span>}
+        </button>
+        <span className={`${styles.datoMaterial} cifras-tabulares`}>{detalle}</span>
+      </span>
+      {elegido && (
+        <span className={styles.ahora} aria-hidden="true">
+          Ahora
+        </span>
+      )}
     </li>
   );
 }

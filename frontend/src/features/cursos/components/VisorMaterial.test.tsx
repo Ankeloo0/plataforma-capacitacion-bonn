@@ -34,6 +34,19 @@ describe('VisorMaterial: cuándo cuenta como visto', () => {
     expect(alTerminar).toHaveBeenCalledTimes(2);
   });
 
+  it('el video empieza con el boton dorado y despues muestra los controles del navegador', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { container } = render(<VisorMaterial material={material({ tipo: 'VIDEO', titulo: 'Recepción', archivo: archivo('a.mp4') })} inicio={42} />);
+    const video = container.querySelector('video')!;
+    expect(video).not.toHaveAttribute('controls');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar video: Recepción' }));
+    expect(play).toHaveBeenCalled();
+    expect(video).toHaveAttribute('controls');
+    expect(screen.queryByRole('button', { name: /video: Recepción/ })).not.toBeInTheDocument();
+    play.mockRestore();
+  });
+
   it('el pdf y el documento, al abrirlos o descargarlos', () => {
     const alTerminar = vi.fn();
     render(<VisorMaterial material={material({ tipo: 'DOCUMENTO', archivo: archivo('manual.docx') })} alTerminar={alTerminar} />);

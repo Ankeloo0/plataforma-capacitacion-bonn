@@ -45,7 +45,7 @@
 
 /* ── Variantes ───────────────────────────── */
 .primario {
-  background: var(--color-marca);
+  background: var(--boton-degradado);
   color: var(--fondo);
   box-shadow: var(--sombra-boton);
 }

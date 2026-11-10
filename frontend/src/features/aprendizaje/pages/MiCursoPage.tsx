@@ -88,7 +88,6 @@ export function MiCursoPage() {
       textoVolver="Mis cursos"
       titulo={datos?.titulo ?? (curso.estado === 'error' ? '' : undefined)}
       avance={datos?.avance}
-      ubicacion={datos ? ubicacion(datos) : undefined}
     >
       {curso.estado === 'error' && !datos && curso.error.statusCode === 404 && (
         <EstadoVacio
@@ -129,7 +128,13 @@ export function MiCursoPage() {
             deTema: Object.fromEntries(datos.contenido.flatMap((t) => (t.evaluacion ? [[t.id, t.evaluacion]] : []))),
             final: datos.evaluacionFinal,
           }}
-          cabecera={<CabeceraCurso curso={{ ...datos, vencido: datos.estado === 'VENCIDO' }} temas={datos.contenido} />}
+          cabecera={
+            <CabeceraCurso
+              curso={{ ...datos, vencido: datos.estado === 'VENCIDO' }}
+              temas={datos.contenido}
+              avance={{ porcentaje: datos.avance, texto: ubicacion(datos) }}
+            />
+          }
         />
       )}
     </PantallaCurso>

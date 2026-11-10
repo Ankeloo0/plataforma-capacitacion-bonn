@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  height: 76px;
+  height: var(--alto-barra-superior);
   padding: 0 var(--esp-8);
   border-bottom: 1px solid var(--borde-suave);
   background: var(--fondo);
@@ -40,14 +40,37 @@
   outline-offset: 2px;
 }
 
-.nombreCurso {
+/* monograma, la plataforma en versalitas y el curso en serif */
+.curso {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: var(--esp-3);
   min-width: 0;
   padding-left: var(--esp-4);
   border-left: 1px solid var(--borde-suave);
-  font-family: var(--fuente-marca);
-  font-size: var(--texto-lg);
+}
+
+.textosCurso {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plataforma {
+  color: var(--texto-terciario);
+  font-size: var(--texto-xs);
   font-weight: 500;
+  letter-spacing: var(--espaciado-versalitas-amplio);
+  text-transform: uppercase;
+}
+
+.nombreCurso {
+  font-family: var(--fuente-marca);
+  font-size: var(--texto-xl);
+  font-weight: 500;
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -82,14 +105,12 @@
 
 .avance {
   flex-shrink: 0;
-  width: 200px;
+  width: 240px;
 }
 
-.ubicacion {
+.avatar {
+  display: inline-flex;
   flex-shrink: 0;
-  font-size: var(--texto-sm);
-  color: var(--texto-secundario);
-  white-space: nowrap;
 }
 
 @media (max-width: 1023px) {
@@ -112,12 +133,14 @@
     padding: 0 var(--esp-4);
   }
 
-  .nombreCurso {
+  .curso {
     padding-left: var(--esp-2);
   }
 
+  .curso > :first-child,
+  .plataforma,
   .etiqueta,
-  .ubicacion {
+  .avatar {
     display: none;
   }
 

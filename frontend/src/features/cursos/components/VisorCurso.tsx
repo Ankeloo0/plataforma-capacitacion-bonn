@@ -2,6 +2,7 @@ import { PanelLeftOpen } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/ui/Button';
 import type { Tema } from '../types/contenido.types';
+import { TIPOS_MATERIAL } from '../utils/material';
 import type { EvaluacionesVisor, ProgresoVisor } from '../types/visor.types';
 import { DetalleMaterialVisor } from './DetalleMaterialVisor';
 import type { EvaluacionVisor } from './FilaEvaluacion';
@@ -111,6 +112,7 @@ export function VisorCurso({
           <h2 id="visor-tema" className={styles.tituloTema}>
             Tema {posicion.tema + 1} · {tema.titulo}
           </h2>
+          {material && <span className={`${styles.tituloTema} ${styles.tipoMaterial}`}>{TIPOS_MATERIAL[material.tipo].etiqueta}</span>}
         </div>
 
         {material ? (
@@ -136,6 +138,7 @@ export function VisorCurso({
 
         <NavegacionVisor
           anterior={anterior}
+          materialAnterior={anterior ? temas[anterior.tema].materiales[anterior.material] : null}
           siguiente={siguiente}
           materialSiguiente={materialSiguiente}
           evaluacionSiguiente={evaluacionSiguiente}
