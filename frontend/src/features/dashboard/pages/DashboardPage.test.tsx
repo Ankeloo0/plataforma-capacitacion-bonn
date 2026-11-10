@@ -207,7 +207,7 @@ describe('Dashboard', () => {
     expect(await screen.findByText('No se pudo conectar con el servidor.')).toBeInTheDocument();
     expect(screen.queryByText('Sin datos con estos filtros.')).not.toBeInTheDocument();
 
-    desglose.mockResolvedValue([grupo('Norte', 3, 4)]);
+    desglose.mockResolvedValue([grupo('Norte', 3, 4), grupo('Centro', 1, 4)]);
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('table', { name: 'Comparativo por empresa' })).toBeInTheDocument();
   });
