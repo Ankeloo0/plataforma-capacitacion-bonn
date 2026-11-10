@@ -45,7 +45,14 @@ export function useNavegacionDesglose({ consulta, filtros, opciones, alCambiar }
     [nivel, elegir, alCambiar],
   );
 
-  const vista: VistaDesglose = { nivel: datos.datos ? datos.datos.nivel : inicial, filas: datos.datos?.filas ?? [], cargando: datos.estado === 'cargando', alElegir };
+  const vista: VistaDesglose = {
+    nivel: datos.datos ? datos.datos.nivel : inicial,
+    filas: datos.datos?.filas ?? [],
+    cargando: datos.estado === 'cargando',
+    error: datos.estado === 'error' ? datos.error.message : null,
+    recargar: datos.recargar,
+    alElegir,
+  };
 
   const pasos = useMemo(() => {
     const nombre = (lista: { id: string; nombre: string }[] | undefined, id: string) => lista?.find((x) => x.id === id)?.nombre ?? '…';

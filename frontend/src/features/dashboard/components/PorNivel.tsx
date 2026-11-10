@@ -1,5 +1,8 @@
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
+import { RotateCw } from 'lucide-react';
+import { Alerta } from '../../../components/ui/Alerta';
+import { Button } from '../../../components/ui/Button';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import type { FilaDesglose, NivelDesglose } from '../types/dashboard.types';
 import { NOMBRE_NIVEL } from '../utils/desglose';
@@ -95,6 +98,9 @@ export interface VistaDesglose {
   nivel: NivelDesglose | null;
   filas: FilaDesglose[];
   cargando: boolean;
+  //no se pudo cargar: se dice y se ofrece reintentar, nunca se muestra como "sin datos"
+  error: string | null;
+  recargar: () => void;
   alElegir: (fila: FilaDesglose) => void;
 }
 
@@ -104,6 +110,7 @@ type PorNivelDesgloseProps = Omit<PorNivelProps, 'titulo' | 'filas' | 'eje' | 'a
 
 // PorNivel con el titulo del nivel actual ("Cumplimiento de obligatorios por sucursal"), su carga y el caso sin desglose
 export function PorNivelDesglose({ desglose, titulo, ...resto }: PorNivelDesgloseProps) {
+  if (desglose.error && desglose.filas.length === 0) return <ErrorDesglose desglose={desglose} />;
   if (desglose.cargando && desglose.filas.length === 0) return <Skeleton alto={280} />;
   if (!desglose.nivel) {
     return (
@@ -125,5 +132,16 @@ export function PorNivelDesglose({ desglose, titulo, ...resto }: PorNivelDesglos
       eje={EJE[desglose.nivel]}
       alElegir={desglose.alElegir}
     />
+  );
+}
+
+export function ErrorDesglose({ desglose }: { desglose: VistaDesglose }) {
+  return (
+    <div className={styles.error}>
+      <Alerta>{desglose.error}</Alerta>
+      <Button variante="secundario" icono={RotateCw} onClick={desglose.recargar}>
+        Reintentar
+      </Button>
+    </div>
   );
 }

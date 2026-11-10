@@ -199,4 +199,16 @@ describe('Dashboard', () => {
     expect(nombres()).toEqual(['Norte', 'Centro']);
     expect(screen.getByLabelText('Periodo')).toBeInTheDocument();
   });
+
+  it('si el desglose no carga lo dice y ofrece reintentar, en lugar de mostrar "sin datos"', async () => {
+    simular();
+    const desglose = vi.spyOn(dashboardService, 'desglose').mockRejectedValueOnce({ message: 'No se pudo conectar con el servidor.' });
+    abrir('/?seccion=comparativo');
+    expect(await screen.findByText('No se pudo conectar con el servidor.')).toBeInTheDocument();
+    expect(screen.queryByText('Sin datos con estos filtros.')).not.toBeInTheDocument();
+
+    desglose.mockResolvedValue([grupo('Norte', 3, 4)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('table', { name: 'Comparativo por empresa' })).toBeInTheDocument();
+  });
 });
