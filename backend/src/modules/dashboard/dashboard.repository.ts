@@ -17,17 +17,6 @@ export interface EstadoAsignaciones {
   cursos: number;
 }
 
-export interface FilaArea {
-  id: string;
-  nombre: string;
-  obligatorias: number;
-  obligatoriasCompletadas: number;
-  empleados: number;
-  participantes: number;
-  promedioCalificacion: number | null;
-  intentosCalificados: number;
-}
-
 @Injectable()
 export class DashboardRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -148,46 +137,6 @@ export class DashboardRepository {
        GROUP BY c.id, c.titulo
        ORDER BY "diasPromedio" DESC, c.titulo
        LIMIT $${params.length}`,
-      params,
-    );
-  }
-
-  //el area es el eje: no se filtra por area ni por puesto. Solo areas con empleados activos en el alcance
-  async porArea(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string, periodo: Periodo): Promise<FilaArea[]> {
-    const params: unknown[] = [zonaHoraria];
-    const sinEje: DashboardFiltrosDto = { empresaId: f.empresaId, marcaId: f.marcaId, sucursalId: f.sucursalId, cursoId: f.cursoId };
-    const dondeAsig = condiciones(sinEje, alcance, params, COLUMNAS_ASIGNACION);
-    const dondeEmp = condiciones(sinEje, alcance, params, { sucursal: 'u.sucursal_id' });
-    const dondeIntentos = condiciones(sinEje, alcance, params, COLUMNAS_INTENTO);
-    const enPeriodo = rango('i.finalizado_en', periodo, params);
-    return this.dataSource.query(
-      `WITH ${asignaciones(dondeAsig)},
-       emp AS (SELECT p.area_id, count(*)::int AS empleados ${EMPLEADOS_ACTIVOS} WHERE ${dondeEmp} GROUP BY p.area_id),
-       por_asig AS (
-         SELECT area_id,
-                count(*) FILTER (WHERE es_obligatorio)::int AS obligatorias,
-                count(*) FILTER (WHERE es_obligatorio AND completada)::int AS completadas,
-                count(DISTINCT empleado_id) FILTER (WHERE iniciada OR completada)::int AS participantes
-         FROM asig GROUP BY area_id
-       ),
-       calif AS (
-         SELECT p.area_id, avg(i.calificacion)::float AS promedio, count(*)::int AS intentos
-         ${INTENTOS}
-         WHERE i.finalizado_en IS NOT NULL AND ${dondeIntentos} AND ${enPeriodo}
-         GROUP BY p.area_id
-       )
-       SELECT a.id, a.nombre,
-              coalesce(pa.obligatorias, 0) AS obligatorias,
-              coalesce(pa.completadas, 0) AS "obligatoriasCompletadas",
-              emp.empleados,
-              coalesce(pa.participantes, 0) AS participantes,
-              ca.promedio AS "promedioCalificacion",
-              coalesce(ca.intentos, 0) AS "intentosCalificados"
-       FROM areas a
-       JOIN emp ON emp.area_id = a.id
-       LEFT JOIN por_asig pa ON pa.area_id = a.id
-       LEFT JOIN calif ca ON ca.area_id = a.id
-       ORDER BY a.nombre, a.id`,
       params,
     );
   }

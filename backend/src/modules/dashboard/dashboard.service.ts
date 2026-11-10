@@ -1,13 +1,15 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { alcanceIncluye } from '../usuarios/alcance.service.js';
+import { ROLES } from '../../common/constants/roles.js';
 import { DashboardRepository } from './dashboard.repository.js';
+import { DesgloseRepository } from './desglose.repository.js';
+import type { DesgloseDto, NivelDesglose } from './dto/desglose.dto.js';
 import type { TipoLista } from './dto/listas.dto.js';
 import { ListasRepository } from './listas.repository.js';
 import type {
-  AreaDashboardDto,
   CursoTiempoDto,
   DashboardFiltrosDto,
   MesDashboardDto,
@@ -29,6 +31,7 @@ export class DashboardService {
   constructor(
     private readonly dashboardRepository: DashboardRepository,
     private readonly listasRepository: ListasRepository,
+    private readonly desgloseRepository: DesgloseRepository,
     config: ConfigService,
   ) {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
@@ -66,16 +69,24 @@ export class DashboardService {
     };
   }
 
-  async areas(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<AreaDashboardDto[]> {
+  //empresa y marca comparan entre empresas: solo el superusuario
+  async desglose(nivel: NivelDesglose, f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<DesgloseDto[]> {
+    if ((nivel === 'empresa' || nivel === 'marca') && actor.rol !== ROLES.SUPERUSUARIO) {
+      throw new ForbiddenException({ message: 'Solo el superusuario compara empresas y marcas.', code: 'NIVEL_NO_PERMITIDO' });
+    }
     this.exigirSucursalEnAlcance(f, actor);
-    const filas = await this.dashboardRepository.porArea(f, actor.alcance, this.zonaHoraria, this.periodo(f));
-    return filas.map((a) => ({
-      id: a.id,
-      nombre: a.nombre,
-      cumplimientoObligatorios: { parte: a.obligatoriasCompletadas, total: a.obligatorias },
-      participacion: { parte: a.participantes, total: a.empleados },
-      promedioCalificacion: a.promedioCalificacion === null ? null : Math.round(a.promedioCalificacion * 10) / 10,
-      intentosCalificados: a.intentosCalificados,
+    const filas = await this.desgloseRepository.porNivel(nivel, f, actor.alcance, this.zonaHoraria, this.periodo(f));
+    return filas.map((g) => ({
+      id: g.id,
+      nombre: g.nombre,
+      cumplimientoObligatorios: { parte: g.obligatoriasCompletadas, total: g.obligatorias },
+      vencidas: g.vencidas,
+      participacion: { parte: g.participantes, total: g.empleados },
+      certificados: g.certificados,
+      horas: g.horas,
+      aprobacionPrimerIntento: { parte: g.aprobadosPrimerIntento, total: g.primerosIntentos },
+      promedioCalificacion: g.promedioCalificacion === null ? null : Math.round(g.promedioCalificacion * 10) / 10,
+      intentosCalificados: g.intentosCalificados,
     }));
   }
 

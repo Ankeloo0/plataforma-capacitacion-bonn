@@ -66,15 +66,6 @@ export class ResumenDashboardDto {
   diasParaCompletar: number | null;
 }
 
-export class AreaDashboardDto {
-  id: string;
-  nombre: string;
-  cumplimientoObligatorios: Proporcion;
-  participacion: Proporcion;
-  promedioCalificacion: number | null;
-  intentosCalificados: number;
-}
-
 export class MesDashboardDto {
   //AAAA-MM
   mes: string;

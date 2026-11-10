@@ -101,15 +101,19 @@ describe('Dashboard: KPIs y gráficas', () => {
     expect(resumen.diasParaCompletar).toBe(0);
   });
 
-  it('las gráficas por área cambian con los filtros', async () => {
+  it('el desglose por área cambia con los filtros', async () => {
     const { sucursalB, extra } = await escenario();
-    const areas = (await pedir('areas', superCookie).expect(200)).body;
+    const areas = (await pedir('desglose', superCookie, { nivel: 'area' }).expect(200)).body;
     expect(areas).toEqual([
       {
         id: expect.any(String),
         nombre: 'Servicio',
         cumplimientoObligatorios: { parte: 1, total: 2 },
+        vencidas: 1,
         participacion: { parte: 2, total: 2 },
+        certificados: 1,
+        horas: 2.5,
+        aprobacionPrimerIntento: { parte: 1, total: 1 },
         promedioCalificacion: 100,
         intentosCalificados: 1,
       },
@@ -117,20 +121,52 @@ describe('Dashboard: KPIs y gráficas', () => {
         id: expect.any(String),
         nombre: 'Ventas',
         cumplimientoObligatorios: { parte: 0, total: 2 },
+        vencidas: 2,
         participacion: { parte: 0, total: 2 },
+        certificados: 0,
+        horas: 0,
+        aprobacionPrimerIntento: { parte: 0, total: 0 },
         promedioCalificacion: null,
         intentosCalificados: 0,
       },
     ]);
 
-    const soloB = (await pedir('areas', superCookie, { sucursalId: sucursalB.id }).expect(200)).body;
+    const soloB = (await pedir('desglose', superCookie, { nivel: 'area', sucursalId: sucursalB.id }).expect(200)).body;
     expect(soloB).toEqual([expect.objectContaining({ nombre: 'Ventas', cumplimientoObligatorios: { parte: 0, total: 1 }, participacion: { parte: 0, total: 1 } })]);
 
-    const soloExtra = (await pedir('areas', superCookie, { cursoId: extra }).expect(200)).body;
+    const soloExtra = (await pedir('desglose', superCookie, { nivel: 'area', cursoId: extra }).expect(200)).body;
     expect(soloExtra.map((a: { cumplimientoObligatorios: unknown }) => a.cumplimientoObligatorios)).toEqual([
       { parte: 0, total: 0 },
       { parte: 0, total: 0 },
     ]);
+  });
+
+  it('desglose por empresa, sucursal y puesto: los totales cuadran con el consolidado', async () => {
+    const { empresaA, empresaB, sucursalA, ventas, vendedor } = await escenario();
+    const resumen = (await pedir('resumen', superCookie).expect(200)).body;
+    const empresas = (await pedir('desglose', superCookie, { nivel: 'empresa' }).expect(200)).body;
+    expect(empresas.map((e: { id: string }) => e.id).sort()).toEqual([empresaA.id, empresaB.id].sort());
+    const suma = (clave: 'parte' | 'total') => empresas.reduce((t: number, e: { cumplimientoObligatorios: Record<string, number> }) => t + e.cumplimientoObligatorios[clave], 0);
+    //se suman conteos, no se promedian porcentajes
+    expect({ parte: suma('parte'), total: suma('total') }).toEqual(resumen.cumplimientoObligatorios);
+    expect(empresas.find((e: { id: string }) => e.id === empresaA.id)).toMatchObject({ cumplimientoObligatorios: { parte: 1, total: 3 }, vencidas: 2 });
+
+    const sucursales = (await pedir('desglose', superCookie, { nivel: 'sucursal', empresaId: empresaA.id }).expect(200)).body;
+    expect(sucursales.map((g: { id: string }) => g.id)).toEqual([sucursalA.id]);
+
+    //el puesto conserva el area elegida e ignora su propio filtro
+    const puestos = (await pedir('desglose', superCookie, { nivel: 'puesto', areaId: ventas.id, puestoId: vendedor.id }).expect(200)).body;
+    expect(puestos).toEqual([expect.objectContaining({ id: vendedor.id, nombre: 'Vendedor', cumplimientoObligatorios: { parte: 0, total: 2 } })]);
+  });
+
+  it('el administrador compara sus sucursales, pero no empresas ni marcas', async () => {
+    const { adminB, sucursalB } = await escenario();
+    const cookie = await iniciarSesion(e2e.app, adminB);
+    expect((await pedir('desglose', cookie, { nivel: 'empresa' }).expect(403)).body.code).toBe('NIVEL_NO_PERMITIDO');
+    await pedir('desglose', cookie, { nivel: 'marca' }).expect(403);
+    const sucursales = (await pedir('desglose', cookie, { nivel: 'sucursal' }).expect(200)).body;
+    expect(sucursales.map((g: { id: string }) => g.id)).toEqual([sucursalB.id]);
+    await pedir('desglose', cookie, { nivel: 'otro' }).expect(400);
   });
 
   it('los filtros de área, puesto y curso reducen los indicadores de estado', async () => {

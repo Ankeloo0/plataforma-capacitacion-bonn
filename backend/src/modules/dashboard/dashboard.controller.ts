@@ -8,13 +8,13 @@ import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { DashboardService } from './dashboard.service.js';
 import {
-  type AreaDashboardDto,
   type CursoTiempoDto,
   DashboardFiltrosDto,
   type MesDashboardDto,
   type OpcionesDashboardDto,
   type ResumenDashboardDto,
 } from './dto/dashboard.dto.js';
+import { type DesgloseDto, DesgloseQueryDto } from './dto/desglose.dto.js';
 import { ListaParamDto } from './dto/listas.dto.js';
 
 //el administrador ve solo sus sucursales; el superusuario, toda la plataforma o lo que elija
@@ -34,10 +34,15 @@ export class DashboardController {
     return this.dashboardService.resumen(filtros, actor);
   }
 
-  @ApiOperation({ summary: 'Indicadores por área', description: 'Cumplimiento, participación y promedio de calificación por área. El área es el eje: no se filtra por área ni por puesto.' })
-  @Get('areas')
-  areas(@Query() filtros: DashboardFiltrosDto, @UsuarioActual() actor: UsuarioSesion): Promise<AreaDashboardDto[]> {
-    return this.dashboardService.areas(filtros, actor);
+  @ApiOperation({
+    summary: 'Desglose por nivel y comparativo',
+    description:
+      'Cumplimiento, participación, promedio de calificación y comparativo por empresa, marca, sucursal, área o puesto: solo grupos con empleados activos en el alcance. ' +
+      'El eje no se filtra por sí mismo ni por niveles más finos. Empresa y marca, solo el superusuario.',
+  })
+  @Get('desglose')
+  desglose(@Query() { nivel, ...filtros }: DesgloseQueryDto, @UsuarioActual() actor: UsuarioSesion): Promise<DesgloseDto[]> {
+    return this.dashboardService.desglose(nivel, filtros, actor);
   }
 
   @ApiOperation({ summary: 'Tendencia mensual', description: 'Certificados y horas de los 12 meses que terminan en el mes de la fecha final.' })
