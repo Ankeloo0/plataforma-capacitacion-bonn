@@ -8,9 +8,9 @@ export class PaginationMeta {
   totalPages: number;
 }
 
-// Respuesta de todo listado paginado: { data: [...], meta: { page, limit, total, totalPages } }
+//respuesta de todo listado paginado: { data: [...], meta: { page, limit, total, totalPages } }
 export class PaginatedResponseDto<T> {
-  // Campo generico: el plugin de Swagger no puede describirlo y sin esto la API no arranca con Swagger encendido
+  //campo generico, el plugin de swagger no lo puede describir y sin esto la api no arranca con swagger encendido
   @ApiHideProperty()
   data: T[];
   meta: PaginationMeta;

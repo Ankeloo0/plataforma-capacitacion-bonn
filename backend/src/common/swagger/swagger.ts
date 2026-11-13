@@ -2,8 +2,8 @@ import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
-// Documentacion en /api/docs, solo si SWAGGER_ENABLED=true (desarrollo).
-// En produccion queda apagada para no publicar el mapa de la API.
+//documentacion en /api/docs solo si SWAGGER_ENABLED=true (desarrollo).
+//En produccion se queda apagada para no publicar el mapa de la api
 export function configurarSwagger(app: INestApplication): void {
   if (!app.get(ConfigService).get<boolean>('swagger.enabled')) return;
 

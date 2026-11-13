@@ -1,4 +1,4 @@
-// Roles fijos de la plataforma (opcion A). Coinciden con las claves de la tabla `roles`.
+//roles fijos de la plataforma, coinciden con las claves de la tabla roles
 export const ROLES = {
   SUPERUSUARIO: 'SUPERUSUARIO',
   ADMIN: 'ADMIN',

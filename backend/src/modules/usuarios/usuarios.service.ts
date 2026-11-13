@@ -119,8 +119,8 @@ export class UsuariosService {
     return usuario;
   }
 
-  // El superusuario gestiona administradores y empleados; el administrador, solo empleados
-  // de sus sucursales. Cualquier otro caso responde 404 para no revelar que el usuario existe.
+  //el superusuario gestiona administradores y empleados, el administrador solo empleados de sus sucursales.
+  //cualquier otro caso da 404 para no revelar que el usuario existe
   async obtenerGestionable(id: string, actor: UsuarioSesion): Promise<Usuario> {
     const usuario = await this.usuariosRepository.buscarPorId(id);
     if (!usuario || !esGestionable(usuario, actor)) throw new NotFoundException(USUARIO_NO_ENCONTRADO);
@@ -179,7 +179,6 @@ export class UsuariosService {
     });
   }
 
-  // Ya no se exige un administrador activo por empresa
   async desactivar(id: string, actor: UsuarioSesion): Promise<Usuario> {
     const usuario = await this.obtenerGestionable(id, actor);
     if (!usuario.activo) return usuario;

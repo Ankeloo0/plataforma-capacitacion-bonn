@@ -5,7 +5,7 @@ export class UsuarioResponseDto {
   id: string;
   rol: string;
   sucursalId: string | null;
-  // null en administradores y superusuario que aun no tienen numero
+  //null en administradores y en el superusuario que todavia no tienen numero
   empresaId: string | null;
   numeroEmpleado: string | null;
   nombres: string;
@@ -24,7 +24,7 @@ export class UsuarioResponseDto {
   }
 }
 
-// Objeto plano para que otras respuestas lo extiendan
+//objeto plano para que otras respuestas lo extiendan
 export function datosUsuario(usuario: Usuario) {
   const bloqueado = usuario.bloqueadoHasta && usuario.bloqueadoHasta > new Date() ? usuario.bloqueadoHasta : null;
   return {

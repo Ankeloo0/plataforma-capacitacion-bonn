@@ -1,4 +1,4 @@
-// Datos minimos de un registro relacionado (empresa, marca, sucursal, usuario) dentro de una respuesta
+//datos minimos de un registro relacionado (empresa, marca, sucursal, usuario) dentro de una respuesta
 export class ReferenciaDto {
   id: string;
   nombre: string;

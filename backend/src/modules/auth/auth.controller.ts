@@ -32,7 +32,7 @@ export class AuthController {
     private readonly empresasService: EmpresasService,
     config: ConfigService,
   ) {
-    //el token nunca pasa por JavaScript del navegador 
+    //el token nunca pasa por el javascript del navegador
     this.cookieBase = {
       httpOnly: true,
       secure: config.get<boolean>('auth.cookieSecure') ?? false,
@@ -65,7 +65,7 @@ export class AuthController {
     return this.empresasService.listarParaLogin();
   }
 
-  // Publica: debe poder borrar la cookie aunque el token ya haya expirado
+  //publica, tiene que poder borrar la cookie aunque el token ya expiro
   @ApiOperation({ summary: 'Cerrar sesión', description: 'Borra la cookie; es pública para poder salir aunque el token ya haya expirado.' })
   @ApiNoContentResponse({ description: 'Cookie borrada.' })
   @Public()

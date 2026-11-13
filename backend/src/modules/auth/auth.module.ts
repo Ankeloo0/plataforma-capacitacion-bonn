@@ -22,7 +22,7 @@ import { JwtStrategy } from './jwt.strategy.js';
         signOptions: { expiresIn: config.get<string>('auth.jwtExpiresIn', '8h') as JwtSignOptions['expiresIn'] },
       }),
     }),
-    // Limite de peticiones del inicio de sesion por IP; se aplica solo en /auth/login y /auth/login-empleado
+    //limite de intentos de login por ip, solo se usa en /auth/login
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

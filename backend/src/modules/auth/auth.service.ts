@@ -81,26 +81,26 @@ export class AuthService {
     return entradoPor ? { ...sesion, entradoPor } : null;
   }
 
-  //sin contraseña: basta el permiso y que el empleado este en su alcance. Solo se entra a empleados activos.
-    async entrarComo(actor: UsuarioSesion, empleadoId: string): Promise<SesionIniciada & { nombrePor: string }> {
-      const empleado = await this.accesosRepository.empleado(empleadoId);
-      if (!empleado || !alcanceIncluye(actor.alcance, empleado.sucursalId)) {
-        throw new NotFoundException({ message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' });
-      }
-      const encontrado = await this.usuariosService.buscarConSucursal(empleado.usuarioId);
-      if (!encontrado || !puedeEntrar(encontrado)) {
-        throw new UnprocessableEntityException({
-          message: 'No puedes entrar como un empleado dado de baja o de una sucursal o empresa desactivada.',
-          code: 'EMPLEADO_INACTIVO',
-        });
-      }
-      const quien = await this.usuariosService.buscarConSucursal(actor.id);
-      const accesoId = await this.accesosRepository.registrar(actor.id, empleadoId);
-      const sesion = await this.firmar(encontrado.usuario, { por: actor.id, porVer: quien!.usuario.versionToken, acceso: accesoId });
-      return { ...sesion, nombrePor: nombreCompleto(quien!.usuario) };
+  //sin contrasena: basta el permiso y que el empleado este en su alcance. solo a empleados activos
+  async entrarComo(actor: UsuarioSesion, empleadoId: string): Promise<SesionIniciada & { nombrePor: string }> {
+    const empleado = await this.accesosRepository.empleado(empleadoId);
+    if (!empleado || !alcanceIncluye(actor.alcance, empleado.sucursalId)) {
+      throw new NotFoundException({ message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' });
     }
+    const encontrado = await this.usuariosService.buscarConSucursal(empleado.usuarioId);
+    if (!encontrado || !puedeEntrar(encontrado)) {
+      throw new UnprocessableEntityException({
+        message: 'No puedes entrar como un empleado dado de baja o de una sucursal o empresa desactivada.',
+        code: 'EMPLEADO_INACTIVO',
+      });
+    }
+    const quien = await this.usuariosService.buscarConSucursal(actor.id);
+    const accesoId = await this.accesosRepository.registrar(actor.id, empleadoId);
+    const sesion = await this.firmar(encontrado.usuario, { por: actor.id, porVer: quien!.usuario.versionToken, acceso: accesoId });
+    return { ...sesion, nombrePor: nombreCompleto(quien!.usuario) };
+  }
 
-  //cierra el acceso y devuelve la sesion de quien entro, sin pedirle su contraseña
+  //cierra el acceso y regresa la sesion de quien entro sin pedirle su contrasena
   async volver(sesion: UsuarioSesion): Promise<SesionIniciada> {
     if (!sesion.entradoPor) {
       throw new UnprocessableEntityException({ message: 'No estás dentro de la cuenta de un empleado.', code: 'SIN_ENTRADA_COMO' });
@@ -125,15 +125,22 @@ export class AuthService {
   //corta el acceso al momento
   private async validarEntrada(payload: JwtPayload, empleado: Usuario): Promise<UsuarioSesion['entradoPor'] | null> {
     if (empleado.rol !== ROLES.EMPLEADO || !payload.acceso) return null;
+    const quien = await this.quienEntro(payload);
+    if (!quien) return null;
+
+    const { permisos, alcance } = await this.alcanceService.cargar(quien);
+    if (!permisos.includes(PERMISOS.EMPLEADOS_ENTRAR_COMO) || !alcanceIncluye(alcance, empleado.sucursalId)) return null;
+    if (!(await this.accesosRepository.abierto(payload.acceso, quien.id))) return null;
+
+    return { id: quien.id, nombre: nombreCompleto(quien), accesoId: payload.acceso };
+  }
+
+  //quien entro sigue activo, con la misma sesion, y es superusuario o administrador
+  private async quienEntro(payload: JwtPayload): Promise<Usuario | null> {
     const quien = await this.usuariosService.buscarConSucursal(payload.por!);
     if (!quien || !puedeEntrar(quien) || quien.usuario.versionToken !== payload.porVer) return null;
-    if (quien.usuario.rol !== ROLES.SUPERUSUARIO && quien.usuario.rol !== ROLES.ADMIN) return null;
-
-    const { permisos, alcance } = await this.alcanceService.cargar(quien.usuario);
-    if (!permisos.includes(PERMISOS.EMPLEADOS_ENTRAR_COMO) || !alcanceIncluye(alcance, empleado.sucursalId)) return null;
-    if (!(await this.accesosRepository.abierto(payload.acceso, quien.usuario.id))) return null;
-
-    return { id: quien.usuario.id, nombre: nombreCompleto(quien.usuario), accesoId: payload.acceso };
+    const { rol } = quien.usuario;
+    return rol === ROLES.SUPERUSUARIO || rol === ROLES.ADMIN ? quien.usuario : null;
   }
 
   private async verificar(encontrado: UsuarioConSucursal | null, password: string): Promise<SesionIniciada> {
@@ -159,7 +166,7 @@ export class AuthService {
       throw new UnauthorizedException(CREDENCIALES_INVALIDAS);
     }
 
-    // Cuenta inactiva, empresa inactiva o empleado de una sucursal inactiva: el mismo mensaje generico
+    //cuenta, empresa o sucursal inactiva: el mismo mensaje generico, no se dice cual
     if (!puedeEntrar(encontrado)) {
       throw new UnauthorizedException(CREDENCIALES_INVALIDAS);
     }
@@ -180,7 +187,7 @@ function nombreCompleto({ nombres, apellidoPaterno, apellidoMaterno }: Usuario):
   return [nombres, apellidoPaterno, apellidoMaterno].filter(Boolean).join(' ');
 }
 
-// Desactivar una empresa bloquea a todos los registrados en ella; una sucursal, solo a sus empleados
+//Desactivar una empresa bloquea a todos los que estan en ella, una sucursal solo a sus empleados
 function puedeEntrar({ usuario, empresa, sucursal }: UsuarioConSucursal): boolean {
   if (!usuario.activo || !empresa?.activo) return false;
   if (usuario.rol !== ROLES.EMPLEADO) return true;

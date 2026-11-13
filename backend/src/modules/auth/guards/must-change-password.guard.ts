@@ -5,7 +5,7 @@ import { PERMITIDO_CON_PASSWORD_TEMPORAL_KEY } from '../../../common/decorators/
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator.js';
 import type { UsuarioSesion } from '../../../common/interfaces/usuario-sesion.interface.js';
 
-// Con contrasena temporal solo se permite cambiarla, consultar la sesion y salir
+//con contrasena temporal solo puede cambiarla, ver su sesion y salir
 @Injectable()
 export class MustChangePasswordGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}

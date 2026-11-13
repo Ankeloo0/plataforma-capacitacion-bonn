@@ -1,4 +1,4 @@
-// Catalogo de permisos de un administrador. Debe coincidir con el CHECK de usuarios_permisos.
+//catalogo de permisos de un administrador. tiene que coincidir con el CHECK de usuarios_permisos
 export const PERMISOS = {
   MARCAS_GESTIONAR: 'MARCAS_GESTIONAR',
   CATALOGO_GESTIONAR: 'CATALOGO_GESTIONAR',
@@ -26,7 +26,7 @@ export interface DescripcionPermiso {
   grupo: GrupoPermisos;
   nombre: string;
   descripcion: string;
-  // TODA_LA_PLATAFORMA: recursos compartidos (marcas, catalogo, cursos); SUS_SUCURSALES: datos de sus sucursales
+  //TODA_LA_PLATAFORMA: recursos compartidos (marcas, catalogo, cursos); SUS_SUCURSALES: datos de sus sucursales
   alcance: 'TODA_LA_PLATAFORMA' | 'SUS_SUCURSALES';
 }
 
@@ -130,7 +130,7 @@ export interface PlantillaPermisos {
   permisos: Permiso[];
 }
 
-// Atajos de la pantalla de permisos: marcan varias casillas, no se guardan
+//atajos de la pantalla de permisos, marcan varias casillas y no se guardan
 export const PLANTILLAS_PERMISOS: PlantillaPermisos[] = [
   { clave: 'ADMIN_COMPLETO', nombre: 'Administrador completo', permisos: TODOS_LOS_PERMISOS },
   {

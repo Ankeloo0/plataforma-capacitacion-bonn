@@ -1,6 +1,6 @@
 import { QueryFailedError } from 'typeorm';
 
-// Codigos de error de PostgreSQL que la API traduce o espera
+//codigos de error de postgres que la api traduce o espera
 export const PG_UNICO_DUPLICADO = '23505';
 export const PG_LLAVE_FORANEA = '23503';
 export const PG_CHECK = '23514';

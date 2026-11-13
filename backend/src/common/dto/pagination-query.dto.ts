@@ -1,10 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsInt, Max, Min } from 'class-validator';
 
-// Parametros de paginacion: `?page=1&limit=20`.
-// Los DTOs de consulta de cada modulo la extienden y agregan sus filtros:
-//
-//  export class QueryEmpleadosDto extends PaginationQueryDto { @IsOptional() @IsString() search?: string; }
+//paginacion con ?page=1&limit=20, los dtos de consulta de cada modulo la extienden y le agregan sus filtros
 export class PaginationQueryDto {
   @Type(() => Number)
   @IsInt({ message: 'page debe ser un número entero' })
@@ -17,7 +14,7 @@ export class PaginationQueryDto {
   @Max(100, { message: 'limit no puede ser mayor que 100' })
   limit: number = 20;
 
-  // Cuantos registros saltar en la consulta (`OFFSET`).
+  //cuantos registros saltar (OFFSET)
   get offset(): number {
     return (this.page - 1) * this.limit;
   }

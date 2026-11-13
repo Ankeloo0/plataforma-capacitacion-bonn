@@ -10,7 +10,7 @@ import { RestablecerPasswordDto } from './dto/datos-cuenta.dto.js';
 import { UsuarioResponseDto } from './dto/usuario-response.dto.js';
 import { UsuariosService } from './usuarios.service.js';
 
-// El superusuario actua sobre administradores y empleados; el administrador, sobre empleados de sus sucursales
+//el superusuario actua sobre administradores y empleados, el administrador solo sobre empleados de sus sucursales
 @ApiTags('Cuentas')
 @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
 @Controller('usuarios')

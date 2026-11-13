@@ -5,7 +5,7 @@ import { ROLES } from '../../common/constants/roles.js';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
 import { Usuario } from './entities/usuario.entity.js';
 
-// Sucursal de un empleado, con su empresa y su marca
+//sucursal de un empleado con su empresa y su marca
 export interface SucursalDeUsuario {
   id: string;
   nombre: string;
@@ -20,14 +20,14 @@ export interface EmpresaDeUsuario {
   activo: boolean;
 }
 
-// empresa es la de su numero de empleado; en el empleado coincide con la de su sucursal
+//empresa es la de su numero de empleado, en el empleado es la misma que la de su sucursal
 export interface UsuarioConSucursal {
   usuario: Usuario;
   empresa: EmpresaDeUsuario | null;
   sucursal: SucursalDeUsuario | null;
 }
 
-// Datos laborales del empleado para "Mi perfil"
+//datos laborales del empleado para mi perfil
 export interface DatosLaborales {
   fechaIngreso: string;
   puesto: { id: string; nombre: string };
@@ -100,7 +100,7 @@ export class UsuariosRepository {
     return { administradores, total };
   }
 
-  // Con manager, dentro de la transaccion del alta de un empleado
+  //con manager cuando viene de la transaccion del alta de un empleado
   crear(datos: Partial<Usuario>, manager?: EntityManager): Promise<Usuario> {
     const m = manager ?? this.repo.manager;
     return m.save(m.create(Usuario, datos));
@@ -128,8 +128,8 @@ export class UsuariosRepository {
     return (manager ?? this.repo.manager).save(Usuario, usuario);
   }
 
-  // Los contadores del inicio de sesion no son una edicion: no tocan actualizado_en ni actualizado_por.
-  // Al llegar al limite se fija el bloqueo y el contador vuelve a cero.
+  //los contadores del login no son una edicion, no tocan actualizado_en ni actualizado_por.
+  //Al llegar al limite se pone el bloqueo y el contador regresa a cero
   async registrarIntentoFallido(id: string, maxIntentos: number, minutosBloqueo: number): Promise<void> {
     await this.repo.query(
       `UPDATE usuarios SET

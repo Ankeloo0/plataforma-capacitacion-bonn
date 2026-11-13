@@ -9,7 +9,7 @@ import type { JwtPayload } from './jwt-payload.interface.js';
 
 export const COOKIE_SESION = 'bonn_sesion';
 
-//el token viaja solo en la cookie httpOnly: el JavaScript del navegador nunca lo ve
+//el token solo viaja en la cookie httpOnly, el js del navegador nunca lo ve
 function desdeCookie(req: Request): string | null {
   return (req.cookies as Record<string, string> | undefined)?.[COOKIE_SESION] ?? null;
 }

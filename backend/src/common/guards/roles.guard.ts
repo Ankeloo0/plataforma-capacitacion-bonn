@@ -14,15 +14,10 @@ import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { ROLES_KEY } from '../decorators/roles.decorator.js';
 import type { UsuarioSesion } from '../interfaces/usuario-sesion.interface.js';
 
-// Autorizacion por rol, registrada de forma global en AppModule.
-//
-//las rutas @Public() pasan sin revisar nada.
-//sin usuario en la peticion - 401.
-//ruta sin @Roles - 403: toda ruta debe declarar sus roles para que un olvido no la deje abierta.
-//rol no incluido - 403.
-//
-//es comodidad y orden para los controllers; la pertenencia a la empresa y la propiedad
-//del recurso se validan en cada service
+//autorizacion por rol, global desde AppModule.
+//las rutas @Public() pasan sin revisar nada, sin usuario es 401,
+//una ruta sin @Roles es 403 (asi un olvido no la deja abierta) y un rol que no esta tambien 403.
+//Es orden para los controllers; la empresa y el dueno del recurso se validan en cada service
 @Injectable()
 export class RolesGuard implements CanActivate {
   private readonly logger = new Logger(RolesGuard.name);

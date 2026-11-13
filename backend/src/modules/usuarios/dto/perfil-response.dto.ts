@@ -15,11 +15,11 @@ export class DatosLaboralesDto {
   area: ReferenciaDto;
 }
 
-// Lo que necesita el frontend para la sesion (/auth/me) y para "Mi perfil"
+//Lo que el frontend necesita para la sesion (/auth/me) y para mi perfil
 export class PerfilResponseDto {
   id: string;
   numeroEmpleado: string | null;
-  // La empresa de su numero de empleado
+  //la empresa de su numero de empleado
   empresa: ReferenciaDto | null;
   rol: string;
   nombres: string;
@@ -28,11 +28,11 @@ export class PerfilResponseDto {
   fotoUrl: string | null;
   debeCambiarPassword: boolean;
   ultimoAccesoEn: string | null;
-  // Superusuario: todos; administrador: sus casillas; empleado: ninguno
+  //superusuario todos, administrador sus casillas, empleado ninguno
   permisos: Permiso[];
-  // Administrador: las sucursales activas en las que opera
+  //administrador: las sucursales activas donde opera
   sucursales: SucursalResumenDto[];
-  // Empleado: su sucursal y sus datos laborales
+  //empleado: su sucursal y datos laborales
   sucursal: SucursalResumenDto | null;
   empleado: DatosLaboralesDto | null;
   //si el superusuario o un administrador entro como este empleado; la interfaz muestra la barra para volver

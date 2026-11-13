@@ -2,7 +2,7 @@ import { IsNotEmpty, IsString, IsUUID, Matches, MaxLength } from 'class-validato
 import { PASSWORD_POLITICA, PASSWORD_POLITICA_MENSAJE } from '../../../common/constants/seguridad.js';
 import { Recortar } from '../../../common/utils/transformaciones.js';
 
-// El numero de empleado solo es unico dentro de la empresa, por eso se pide la empresa
+//el numero de empleado solo es unico dentro de la empresa, por eso se pide
 export class LoginDto {
   @IsUUID('all', { message: 'Elige tu empresa.' })
   empresaId: string;

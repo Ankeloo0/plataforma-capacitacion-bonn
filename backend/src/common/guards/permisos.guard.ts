@@ -8,10 +8,8 @@ import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { PERMISO_NO_REQUERIDO_KEY, REQUIERE_PERMISO_KEY } from '../decorators/requiere-permiso.decorator.js';
 import type { UsuarioSesion } from '../interfaces/usuario-sesion.interface.js';
 
-
-// Corre despues de RolesGuard. Solo revisa a los administradores: el superusuario puede todo
-// y el empleado ya quedo limitado por @Roles. Una ruta de administrador sin @RequierePermiso
-// ni @PermisoNoRequerido se rechaza, para que un olvido no la deje abierta
+//corre despues de RolesGuard y solo revisa administradores: el superusuario puede todo y al empleado
+//ya lo limito @Roles. Una ruta de administrador sin @RequierePermiso ni @PermisoNoRequerido se rechaza
 @Injectable()
 export class PermisosGuard implements CanActivate {
   private readonly logger = new Logger(PermisosGuard.name);

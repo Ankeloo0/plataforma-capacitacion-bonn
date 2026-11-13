@@ -84,8 +84,8 @@ export class AlcanceRepository {
     return filas.map((f) => f.id);
   }
 
-  // La pantalla envia las dos listas completas. Dentro de una transaccion se borra lo anterior
-  // y se inserta lo nuevo: si algo falla, no queda guardada solo una parte.
+  //la pantalla manda las dos listas completas: en una transaccion se borra lo anterior y se inserta lo nuevo,
+  //si algo falla no se queda guardada solo una parte
   async reemplazarAcceso(usuarioId: string, permisos: Permiso[], sucursalIds: string[], actorId: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       await manager.delete(UsuarioPermiso, { usuarioId });
