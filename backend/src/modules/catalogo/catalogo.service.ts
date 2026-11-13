@@ -18,8 +18,8 @@ import type { Puesto } from './entities/puesto.entity.js';
 const AREA_NO_ENCONTRADA = { message: 'El área no existe.', code: 'AREA_NO_ENCONTRADA' };
 const PUESTO_NO_ENCONTRADO = { message: 'El puesto no existe.', code: 'PUESTO_NO_ENCONTRADO' };
 
-// Un solo catalogo para toda la plataforma. Nada se borra: se desactiva.
-// Invariante: un puesto activo siempre esta en un area activa (y la regla al activar un puesto).
+//un solo catalogo para toda la plataforma, nada se borra, se desactiva.
+//un puesto activo siempre esta en un area activa
 @Injectable()
 export class CatalogoService {
   constructor(
@@ -56,7 +56,7 @@ export class CatalogoService {
     return this.obtenerArea(id);
   }
 
-  // no se desactiva un area con puestos activos
+  //no se desactiva un area con puestos activos
   async cambiarEstadoArea(id: string, activo: boolean, actorId: string): Promise<AreaResponseDto> {
     const area = await this.buscarArea(id);
     if (area.activo === activo) return this.obtenerArea(id);
@@ -112,7 +112,7 @@ export class CatalogoService {
     return this.obtenerPuesto(id);
   }
 
-  // no se desactiva un puesto con empleados activos ni con destinos de cursos
+  //no se desactiva un puesto con empleados activos ni con destinos de cursos
   async cambiarEstadoPuesto(id: string, activo: boolean, actorId: string): Promise<PuestoResponseDto> {
     const puesto = await this.buscarPuesto(id);
     if (puesto.activo === activo) return this.obtenerPuesto(id);
@@ -136,7 +136,7 @@ export class CatalogoService {
     return this.obtenerPuesto(id);
   }
 
-  // Un empleado nuevo, o que cambia de puesto, solo puede recibir un puesto activo
+  //Un empleado nuevo o que cambia de puesto solo puede recibir un puesto activo
   async exigirPuestoActivo(id: string): Promise<Puesto> {
     const puesto = await this.catalogoRepository.buscarPuesto(id);
     if (!puesto || !puesto.activo) {

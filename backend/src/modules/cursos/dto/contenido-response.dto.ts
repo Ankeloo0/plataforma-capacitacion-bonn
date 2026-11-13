@@ -1,4 +1,4 @@
-import { urlArchivo } from '../../archivos/archivos.service.js';
+import { urlArchivo } from '../../archivos/url-archivo.js';
 import type { EstadoArchivo } from '../../archivos/entities/archivo.entity.js';
 import type { Material, TipoMaterial } from '../entities/material.entity.js';
 import type { Tema } from '../entities/tema.entity.js';

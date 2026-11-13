@@ -15,7 +15,7 @@ import { SucursalesService } from './sucursales.service.js';
 export class SucursalesController {
   constructor(private readonly sucursalesService: SucursalesService) {}
 
-  // Selector: cualquier administrador con algun permiso ve sus sucursales
+  //selector: cualquier administrador con algun permiso ve sus sucursales
   @ApiOperation({ summary: 'Sucursales que puedo operar', description: 'El superusuario recibe todas; un administrador, solo las de su alcance.' })
   @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
   @RequierePermiso(...TODOS_LOS_PERMISOS)

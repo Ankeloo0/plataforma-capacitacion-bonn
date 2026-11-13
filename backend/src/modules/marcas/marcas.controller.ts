@@ -16,7 +16,7 @@ import { MarcasService } from './marcas.service.js';
 export class MarcasController {
   constructor(private readonly marcasService: MarcasService) {}
 
-  // Lo usan los selectores de sucursal y de destinos de cualquier administrador
+  //lo usan los selectores de sucursal y de destinos de cualquier administrador
   @ApiOperation({ summary: 'Listar marcas', description: 'Catálogo completo, sin paginar, con cuántas sucursales y empresas usan cada marca.' })
   @PermisoNoRequerido()
   @Get()

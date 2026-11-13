@@ -1,4 +1,4 @@
-import { urlArchivo } from '../../archivos/archivos.service.js';
+import { urlArchivo } from '../../archivos/url-archivo.js';
 import type { MarcaConResumen } from '../marcas.repository.js';
 
 export class MarcaResponseDto {
@@ -7,7 +7,7 @@ export class MarcaResponseDto {
   logoUrl: string | null;
   instruccionesAsistente: string | null;
   activo: boolean;
-  // A cuantas sucursales y empresas afecta un cambio
+  //a cuantas sucursales y empresas afecta un cambio
   sucursales: number;
   empresas: number;
   creadoEn: string;

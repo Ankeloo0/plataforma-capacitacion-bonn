@@ -42,10 +42,6 @@ const TIPOS_DE_MATERIAL: Record<string, { tipo: TipoArchivoMaterial; maximo: num
 // Un archivo subido que ningun material usa se borra despues de este tiempo
 const HORAS_ARCHIVO_SIN_USAR = 24;
 
-export function urlArchivo(archivoId: string | null): string | null {
-  return archivoId ? `/api/v1/archivos/${archivoId}/contenido` : null;
-}
-
 @Injectable()
 export class ArchivosService {
   private readonly logger = new Logger(ArchivosService.name);

@@ -1,8 +1,8 @@
 import { ReferenciaConEstadoDto, ReferenciaDto } from '../../../common/dto/referencia.dto.js';
-import { urlArchivo } from '../../archivos/archivos.service.js';
+import { urlArchivo } from '../../archivos/url-archivo.js';
 import type { EmpleadoDetalle } from '../empleados.repository.js';
 
-// `id` es el del empleado; `usuarioId` se usa en /usuarios/:id (activar, desactivar, restablecer y desbloquear)
+//id es el del empleado, usuarioId se usa en /usuarios/:id (activar, desactivar, restablecer y desbloquear)
 export class EmpleadoResponseDto {
   id: string;
   usuarioId: string;
@@ -21,7 +21,7 @@ export class EmpleadoResponseDto {
   sucursal: ReferenciaConEstadoDto;
   empresa: ReferenciaDto;
   marca: ReferenciaDto;
-  // Quien lo dio de alta y quien lo modifico por ultima vez
+  //quien lo dio de alta y quien lo modifico por ultima vez
   creadoEn: string;
   creadoPor: string | null;
   actualizadoEn: string;

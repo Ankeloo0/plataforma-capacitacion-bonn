@@ -9,7 +9,7 @@ import { CatalogoService } from './catalogo.service.js';
 import { ActualizarAreaDto, ActualizarPuestoDto, CrearAreaDto, CrearPuestoDto, QueryAreasDto, QueryPuestosDto } from './dto/catalogo.dto.js';
 import type { AreaResponseDto, PuestoResponseDto } from './dto/catalogo-response.dto.js';
 
-//recurso de toda la plataforma: no se filtra por alcance, basta el permiso
+//recurso de toda la plataforma, no se filtra por alcance: basta el permiso
 @ApiTags('Catálogo de áreas y puestos')
 @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
 @RequierePermiso(PERMISOS.CATALOGO_GESTIONAR)

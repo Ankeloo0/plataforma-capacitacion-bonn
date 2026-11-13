@@ -1,7 +1,7 @@
 import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ABooleano, Recortar, RecortarONulo } from '../../../common/utils/transformaciones.js';
 
-// El catalogo es corto: se lista completo, sin paginar
+//el catalogo es corto, se lista completo sin paginar
 export class QueryAreasDto {
   @Recortar()
   @IsOptional()

@@ -9,6 +9,7 @@ import type { ResumenEmpleadoDto } from '../aprendizaje/dto/resumen-empleado.dto
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import { AlcanceService } from '../usuarios/alcance.service.js';
+import type { Usuario } from '../usuarios/entities/usuario.entity.js';
 import { UsuariosService } from '../usuarios/usuarios.service.js';
 import type { ActualizarEmpleadoDto, CrearEmpleadoDto, QueryEmpleadosDto } from './dto/empleado.dto.js';
 import { EmpleadoResponseDto } from './dto/empleado-response.dto.js';
@@ -17,8 +18,8 @@ import type { Empleado } from './entities/empleado.entity.js';
 
 const EMPLEADO_NO_ENCONTRADO = { message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' };
 
-// El superusuario opera en todas las sucursales; el administrador, solo en las de su alcance.
-// Un empleado fuera del alcance responde 404, como si no existiera.
+//el superusuario opera en todas las sucursales, el administrador solo en las de su alcance.
+//Un empleado fuera del alcance da 404, como si no existiera
 @Injectable()
 export class EmpleadosService {
   constructor(
@@ -88,25 +89,13 @@ export class EmpleadosService {
     return this.obtener(empleadoId, actor);
   }
 
-  // datos, puesto y sucursal. El traslado es solo dentro de la misma empresa, y la sucursal
-  // nueva tambien debe estar en el alcance; asi usuarios.empresa_id sigue siendo la de su sucursal.
+  //datos, puesto y sucursal
   async actualizar(id: string, datos: ActualizarEmpleadoDto, actor: UsuarioSesion): Promise<EmpleadoResponseDto> {
     const empleado = await this.buscarEnAlcance(id, actor);
     const usuario = await this.usuariosService.obtenerGestionable(empleado.usuarioId, actor);
     //otra sucursal u otro puesto cambian sus cursos
-    let cambiaSusCursos = false;
+    let cambiaSusCursos = await this.trasladar(usuario, datos.sucursalId, actor);
 
-    if (datos.sucursalId !== undefined && datos.sucursalId !== usuario.sucursalId) {
-      const nueva = await this.alcanceService.exigirSucursal(actor.alcance, datos.sucursalId);
-      if (nueva.empresaId !== usuario.empresaId) {
-        throw new UnprocessableEntityException({
-          message: 'Solo se puede cambiar a una sucursal de la misma empresa. Entre empresas se da de baja y de alta.',
-          code: 'TRASLADO_OTRA_EMPRESA',
-        });
-      }
-      usuario.sucursalId = nueva.id;
-      cambiaSusCursos = true;
-    }
     if (datos.puestoId !== undefined && datos.puestoId !== empleado.puestoId) {
       await this.catalogoService.exigirPuestoActivo(datos.puestoId);
       empleado.puestoId = datos.puestoId;
@@ -118,7 +107,7 @@ export class EmpleadosService {
     if (datos.apellidoPaterno !== undefined) usuario.apellidoPaterno = datos.apellidoPaterno;
     if (datos.apellidoMaterno !== undefined) usuario.apellidoMaterno = datos.apellidoMaterno;
 
-    // La ficha muestra la auditoria de empleados: se marca aunque solo cambien datos de la cuenta
+    //la ficha muestra la auditoria de empleados, se marca aunque solo cambien datos de la cuenta
     usuario.actualizadoPor = actor.id;
     empleado.actualizadoPor = actor.id;
     await this.dataSource.transaction(async (manager) => {
@@ -141,6 +130,21 @@ export class EmpleadosService {
     const usuario = await this.usuariosService.obtenerGestionable(empleado.usuarioId, actor);
     await this.usuariosService.quitarFoto(usuario, actor.id);
     return this.obtener(id, actor);
+  }
+
+  //el traslado es solo dentro de la misma empresa y a una sucursal del alcance,
+  //asi la empresa del usuario sigue siendo la de su sucursal
+  private async trasladar(usuario: Usuario, sucursalId: string | undefined, actor: UsuarioSesion): Promise<boolean> {
+    if (sucursalId === undefined || sucursalId === usuario.sucursalId) return false;
+    const nueva = await this.alcanceService.exigirSucursal(actor.alcance, sucursalId);
+    if (nueva.empresaId !== usuario.empresaId) {
+      throw new UnprocessableEntityException({
+        message: 'Solo se puede cambiar a una sucursal de la misma empresa. Entre empresas se da de baja y de alta.',
+        code: 'TRASLADO_OTRA_EMPRESA',
+      });
+    }
+    usuario.sucursalId = nueva.id;
+    return true;
   }
 
   private async buscarEnAlcance(id: string, actor: UsuarioSesion): Promise<Empleado> {

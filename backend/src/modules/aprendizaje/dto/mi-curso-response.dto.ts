@@ -1,5 +1,5 @@
 import type { CursoDelEmpleado } from '../../asignaciones/asignaciones.repository.js';
-import { urlArchivo } from '../../archivos/archivos.service.js';
+import { urlArchivo } from '../../archivos/url-archivo.js';
 import type { MaterialResponseDto, TemaResponseDto } from '../../cursos/dto/contenido-response.dto.js';
 import type { ConteoAvance } from '../aprendizaje.repository.js';
 import type { EvaluacionConEstado } from '../aprendizaje.service.js';

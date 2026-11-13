@@ -32,7 +32,7 @@ import {
 import { AdministradorResumenDto, type AdministradorDetalleDto } from './dto/administrador-response.dto.js';
 import type { CatalogoPermisosDto } from './dto/catalogo-permisos.dto.js';
 
-// Activar, desactivar, desbloquear y restablecer la contrasena estan en /usuarios
+//activar, desactivar, desbloquear y restablecer la contrasena estan en /usuarios
 @ApiTags('Administradores y permisos')
 @Roles(ROLES.SUPERUSUARIO)
 @Controller()

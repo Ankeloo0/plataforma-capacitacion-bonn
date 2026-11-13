@@ -69,8 +69,7 @@ export class EmpresasRepository {
     return this.repo.save(this.repo.create(datos));
   }
 
-  // Indicadores del listado. Cursos publicados y cumplimiento llegan con sus tablas.
-  // administradores = administradores activos con al menos una sucursal de la empresa
+  //indicadores del listado. administradores = los activos con al menos una sucursal de la empresa
   private conResumen(consulta: SelectQueryBuilder<Empresa>): SelectQueryBuilder<Empresa> {
     return consulta
       .leftJoin('usuarios', 'creador', 'creador.id = e.creado_por')

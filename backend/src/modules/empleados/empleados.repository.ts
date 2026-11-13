@@ -6,7 +6,7 @@ import { patronBusqueda } from '../../common/utils/busqueda.js';
 import type { QueryEmpleadosDto } from './dto/empleado.dto.js';
 import { Empleado } from './entities/empleado.entity.js';
 
-// Un empleado con su cuenta, su sucursal, su empresa, su marca, su puesto y su area
+//un empleado con su cuenta, sucursal, empresa, marca, puesto y area
 export interface EmpleadoDetalle {
   id: string;
   usuarioId: string;
@@ -31,8 +31,8 @@ export interface EmpleadoDetalle {
   actualizadoPor: string | null;
 }
 
-// Todos los metodos de lectura reciben el alcance: no hay forma de buscar un empleado
-// "en cualquier sucursal" sin pasar por el (punto 3)
+//todos los metodos de lectura reciben el alcance, no hay forma de buscar un empleado
+//en cualquier sucursal sin pasar por el
 @Injectable()
 export class EmpleadosRepository {
   constructor(@InjectRepository(Empleado) private readonly repo: Repository<Empleado>) {}
@@ -68,7 +68,7 @@ export class EmpleadosRepository {
     return fila ? aDetalle(fila) : null;
   }
 
-  // Para editar: la fila solo si su sucursal esta en el alcance
+  //para editar: la fila solo si su sucursal esta en el alcance
   async buscarEnAlcance(id: string, alcance: Alcance): Promise<Empleado | null> {
     const consulta = this.repo
       .createQueryBuilder('em')

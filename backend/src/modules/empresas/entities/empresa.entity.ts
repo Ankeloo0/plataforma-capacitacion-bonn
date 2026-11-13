@@ -12,7 +12,7 @@ export class Empresa extends ColumnasAuditoria {
   @Column({ name: 'razon_social', type: 'varchar', length: 200, nullable: true })
   razonSocial: string | null;
 
-  // Los folios de sus certificados empiezan con este prefijo
+  //los folios de sus certificados empiezan con este prefijo
   @Column({ name: 'prefijo_folio', type: 'varchar', length: 6 })
   prefijoFolio: string;
 

@@ -1,7 +1,7 @@
 import { ReferenciaConEstadoDto } from '../../../common/dto/referencia.dto.js';
 import type { AreaConUso, PuestoConUso } from '../catalogo.repository.js';
 
-// Empleados activos, sucursales y empresas que lo usan
+//empleados activos, sucursales y empresas que lo usan
 export class UsoDto {
   empleados: number;
   sucursales: number;

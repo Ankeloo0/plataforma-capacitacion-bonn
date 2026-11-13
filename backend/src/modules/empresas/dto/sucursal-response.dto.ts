@@ -8,7 +8,7 @@ export class SucursalResponseDto {
   activo: boolean;
   empresa: ReferenciaConEstadoDto;
   marca: ReferenciaDto;
-  // Administradores activos que la tienen en su alcance; vacio = "Sin administrador"
+  //administradores activos que la tienen en su alcance, vacio = sin administrador
   administradores: ReferenciaDto[];
   empleadosActivos: number;
   creadoEn: string;

@@ -1,7 +1,7 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { ColumnasAuditoria } from '../../../common/entities/columnas-auditoria.entity.js';
 
-// Catalogo unico para todas las empresas, marcas y sucursales
+//catalogo unico para todas las empresas, marcas y sucursales
 @Entity('areas')
 export class Area extends ColumnasAuditoria {
   @PrimaryGeneratedColumn('uuid')

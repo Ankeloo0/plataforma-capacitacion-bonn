@@ -38,7 +38,7 @@ export class MarcasService {
     return this.obtener(id);
   }
 
-  // Desactivarla no bloquea a nadie: solo deja de ofrecerse para sucursales nuevas
+  //desactivarla no bloquea a nadie, nomas deja de ofrecerse para sucursales nuevas
   async cambiarEstado(id: string, activo: boolean, actorId: string): Promise<MarcaResponseDto> {
     const marca = await this.buscar(id);
     if (marca.activo !== activo) {
@@ -49,7 +49,7 @@ export class MarcasService {
     return this.obtener(id);
   }
 
-  // Una sucursal nueva, o que cambia de marca, solo puede usar una marca activa
+  //una sucursal nueva o que cambia de marca solo puede usar una marca activa
   async exigirActiva(id: string): Promise<Marca> {
     const marca = await this.marcasRepository.buscarPorId(id);
     if (!marca || !marca.activo) {

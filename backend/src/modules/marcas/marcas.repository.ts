@@ -17,7 +17,7 @@ export interface MarcaConResumen {
 export class MarcasRepository {
   constructor(@InjectRepository(Marca) private readonly repo: Repository<Marca>) {}
 
-  // Catalogo corto: se lista completo, sin paginar
+  //catalogo corto, se lista completo sin paginar
   async listar(filtros: QueryMarcasDto): Promise<MarcaConResumen[]> {
     const consulta = this.repo.createQueryBuilder('m');
     if (filtros.search) consulta.andWhere('m.nombre ILIKE :patron', { patron: patronBusqueda(filtros.search) });

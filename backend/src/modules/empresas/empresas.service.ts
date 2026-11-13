@@ -28,7 +28,7 @@ export class EmpresasService {
     return PaginatedResponseDto.crear(empresas.map((e) => EmpresaResponseDto.desde(e)), total, filtros);
   }
 
-  // Lista publica del inicio de sesion: solo id y nombre
+  //lista publica del login, solo id y nombre
   async listarParaLogin(): Promise<ReferenciaDto[]> {
     const empresas = await this.empresasRepository.listarActivas();
     return empresas.map((e) => ({ id: e.id, nombre: e.nombre }));
@@ -54,7 +54,7 @@ export class EmpresasService {
     const empresa = await this.buscar(id);
     if (datos.nombre !== undefined) empresa.nombre = datos.nombre;
     if (datos.razonSocial !== undefined) empresa.razonSocial = datos.razonSocial;
-    // Los certificados ya emitidos conservan su folio
+    //los certificados que ya se emitieron se quedan con su folio
     if (datos.prefijoFolio !== undefined) empresa.prefijoFolio = datos.prefijoFolio;
     if (datos.firmanteNombre !== undefined) empresa.firmanteNombre = datos.firmanteNombre;
     if (datos.firmanteCargo !== undefined) empresa.firmanteCargo = datos.firmanteCargo;
@@ -92,9 +92,8 @@ export class EmpresasService {
     return this.obtener(id);
   }
 
-  // con la empresa inactiva nadie registrado en ella entra; las sesiones abiertas se rechazan
-  // en la siguiente peticion porque la estrategia JWT la revisa cada vez. Sus sucursales dejan
-  // de contar en el alcance de los administradores.
+  //con la empresa inactiva nadie de ella entra, y las sesiones abiertas se caen en la siguiente peticion
+  //porque la estrategia jwt la revisa cada vez. Sus sucursales salen del alcance de los administradores
   async cambiarEstado(id: string, activo: boolean, actorId: string): Promise<EmpresaResponseDto> {
     const empresa = await this.buscar(id);
     //sin esta regla nadie podria volver a entrar a la plataforma

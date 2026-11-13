@@ -12,7 +12,7 @@ import { SucursalesRepository } from './sucursales.repository.js';
 
 const SUCURSAL_NO_ENCONTRADA = { message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' };
 
-// Las sucursales las crea y edita solo el superusuario
+//las sucursales solo las crea y edita el superusuario
 @Injectable()
 export class SucursalesService {
   constructor(
@@ -52,7 +52,7 @@ export class SucursalesService {
     return this.obtener(sucursal.id);
   }
 
-  // Cambiar la marca es excepcional: cambia los cursos de marca de sus empleados
+  //cambiar la marca es raro: cambia los cursos de marca de sus empleados
   async actualizar(id: string, datos: ActualizarSucursalDto, actorId: string): Promise<SucursalResponseDto> {
     const sucursal = await this.buscar(id);
     const cambiaMarca = datos.marcaId !== undefined && datos.marcaId !== sucursal.marcaId;
@@ -70,7 +70,7 @@ export class SucursalesService {
     return this.obtener(id);
   }
 
-  // sus empleados dejan de entrar y sale del alcance de sus administradores; los datos se conservan
+  //Sus empleados ya no entran y sale del alcance de sus administradores, los datos se quedan
   async cambiarEstado(id: string, activo: boolean, actorId: string): Promise<SucursalResponseDto> {
     const sucursal = await this.buscar(id);
     if (sucursal.activo !== activo) {

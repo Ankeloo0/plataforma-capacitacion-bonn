@@ -59,7 +59,7 @@ export class ActualizarEmpresaDto {
   @MaxLength(200, { message: 'La razón social no puede pasar de 200 caracteres.' })
   razonSocial?: string | null;
 
-  //quien firma los certificados que se emitan desde ahora; sin nombre no llevan firma
+  //quien firma los certificados que se emitan desde ahora, sin nombre no llevan firma
   @RecortarONulo()
   @IsOptional()
   @IsString()

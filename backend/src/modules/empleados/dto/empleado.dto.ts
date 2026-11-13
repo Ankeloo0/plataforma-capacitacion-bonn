@@ -5,7 +5,7 @@ import { ABooleano, Recortar } from '../../../common/utils/transformaciones.js';
 import { CrearCuentaDto } from '../../usuarios/dto/datos-cuenta.dto.js';
 
 export class QueryEmpleadosDto extends PaginationQueryDto {
-  // Nombre, apellidos o numero de empleado
+  //nombre, apellidos o numero de empleado
   @Recortar()
   @IsOptional()
   @IsString()
@@ -51,6 +51,6 @@ export class CrearEmpleadoDto extends CrearCuentaDto {
   fechaIngreso: string;
 }
 
-// Datos, puesto y sucursal (traslado solo dentro de la misma empresa). La contrasena se
-// restablece en /usuarios/:id/restablecer-password.
+//datos, puesto y sucursal (el traslado solo dentro de la misma empresa).
+//La contrasena se restablece en /usuarios/:id/restablecer-password
 export class ActualizarEmpleadoDto extends PartialType(OmitType(CrearEmpleadoDto, ['passwordTemporal'] as const)) {}

@@ -12,7 +12,7 @@ export class Marca extends ColumnasAuditoria {
   @Column({ name: 'logo_archivo_id', type: 'uuid', nullable: true })
   logoArchivoId: string | null;
 
-  // Se agregan a las instrucciones globales del asistente para los empleados de la marca
+  //se agregan a las instrucciones globales del asistente para los empleados de la marca
   @Column({ name: 'instrucciones_asistente', type: 'text', nullable: true })
   instruccionesAsistente: string | null;
 

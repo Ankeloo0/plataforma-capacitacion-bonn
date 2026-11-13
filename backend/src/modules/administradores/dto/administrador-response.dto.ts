@@ -6,7 +6,7 @@ import type { Usuario } from '../../usuarios/entities/usuario.entity.js';
 import type { AdministradorConResumen } from '../../usuarios/usuarios.repository.js';
 
 export class AdministradorResumenDto extends UsuarioResponseDto {
-  // La empresa de su numero de empleado
+  //la empresa de su numero de empleado
   empresa: ReferenciaDto | null;
   totalPermisos: number;
   totalSucursales: number;
@@ -21,7 +21,7 @@ export class SucursalDeAlcanceDto extends ReferenciaConEstadoDto {
   marca: ReferenciaDto;
 }
 
-// Ficha y pantalla de permisos de un administrador
+//ficha y pantalla de permisos de un administrador
 export class AdministradorDetalleDto extends UsuarioResponseDto {
   empresa: ReferenciaDto | null;
   permisos: Permiso[];

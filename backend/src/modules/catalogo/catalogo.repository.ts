@@ -6,8 +6,8 @@ import type { QueryAreasDto, QueryPuestosDto } from './dto/catalogo.dto.js';
 import { Area } from './entities/area.entity.js';
 import { Puesto } from './entities/puesto.entity.js';
 
-// Cuantos empleados activos, sucursales y empresas usan un area o un puesto.
-// Se muestra antes de renombrar o desactivar, porque el cambio afecta a todas las empresas.
+//cuantos empleados activos, sucursales y empresas usan un area o un puesto.
+//Se muestra antes de renombrar o desactivar porque el cambio pega en todas las empresas
 export interface Uso {
   empleados: number;
   sucursales: number;
@@ -32,7 +32,7 @@ export interface PuestoConUso extends Auditoria {
   uso: Uso;
 }
 
-// Empleados activos de un puesto, o de los puestos de un area, con sus sucursales y empresas
+//empleados activos de un puesto o de los puestos de un area, con sus sucursales y empresas
 function subconsultasDeUso(condicionPuesto: string): string[] {
   const desde = `FROM empleados em
      JOIN usuarios u ON u.id = em.usuario_id AND u.activo

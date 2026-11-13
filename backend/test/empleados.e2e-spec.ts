@@ -115,6 +115,14 @@ describe('Empleados', () => {
       expect(puesto.body.code).toBe('PUESTO_INACTIVO');
     });
 
+    it('ni el superusuario da de alta en una sucursal desactivada (422)', async () => {
+      const { sucursalA, puesto } = await escenario();
+      await http().post(`/api/v1/sucursales/${sucursalA.id}/desactivar`).set('Cookie', superCookie).expect(200);
+
+      const respuesta = await http().post('/api/v1/empleados').set('Cookie', superCookie).send(datosAlta(sucursalA.id, puesto.id)).expect(422);
+      expect(respuesta.body.code).toBe('SUCURSAL_INACTIVA');
+    });
+
     it('valida los datos y rechaza campos que no existen, como empresaId o creadoPor', async () => {
       const { sucursalA, puesto, cookieA } = await escenario();
       const enviar = (cambios: Record<string, unknown>) =>

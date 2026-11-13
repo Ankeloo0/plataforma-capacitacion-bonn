@@ -9,7 +9,7 @@ export class Sucursal extends ColumnasAuditoria {
   @Column({ name: 'empresa_id', type: 'uuid' })
   empresaId: string;
 
-  // Una marca por sucursal
+  //una marca por sucursal
   @Column({ name: 'marca_id', type: 'uuid' })
   marcaId: string;
 

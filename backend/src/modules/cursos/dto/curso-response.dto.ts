@@ -1,4 +1,4 @@
-import { urlArchivo } from '../../archivos/archivos.service.js';
+import { urlArchivo } from '../../archivos/url-archivo.js';
 import type { CursoDetalle } from '../cursos.repository.js';
 import type { EstadoCurso } from '../entities/curso.entity.js';
 

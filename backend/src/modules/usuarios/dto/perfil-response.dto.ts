@@ -1,6 +1,6 @@
 import type { Permiso } from '../../../common/constants/permisos.js';
 import { ReferenciaDto } from '../../../common/dto/referencia.dto.js';
-import { urlArchivo } from '../../archivos/archivos.service.js';
+import { urlArchivo } from '../../archivos/url-archivo.js';
 import type { SucursalDeAlcance } from '../alcance.repository.js';
 import type { DatosLaborales, UsuarioConSucursal } from '../usuarios.repository.js';
 

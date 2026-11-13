@@ -24,7 +24,7 @@ export class SucursalesRepository {
     return this.combinar(resultado);
   }
 
-  // Selector de sucursales: el superusuario ve todas; el administrador, solo las de su alcance
+  //selector de sucursales, el superusuario ve todas y el administrador solo las de su alcance
   async listarEnAlcance(alcance: Alcance): Promise<SucursalConResumen[]> {
     const consulta = this.repo.createQueryBuilder('s');
     if (!alcance.sinLimite) consulta.where('s.id = ANY(:ids)', { ids: alcance.sucursalIds });
