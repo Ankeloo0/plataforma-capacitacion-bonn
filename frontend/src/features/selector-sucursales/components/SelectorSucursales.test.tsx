@@ -20,49 +20,107 @@ const sucursal = (id: string, nombre: string, empresa: [string, string], marca: 
   actualizadoPor: null,
 });
 
-const resumen = (id: string, nombre: string) => ({ id, nombre, empresa: { id: 'e1', nombre: 'Grupo Bonn' }, marca: { id: 'm1', nombre: 'Volkswagen' } });
+const resumen = (id: string, nombre: string, empresa: [string, string] = ['e1', 'Grupo Bonn']) => ({
+  id,
+  nombre,
+  empresa: { id: empresa[0], nombre: empresa[1] },
+  marca: { id: 'm1', nombre: 'Volkswagen' },
+});
 
-describe('Selector de sucursales de la barra superior', () => {
+function comoSuperusuario() {
+  conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
+  vi.spyOn(sucursalesService, 'listarEnAlcance').mockResolvedValue([
+    sucursal('s1', 'VW Oaxaca', ['e1', 'Grupo Bonn'], ['m1', 'Volkswagen']),
+    sucursal('s2', 'Seat Dorada', ['e2', 'Bonn Dorada'], ['m2', 'Seat']),
+  ]);
+}
+
+async function abrir() {
+  fireEvent.click(await screen.findByRole('button', { name: /Alcance/ }));
+  return screen.getByRole('dialog', { name: 'Elegir alcance' });
+}
+
+const opciones = (modal: HTMLElement) => within(modal).getAllByRole('radio').map((r) => r.closest('label')!.querySelector('span')!.textContent);
+
+describe('Selector de alcance de la barra superior', () => {
   beforeEach(() => useSeleccionStore.setState({ seleccion: TODAS }));
   afterEach(() => vi.restoreAllMocks());
 
-  it('el superusuario elige toda la plataforma, una empresa, una marca o una sucursal agrupada por empresa', async () => {
-    conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
-    vi.spyOn(sucursalesService, 'listarEnAlcance').mockResolvedValue([
-      sucursal('s1', 'VW Oaxaca', ['e1', 'Grupo Bonn'], ['m1', 'Volkswagen']),
-      sucursal('s2', 'Seat Dorada', ['e2', 'Bonn Dorada'], ['m2', 'Seat']),
-    ]);
+  it('el superusuario filtra por empresa, marca o sucursal, y el cambio solo se guarda al aplicar', async () => {
+    comoSuperusuario();
     render(<SelectorSucursales />);
+    const modal = await abrir();
 
-    const lista = await screen.findByLabelText('Ver datos de');
-    expect(lista).toHaveDisplayValue('Toda la plataforma');
-    const grupos = within(lista).getAllByRole('group').map((g) => g.getAttribute('label'));
-    expect(grupos).toEqual(['Empresas', 'Marcas', 'Sucursales de Bonn Dorada', 'Sucursales de Grupo Bonn']);
+    expect(within(modal).getByRole('tab', { name: 'Empresa' })).toHaveAttribute('aria-selected', 'true');
+    expect(opciones(modal)).toEqual(['Toda la plataforma', 'Bonn Dorada', 'Grupo Bonn']);
+    const aplicar = within(modal).getByRole('button', { name: 'Aplicar' });
+    expect(aplicar).toHaveAttribute('aria-disabled', 'true');
 
-    fireEvent.change(lista, { target: { value: 'MARCA:m2' } });
+    fireEvent.click(within(modal).getByRole('tab', { name: 'Marca' }));
+    fireEvent.click(within(modal).getByRole('radio', { name: /Seat/ }));
+    expect(useSeleccionStore.getState().seleccion).toEqual(TODAS);
+
+    fireEvent.click(aplicar);
     expect(useSeleccionStore.getState().seleccion).toEqual({ tipo: 'MARCA', id: 'm2', nombre: 'Seat' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Alcance/ })).toHaveTextContent('Seat');
   });
 
-  it('el administrador con varias sucursales solo ve las suyas, sin empresas ni marcas', async () => {
+  it('cancelar no cambia el alcance', async () => {
+    comoSuperusuario();
+    render(<SelectorSucursales />);
+    const modal = await abrir();
+    fireEvent.click(within(modal).getByRole('radio', { name: /Grupo Bonn/ }));
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }));
+    expect(useSeleccionStore.getState().seleccion).toEqual(TODAS);
+  });
+
+  it('las sucursales van por empresa y se encuentran con el buscador', async () => {
+    comoSuperusuario();
+    render(<SelectorSucursales />);
+    const modal = await abrir();
+    fireEvent.click(within(modal).getByRole('tab', { name: 'Sucursal' }));
+    expect(within(modal).getByText('Bonn Dorada')).toBeInTheDocument();
+    expect(within(modal).getByText('Grupo Bonn')).toBeInTheDocument();
+
+    fireEvent.change(within(modal).getByRole('searchbox'), { target: { value: 'oaxa' } });
+    expect(await within(modal).findByText('VW Oaxaca')).toBeInTheDocument();
+    await vi.waitFor(() => expect(opciones(modal)).toEqual(['VW Oaxaca']));
+
+    fireEvent.change(within(modal).getByRole('searchbox'), { target: { value: 'zzz' } });
+    expect(await within(modal).findByText('No hay resultados para «zzz».')).toBeInTheDocument();
+  });
+
+  it('abre en la pestaña de lo elegido, con eso marcado', async () => {
+    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 's2', nombre: 'Seat Dorada' } });
+    comoSuperusuario();
+    render(<SelectorSucursales />);
+    const modal = await abrir();
+    expect(within(modal).getByRole('tab', { name: 'Sucursal' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(modal).getByRole('radio', { name: /Seat Dorada/ })).toBeChecked();
+  });
+
+  it('el administrador con varias sucursales solo ve las suyas, sin pestañas', async () => {
     conSesion({ rol: 'ADMIN', sucursales: [resumen('s1', 'VW Oaxaca'), resumen('s2', 'VW Huatulco')] });
     render(<SelectorSucursales />);
-    const lista = await screen.findByLabelText('Ver datos de');
-    expect(lista).toHaveDisplayValue('Todas mis sucursales');
-    expect(within(lista).getAllByRole('group').map((g) => g.getAttribute('label'))).toEqual(['Sucursales de Grupo Bonn']);
+    expect(await screen.findByRole('button', { name: /Alcance/ })).toHaveTextContent('Todas mis sucursales');
+    const modal = await abrir();
+    expect(within(modal).queryByRole('tab')).not.toBeInTheDocument();
+    expect(opciones(modal)).toEqual(['Todas mis sucursales', 'VW Huatulco', 'VW Oaxaca']);
   });
 
   it('con una sola sucursal no hay selector: solo se dice cuál es', async () => {
     conSesion({ rol: 'ADMIN', sucursales: [resumen('s1', 'VW Oaxaca')] });
     render(<SelectorSucursales />);
     expect(await screen.findByText('VW Oaxaca · Grupo Bonn')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Alcance/ })).not.toBeInTheDocument();
   });
 
   it('si lo elegido ya no está entre sus opciones, vuelve a todas', async () => {
     useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 'otra', nombre: 'De otra sesión' } });
     conSesion({ rol: 'ADMIN', sucursales: [resumen('s1', 'VW Oaxaca'), resumen('s2', 'VW Huatulco')] });
     render(<SelectorSucursales />);
-    expect(await screen.findByLabelText('Ver datos de')).toHaveDisplayValue('Todas mis sucursales');
+    expect(await screen.findByRole('button', { name: /Alcance/ })).toHaveTextContent('Todas mis sucursales');
     expect(useSeleccionStore.getState().seleccion).toEqual(TODAS);
   });
 });

@@ -103,14 +103,17 @@ describe('PanelLayout', () => {
       .mockResolvedValueOnce([sucursal('s1', 'Grupo Bonn')] as never)
       .mockResolvedValueOnce([sucursal('s1', 'Grupo Bonn'), sucursal('s2', 'Bonn Dorada')] as never);
     abrir('/empleados');
-    expect(await screen.findByRole('option', { name: 'Grupo Bonn' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Alcance/ }));
+    expect(within(screen.getByRole('dialog')).getByRole('radio', { name: /Grupo Bonn/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
     fireEvent.click(screen.getByRole('link', { name: 'Ir a empresas' }));
     expect(await screen.findByText('Página de empresas')).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Grupo Bonn' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Alcance/ })).not.toBeInTheDocument();
 
     menuLateral().getByRole('link', { name: 'Empleados' }).click();
-    expect(await screen.findByRole('option', { name: 'Bonn Dorada' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Alcance/ }));
+    expect(await within(screen.getByRole('dialog')).findByRole('radio', { name: /Bonn Dorada/ })).toBeInTheDocument();
     expect(listar).toHaveBeenCalledTimes(2);
   });
 });
