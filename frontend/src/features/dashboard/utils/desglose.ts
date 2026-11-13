@@ -10,6 +10,15 @@ export const NOMBRE_NIVEL: Record<NivelDesglose, string> = {
   puesto: 'puesto',
 };
 
+//encabezado de la columna del eje en tablas y graficas
+export const EJE_NIVEL: Record<NivelDesglose, string> = {
+  empresa: 'Empresa',
+  marca: 'Marca',
+  sucursal: 'Sucursal',
+  area: 'Área',
+  puesto: 'Puesto',
+};
+
 export interface Contexto {
   seleccion: Seleccion;
   areaId: string;
@@ -36,4 +45,29 @@ export function siguienteNivel(nivel: NivelDesglose): NivelDesglose | null {
   if (nivel === 'sucursal') return 'area';
   if (nivel === 'area') return 'puesto';
   return null;
+}
+
+export interface Elegido {
+  nivel: NivelDesglose;
+  id: string;
+  nombre: string;
+}
+
+export interface CambiosAlBajar {
+  seleccion?: Seleccion;
+  filtros?: { areaId?: string; puestoId?: string };
+}
+
+//bajar desde estos niveles elige en el selector de arriba
+const SELECCION_DE = { empresa: 'EMPRESA', marca: 'MARCA', sucursal: 'SUCURSAL' } as const;
+
+//lo que cambia al bajar: el grupo tocado y, antes, los niveles de un solo grupo que se saltaron (de grueso a fino)
+export function cambiosAlBajar(elegidos: Elegido[]): CambiosAlBajar {
+  const cambios: CambiosAlBajar = {};
+  for (const { nivel, id, nombre } of elegidos) {
+    if (nivel === 'area') cambios.filtros = { areaId: id, puestoId: '' };
+    else if (nivel === 'puesto') cambios.filtros = { ...cambios.filtros, puestoId: id };
+    else cambios.seleccion = { tipo: SELECCION_DE[nivel], id, nombre };
+  }
+  return cambios;
 }

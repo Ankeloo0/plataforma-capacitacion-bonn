@@ -1,16 +1,20 @@
-import { Skeleton } from '../../../components/ui/Skeleton';
 import { cifra, plural, porcentaje } from '../utils/cifras';
+import { EJE_NIVEL } from '../utils/desglose';
 import { PanelGrafica } from './PanelGrafica';
-import { ErrorDesglose, PorNivelDesglose, type VistaDesglose } from './PorNivel';
+import { ConDesglose, PorNivelDesglose, type VistaDesglose } from './PorNivel';
 import { TablaComparativa } from './TablaComparativa';
 import styles from './Paneles.module.css';
 
-const EJE = { empresa: 'Empresa', marca: 'Marca', sucursal: 'Sucursal', area: 'Área', puesto: 'Puesto' } as const;
-
 // Comparativo: barras de cumplimiento y la tabla con todos los indicadores del nivel, ordenable
 export function PanelesComparativo({ desglose }: { desglose: VistaDesglose }) {
-  if (desglose.error && desglose.filas.length === 0) return <ErrorDesglose desglose={desglose} />;
-  if (desglose.cargando && desglose.filas.length === 0) return <Skeleton alto={360} />;
+  return (
+    <ConDesglose desglose={desglose} alto={360}>
+      <Comparativo desglose={desglose} />
+    </ConDesglose>
+  );
+}
+
+function Comparativo({ desglose }: { desglose: VistaDesglose }) {
   if (!desglose.nivel) {
     return (
       <PanelGrafica
@@ -36,7 +40,7 @@ export function PanelesComparativo({ desglose }: { desglose: VistaDesglose }) {
         unidad=" %"
         maximo={100}
       />
-      {desglose.filas.length > 0 && <TablaComparativa filas={desglose.filas} eje={EJE[desglose.nivel]} alElegir={desglose.alElegir} />}
+      {desglose.filas.length > 0 && <TablaComparativa filas={desglose.filas} eje={EJE_NIVEL[desglose.nivel]} alElegir={desglose.alElegir} />}
     </div>
   );
 }

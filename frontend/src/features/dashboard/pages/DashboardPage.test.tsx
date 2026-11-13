@@ -211,4 +211,36 @@ describe('Dashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('table', { name: 'Comparativo por empresa' })).toBeInTheDocument();
   });
+
+  it('si falla al bajar un nivel, el error no se tapa con las filas del nivel anterior', async () => {
+    simular({ grupos: [grupo('Norte', 3, 4), grupo('Centro', 1, 4)] });
+    abrir('/?seccion=comparativo');
+    const tabla = await screen.findByRole('table', { name: 'Comparativo por empresa' });
+    vi.mocked(dashboardService.desglose).mockRejectedValue({ message: 'No se pudo conectar con el servidor.' });
+    fireEvent.click(within(tabla).getByRole('button', { name: 'Ver el detalle de Norte' }));
+
+    expect(await screen.findByText('No se pudo conectar con el servidor.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Comparativo por empresa' })).not.toBeInTheDocument();
+  });
+
+  it('el área de un solo grupo que se saltó queda elegida al elegir un puesto', async () => {
+    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 's1', nombre: 'Centro' } });
+    simular();
+    vi.spyOn(dashboardService, 'desglose').mockImplementation(async (nivel) => (nivel === 'area' ? [{ ...grupo('Servicio', 1, 2), id: 'a1' }] : [grupo('Vendedor', 1, 2), grupo('Gerente', 0, 2)]));
+    abrir('/?seccion=comparativo');
+    const tabla = await screen.findByRole('table', { name: 'Comparativo por puesto' });
+    fireEvent.click(within(tabla).getByRole('button', { name: 'Ver el detalle de Vendedor' }));
+
+    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: 'a1', puestoId: 'Vendedor' })));
+    const migas = screen.getByRole('navigation', { name: 'Nivel del desglose' });
+    expect(within(migas).getByRole('button', { name: 'Servicio' })).toBeInTheDocument();
+  });
+
+  it('la pestaña de actividad no pide el desglose, que no muestra', async () => {
+    simular();
+    abrir('/?seccion=actividad');
+    expect(await screen.findByText('Certificados por mes')).toBeInTheDocument();
+    expect(dashboardService.desglose).not.toHaveBeenCalled();
+  });
 });

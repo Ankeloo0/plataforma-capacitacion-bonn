@@ -5,11 +5,8 @@ import type { DestinoMigas } from '../components/MigasDesglose';
 import type { VistaDesglose } from '../components/PorNivel';
 import type { ConsultaDashboard } from '../services/dashboard.service';
 import type { FilaDesglose, FiltrosDashboard, OpcionesDashboard } from '../types/dashboard.types';
-import { nivelDe } from '../utils/desglose';
+import { cambiosAlBajar, nivelDe } from '../utils/desglose';
 import { useDesglose } from './useDesglose';
-
-//bajar desde estos niveles elige en el selector de arriba
-const SELECCION_DE = { empresa: 'EMPRESA', marca: 'MARCA', sucursal: 'SUCURSAL' } as const;
 
 interface Entrada {
   consulta: ConsultaDashboard;
@@ -33,22 +30,25 @@ export function useNavegacionDesglose({ consulta, filtros, opciones, alCambiar }
     sucursalesDelAdmin: usuario?.sucursales.length ?? 0,
     por: filtros.por,
   });
-  const datos = useDesglose(consulta, inicial);
-  const nivel = datos.datos?.nivel ?? inicial;
+  const datos = useDesglose(consulta, inicial, filtros.seccion !== 'actividad');
+  const cargando = datos.estado === 'cargando';
+  const desglose = datos.datos;
 
   const alElegir = useCallback(
     (fila: FilaDesglose) => {
-      if (nivel === 'area') alCambiar({ areaId: fila.id, puestoId: '' });
-      else if (nivel === 'puesto') alCambiar({ puestoId: fila.id });
-      else if (nivel) elegir({ tipo: SELECCION_DE[nivel], id: fila.id, nombre: fila.nombre });
+      //mientras carga, las filas en pantalla son del nivel anterior: tocarlas mezclaria filtros
+      if (cargando || !desglose?.nivel) return;
+      const cambios = cambiosAlBajar([...desglose.saltados, { nivel: desglose.nivel, id: fila.id, nombre: fila.nombre }]);
+      if (cambios.seleccion) elegir(cambios.seleccion);
+      if (cambios.filtros) alCambiar(cambios.filtros);
     },
-    [nivel, elegir, alCambiar],
+    [cargando, desglose, elegir, alCambiar],
   );
 
   const vista: VistaDesglose = {
-    nivel: datos.datos ? datos.datos.nivel : inicial,
-    filas: datos.datos?.filas ?? [],
-    cargando: datos.estado === 'cargando',
+    nivel: desglose ? desglose.nivel : inicial,
+    filas: desglose?.filas ?? [],
+    cargando,
     error: datos.estado === 'error' ? datos.error.message : null,
     recargar: datos.recargar,
     alElegir,

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { RotateCw } from 'lucide-react';
@@ -5,7 +6,7 @@ import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import type { FilaDesglose, NivelDesglose } from '../types/dashboard.types';
-import { NOMBRE_NIVEL } from '../utils/desglose';
+import { EJE_NIVEL, NOMBRE_NIVEL } from '../utils/desglose';
 import { cifra } from '../utils/cifras';
 import { BarrasHorizontales, type FilaBarra } from './Graficas';
 import { PanelGrafica } from './PanelGrafica';
@@ -104,14 +105,18 @@ export interface VistaDesglose {
   alElegir: (fila: FilaDesglose) => void;
 }
 
-const EJE: Record<NivelDesglose, string> = { empresa: 'Empresa', marca: 'Marca', sucursal: 'Sucursal', area: 'Área', puesto: 'Puesto' };
-
 type PorNivelDesgloseProps = Omit<PorNivelProps, 'titulo' | 'filas' | 'eje' | 'alElegir'> & { titulo: string; desglose: VistaDesglose };
 
 // PorNivel con el titulo del nivel actual ("Cumplimiento de obligatorios por sucursal"), su carga y el caso sin desglose
 export function PorNivelDesglose({ desglose, titulo, ...resto }: PorNivelDesgloseProps) {
-  if (desglose.error && desglose.filas.length === 0) return <ErrorDesglose desglose={desglose} />;
-  if (desglose.cargando && desglose.filas.length === 0) return <Skeleton alto={280} />;
+  return (
+    <ConDesglose desglose={desglose} alto={280}>
+      <PorNivelListo desglose={desglose} titulo={titulo} {...resto} />
+    </ConDesglose>
+  );
+}
+
+function PorNivelListo({ desglose, titulo, ...resto }: PorNivelDesgloseProps) {
   if (!desglose.nivel) {
     return (
       <PanelGrafica
@@ -129,13 +134,20 @@ export function PorNivelDesglose({ desglose, titulo, ...resto }: PorNivelDesglos
       {...resto}
       titulo={`${titulo} por ${NOMBRE_NIVEL[desglose.nivel]}`}
       filas={desglose.filas}
-      eje={EJE[desglose.nivel]}
+      eje={EJE_NIVEL[desglose.nivel]}
       alElegir={desglose.alElegir}
     />
   );
 }
 
-export function ErrorDesglose({ desglose }: { desglose: VistaDesglose }) {
+// El error o la carga del desglose; con datos, lo de adentro. Un error nunca se tapa con las filas de antes
+export function ConDesglose({ desglose, alto, children }: { desglose: VistaDesglose; alto: number; children: ReactNode }) {
+  if (desglose.error) return <ErrorDesglose desglose={desglose} />;
+  if (desglose.cargando && desglose.filas.length === 0) return <Skeleton alto={alto} />;
+  return children;
+}
+
+function ErrorDesglose({ desglose }: { desglose: VistaDesglose }) {
   return (
     <div className={styles.error}>
       <Alerta>{desglose.error}</Alerta>

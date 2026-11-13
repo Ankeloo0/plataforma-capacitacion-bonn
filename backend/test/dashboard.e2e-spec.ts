@@ -154,6 +154,15 @@ describe('Dashboard: KPIs y gráficas', () => {
     const sucursales = (await pedir('desglose', superCookie, { nivel: 'sucursal', empresaId: empresaA.id }).expect(200)).body;
     expect(sucursales.map((g: { id: string }) => g.id)).toEqual([sucursalA.id]);
 
+    //el eje no se filtra por si mismo ni por los niveles mas finos
+    const ids = (filas: { id: string }[]) => filas.map((g) => g.id).sort();
+    const todasLasSucursales = ids((await pedir('desglose', superCookie, { nivel: 'sucursal' }).expect(200)).body);
+    expect(todasLasSucursales.length).toBeGreaterThan(1);
+    expect(ids((await pedir('desglose', superCookie, { nivel: 'sucursal', sucursalId: sucursalA.id }).expect(200)).body)).toEqual(todasLasSucursales);
+    expect(ids((await pedir('desglose', superCookie, { nivel: 'empresa', empresaId: empresaA.id }).expect(200)).body)).toEqual([empresaA.id, empresaB.id].sort());
+    const porSucursal = (await pedir('desglose', superCookie, { nivel: 'sucursal' }).expect(200)).body;
+    expect((await pedir('desglose', superCookie, { nivel: 'sucursal', areaId: ventas.id, puestoId: vendedor.id }).expect(200)).body).toEqual(porSucursal);
+
     //el puesto conserva el area elegida e ignora su propio filtro
     const puestos = (await pedir('desglose', superCookie, { nivel: 'puesto', areaId: ventas.id, puestoId: vendedor.id }).expect(200)).body;
     expect(puestos).toEqual([expect.objectContaining({ id: vendedor.id, nombre: 'Vendedor', cumplimientoObligatorios: { parte: 0, total: 2 } })]);

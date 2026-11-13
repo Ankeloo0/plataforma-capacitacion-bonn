@@ -31,15 +31,19 @@ export interface FilaDesglose {
   intentosCalificados: number;
 }
 
-//el eje no se filtra por si mismo ni por los niveles mas finos
+//empresa y marca son el nivel mas grueso; una no es mas fina que la otra
+const PROFUNDIDAD: Record<NivelDesglose, number> = { empresa: 0, marca: 0, sucursal: 1, area: 2, puesto: 3 };
+
+//el eje no se filtra por si mismo ni por los niveles mas finos, solo por los mas gruesos
 function sinEje(f: DashboardFiltrosDto, nivel: NivelDesglose): DashboardFiltrosDto {
+  const profundidad = PROFUNDIDAD[nivel];
   return {
-    empresaId: f.empresaId,
-    marcaId: f.marcaId,
-    sucursalId: f.sucursalId,
+    empresaId: nivel === 'empresa' ? undefined : f.empresaId,
+    marcaId: nivel === 'marca' ? undefined : f.marcaId,
+    sucursalId: profundidad <= 1 ? undefined : f.sucursalId,
     cursoId: f.cursoId,
-    areaId: nivel === 'area' ? undefined : f.areaId,
-    puestoId: nivel === 'area' || nivel === 'puesto' ? undefined : f.puestoId,
+    areaId: profundidad <= 2 ? undefined : f.areaId,
+    puestoId: undefined,
   };
 }
 
