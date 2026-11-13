@@ -22,8 +22,8 @@ export const CONTENIDO_MODIFICADO = {
   code: 'CURSO_MODIFICADO',
 };
 
-// Temas de un curso. Quien ve el curso ve su contenido; quien lo edita, lo cambia.
-// Cada cambio recalcula la duracion del curso y lo marca como modificado, en la misma transaccion.
+//temas de un curso. Quien ve el curso ve su contenido; quien lo edita, lo cambia
+//cada cambio recalcula la duracion del curso y lo marca como modificado, en la misma transaccion
 @Injectable()
 export class TemasService {
   constructor(
@@ -35,7 +35,7 @@ export class TemasService {
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
-  // Temas en orden con sus materiales, incluidos los ocultos, para el editor
+  //temas en orden con sus materiales, incluidos los ocultos, para el editor
   async listar(cursoId: string, actor: UsuarioSesion): Promise<TemaResponseDto[]> {
     await this.cursosService.buscarVisible(cursoId, actor);
     const temas = await this.temasRepository.listarPorCurso(cursoId);
@@ -48,7 +48,7 @@ export class TemasService {
     );
   }
 
-  // Lo que ve el empleado: solo temas y materiales visibles. Quien llama ya reviso que recibe el curso.
+  //lo que ve el empleado: solo temas y materiales visibles. Quien llama ya reviso que recibe el curso
   async contenidoVisible(cursoId: string): Promise<TemaResponseDto[]> {
     const temas = (await this.temasRepository.listarPorCurso(cursoId)).filter((t) => t.activo);
     const materiales = await this.materialesRepository.listarPorTemas(temas.map((t) => t.id));
@@ -73,7 +73,7 @@ export class TemasService {
     return this.obtener(tema.id);
   }
 
-  // si alguien guardo el tema despues de que se leyo, no se sobrescribe nada
+  //si alguien guardo el tema despues de que se leyo, no se sobrescribe nada
   async actualizar(id: string, datos: ActualizarTemaDto, actor: UsuarioSesion): Promise<TemaResponseDto> {
     const tema = await this.buscarEditable(id, actor);
     await this.dataSource.transaction(async (manager) => {
@@ -93,7 +93,7 @@ export class TemasService {
     return this.obtener(id);
   }
 
-  // Ocultar en lugar de borrar cuando ya tiene avance. Deja de sumar a la duracion.
+  //ocultar en lugar de borrar cuando ya tiene avance. Deja de sumar a la duracion
   async cambiarVisibilidad(id: string, activo: boolean, actor: UsuarioSesion): Promise<TemaResponseDto> {
     const tema = await this.buscarEditable(id, actor);
     await this.dataSource.transaction(async (manager) => {
@@ -103,8 +103,8 @@ export class TemasService {
     return this.obtener(id);
   }
 
-  // con avance o con intentos en su evaluacion se oculta.
-  // Los archivos de sus materiales se borran despues del commit: si la transaccion falla, siguen ahi.
+  //con avance o con intentos en su evaluacion se oculta
+  //los archivos de sus materiales se borran despues del commit: si la transaccion falla, siguen ahi.
   async eliminar(id: string, actor: UsuarioSesion): Promise<void> {
     const tema = await this.buscarEditable(id, actor);
     if (await this.materialesRepository.tienenAvance({ temaId: id })) throw new ConflictException(CONTENIDO_CON_AVANCE);
@@ -116,7 +116,7 @@ export class TemasService {
     for (const archivoId of archivoIds) await this.archivosService.eliminar(archivoId);
   }
 
-  // La lista debe traer exactamente los temas del curso; si no, alguien agrego o borro uno mientras tanto
+  //la lista debe traer exactamente los temas del curso; si no, alguien agrego o borro uno mientras tanto
   async reordenar(cursoId: string, ids: string[], actor: UsuarioSesion): Promise<void> {
     await this.cursosService.buscarEditable(cursoId, actor);
     const actuales = await this.temasRepository.listarPorCurso(cursoId);

@@ -13,16 +13,16 @@ export class CursoResponseDto {
   id: string;
   titulo: string;
   descripcion: string | null;
-  // null = la interfaz muestra la portada generica
+  //null = la interfaz muestra la portada generica
   portadaUrl: string | null;
-  // Suma de la duracion de sus videos; 0 si todavia no tiene
+  //suma de la duracion de sus videos; 0 si todavia no tiene
   duracionHoras: number;
   esObligatorio: boolean;
   fechaLimite: string | null;
   calificacionMinima: number;
   estado: EstadoCurso;
   publicadoEn: string | null;
-  // Si quien consulta puede editarlo: la interfaz muestra o no la accion Editar
+  //si quien consulta puede editarlo: la interfaz muestra o no la accion Editar
   puedeEditar: boolean;
   //publicar y reactivar
   puedePublicar: boolean;
@@ -31,7 +31,7 @@ export class CursoResponseDto {
   puedeEliminar: boolean;
   //al publicar o reactivar: a cuantos empleados les llego por primera vez
   empleadosNuevos?: number;
-  // Quien lo creo y quien lo modifico por ultima vez. actualizadoEn tambien sirve para no pisar cambios de otro.
+  //quien lo creo y quien lo modifico por ultima vez. actualizadoEn tambien sirve para no pisar otra edicion
   creadoEn: string;
   creadoPor: string | null;
   actualizadoEn: string;

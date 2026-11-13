@@ -27,7 +27,7 @@ export class ArchivosController {
   @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
   @RequierePermiso(PERMISOS.CURSOS_GESTIONAR)
   @Post()
-  // En disco (MulterModule de este modulo) y no en memoria: un video de 500 MB no cabe en la memoria de la API
+  //en disco (MulterModule de este modulo) y no en memoria: un video de 500 MB no cabe en la memoria de la API
   @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MATERIAL_TAMANO_MAXIMO_BYTES, files: 1 } }))
   subir(@UploadedFile() archivo: Express.Multer.File | undefined, @UsuarioActual() actor: UsuarioSesion): Promise<ArchivoSubidoDto> {
     return this.archivosService.guardarMaterial(archivo, actor.id);

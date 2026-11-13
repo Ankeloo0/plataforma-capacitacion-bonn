@@ -40,7 +40,7 @@ export class CursosService {
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
-  // El administrador ve los que creo y los que llegan a sus sucursales
+  //el administrador ve los que creo y los que llegan a sus sucursales
   async listar(filtros: QueryCursosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<CursoResponseDto>> {
     const visible = actor.rol === ROLES.SUPERUSUARIO ? null : { actorId: actor.id, sucursalIds: actor.alcance.sucursalIds };
     const { cursos, total } = await this.cursosRepository.listar(filtros, visible);
@@ -54,7 +54,7 @@ export class CursosService {
     return PaginatedResponseDto.crear(data, total, filtros);
   }
 
-  // Un curso que no puede ver responde 404, como si no existiera
+  //un curso que no puede ver responde 404, como si no existiera
   async obtener(id: string, actor: UsuarioSesion, empleadosNuevos?: number): Promise<CursoResponseDto> {
     const detalle = await this.cursosRepository.buscarDetalle(id);
     if (!detalle) throw new NotFoundException(CURSO_NO_ENCONTRADO);
@@ -65,7 +65,7 @@ export class CursosService {
     return respuesta;
   }
 
-  // nace en borrador y con duracion 0; la duracion se recalcula al agregar videos
+  //nace en borrador y con duracion 0; la duracion se recalcula al agregar videos
   async crear(datos: CrearCursoDto, actor: UsuarioSesion): Promise<CursoResponseDto> {
     const curso = await this.cursosRepository.crear({
       titulo: datos.titulo,
@@ -78,7 +78,7 @@ export class CursosService {
     return this.obtener(curso.id, actor);
   }
 
-  // si alguien guardo despues de que se leyo el curso, no se sobrescribe nada
+  //si alguien guardo despues de que se leyo el curso, no se sobrescribe nada
   async actualizar(id: string, datos: ActualizarCursoDto, actor: UsuarioSesion): Promise<CursoResponseDto> {
     await this.buscarEditable(id, actor);
     //fecha fija o dias por destino, nunca las dos
@@ -106,7 +106,7 @@ export class CursosService {
     return this.obtener(id, actor);
   }
 
-  // La portada nueva se guarda antes de cambiar el curso; si eso falla, se borra para no dejar basura
+  //La portada nueva se guarda antes de cambiar el curso; si eso falla, se borra para no dejar basura
   async cambiarPortada(id: string, archivo: Express.Multer.File | undefined, actor: UsuarioSesion): Promise<CursoResponseDto> {
     const curso = await this.buscarEditable(id, actor);
     const nueva = await this.archivosService.guardarPortada(archivo, actor.id);
@@ -124,7 +124,7 @@ export class CursosService {
     return this.obtener(id, actor);
   }
 
-  // Sin portada, la interfaz muestra la generica
+  //sin portada, la interfaz muestra la generica
   async quitarPortada(id: string, actor: UsuarioSesion): Promise<CursoResponseDto> {
     const curso = await this.buscarEditable(id, actor);
     const anterior = curso.imagenArchivoId;
@@ -177,19 +177,19 @@ export class CursosService {
     for (const archivoId of archivoIds) await this.archivosService.eliminar(archivoId);
   }
 
-  // Tambien la usan temas, materiales y destinos: el contenido se ve con el curso
+  //tambien la usan temas, materiales y destinos: el contenido se ve con el curso
   async buscarVisible(id: string, actor: UsuarioSesion): Promise<Curso> {
     return this.buscarConDestinos(id, actor);
   }
 
-  // 404 si no lo puede ver; 403 si lo ve pero no lo puede editar
+  //404 si no lo puede ver; 403 si lo ve pero no lo puede editar
   async buscarEditable(id: string, actor: UsuarioSesion): Promise<Curso> {
     const curso = await this.buscarConDestinos(id, actor);
     if (!this.acceso.puedeEditar(curso, actor)) throw new ForbiddenException(CURSO_NO_EDITABLE);
     return curso;
   }
 
-  // Las evaluaciones no cambian la duracion, pero si quien modifico el curso por ultima vez
+  //Las evaluaciones no cambian la duracion, pero si quien modifico el curso por ultima vez
   marcarModificado(cursoId: string, actorId: string, manager: EntityManager): Promise<void> {
     return this.cursosRepository.marcarModificado(cursoId, actorId, manager);
   }

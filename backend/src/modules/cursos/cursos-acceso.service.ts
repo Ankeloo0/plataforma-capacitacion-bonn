@@ -4,7 +4,7 @@ import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import type { Curso } from './entities/curso.entity.js';
 
-// Los destinos de un curso vistos desde las sucursales de quien consulta
+//los destinos de un curso vistos desde las sucursales de quien consulta
 export interface DestinosDelCurso {
   total: number;
   //destinos SUCURSAL o EMPLEADO de sus sucursales
@@ -15,14 +15,14 @@ export interface DestinosDelCurso {
 
 export type CursoConDestinos = Pick<Curso, 'creadoPor'> & { destinos: DestinosDelCurso };
 
-// Para el superusuario no hace falta consultar los destinos
+//para el superusuario no hace falta consultar los destinos
 export const SIN_DESTINOS: DestinosDelCurso = { total: 0, enAlcance: 0, llegaAAlcance: false };
 
-// Quien ve y quien edita un curso. Un curso no tiene dueno: su creador siempre lo edita, y otro
-// administrador solo si todos los destinos son de sus sucursales.
+//quien ve y quien edita un curso. Un curso no tiene dueno: su creador siempre lo edita, y otro
+//administrador solo si todos los destinos son de sus sucursales.
 @Injectable()
 export class CursosAccesoService {
-  // El creador, o cualquier destino que llegue a sus sucursales
+  //el creador, o cualquier destino que llegue a sus sucursales
   puedeVer(curso: CursoConDestinos, actor: UsuarioSesion): boolean {
     return actor.rol === ROLES.SUPERUSUARIO || curso.creadoPor === actor.id || curso.destinos.llegaAAlcance;
   }
@@ -46,7 +46,7 @@ export class CursosAccesoService {
     return this.leToca(curso, actor, PERMISOS.CURSOS_GESTIONAR) && this.todoEnAlcance(curso, actor);
   }
 
-  // El curso le toca y tiene el permiso, sin mirar las demas condiciones de publicar o archivar
+  //El curso le toca y tiene el permiso, sin mirar las demas condiciones de publicar o archivar
   leToca(curso: CursoConDestinos, actor: UsuarioSesion, permiso: Permiso): boolean {
     if (actor.rol === ROLES.SUPERUSUARIO) return true;
     if (!actor.permisos.includes(permiso)) return false;

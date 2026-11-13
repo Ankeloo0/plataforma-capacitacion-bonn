@@ -11,13 +11,13 @@ import { esErrorDePostgres, PG_LLAVE_FORANEA } from '../../common/utils/postgres
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { AlmacenamientoService } from './almacenamiento.service.js';
-import { ArchivosRepository, CARPETA_MATERIALES } from './archivos.repository.js';
+import { ArchivosRepository, CARPETA_MATERIALES, type UsoDeArchivo } from './archivos.repository.js';
 import { ArchivoSubidoDto, type TipoArchivoMaterial } from './dto/archivo-subido.dto.js';
 import type { Archivo } from './entities/archivo.entity.js';
 
 export const FOTO_TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024;
 const FOTO_LADO_PX = 512;
-// Portadas: hasta 50 MB al subir; se guardan con el lado mayor de 1280 px como maximo
+//portadas: hasta 50 MB al subir; se guardan con el lado mayor de 1280 px como maximo
 export const PORTADA_TAMANO_MAXIMO_BYTES = 50 * 1024 * 1024;
 const PORTADA_LADO_MAYOR_PX = 1280;
 //logotipo y firma de una empresa: PNG porque pdfmake no incrusta WebP, y conserva la transparencia
@@ -25,7 +25,7 @@ export const IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024;
 const IMAGEN_EMPRESA_LADO_MAYOR_PX = 1200;
 const IMAGEN_TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 
-// Archivos de materiales: el limite de Multer es el mayor; el de cada tipo se revisa con su tipo real
+//archivos de materiales: el limite de Multer es el mayor; el de cada tipo se revisa con su tipo real
 const MB = 1024 * 1024;
 export const MATERIAL_TAMANO_MAXIMO_BYTES = 500 * MB;
 const DOCUMENTO = { tipo: 'DOCUMENTO', maximo: 50 * MB } as const;
@@ -39,8 +39,11 @@ const TIPOS_DE_MATERIAL: Record<string, { tipo: TipoArchivoMaterial; maximo: num
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': DOCUMENTO,
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': DOCUMENTO,
 };
-// Un archivo subido que ningun material usa se borra despues de este tiempo
+//Un archivo subido que ningun material usa se borra despues de este tiempo
 const HORAS_ARCHIVO_SIN_USAR = 24;
+
+type UsoDeFoto = Extract<UsoDeArchivo, { tipo: 'FOTO' }>;
+type UsoDeCurso = Extract<UsoDeArchivo, { tipo: 'PORTADA' | 'MATERIAL' }>;
 
 @Injectable()
 export class ArchivosService {
@@ -53,11 +56,11 @@ export class ArchivosService {
     private readonly asignacionesService: AsignacionesService,
     config: ConfigService,
   ) {
-    // En produccion nginx envia el archivo; en desarrollo y en pruebas lo envia Node
+    //en produccion nginx envia el archivo; en desarrollo y en pruebas lo envia Node
     this.entregarConNginx = config.get<string>('env') === 'production';
   }
 
-  // Foto de perfil: JPG, PNG o WebP hasta 5 MB, recortada a 512 x 512 y guardada como WebP
+  //foto de perfil: JPG, PNG o WebP hasta 5 MB, recortada a 512 x 512 y guardada como WebP
   async guardarFoto(archivo: Express.Multer.File | undefined, usuarioId: string): Promise<Archivo> {
     const imagen = await this.validarImagen(archivo, FOTO_TAMANO_MAXIMO_BYTES, 'La foto');
     const contenido = await this.convertir(() =>
@@ -70,8 +73,8 @@ export class ArchivosService {
     return this.guardarWebp(contenido, 'fotos', imagen.originalname, usuarioId);
   }
 
-  // Portada de un curso: sin recortar, con el lado mayor de 1280 px como maximo y sin agrandar
-  // una imagen mas chica. En WebP con calidad 80 pesa de 100 a 300 KB.
+  //portada de un curso: sin recortar, con el lado mayor de 1280 px como maximo y sin agrandar
+  //una imagen mas chica. En WebP con calidad 80 pesa de 100 a 300 KB.
   async guardarPortada(archivo: Express.Multer.File | undefined, usuarioId: string): Promise<Archivo> {
     const imagen = await this.validarImagen(archivo, PORTADA_TAMANO_MAXIMO_BYTES, 'La portada');
     const contenido = await this.convertir(() =>
@@ -161,7 +164,7 @@ export class ArchivosService {
     }
   }
 
-  // Cancelar una subida: solo quien la hizo y mientras ningun material use el archivo
+  //Cancelar una subida: solo quien la hizo y mientras ningun material use el archivo
   async cancelarSubida(archivoId: string, usuarioId: string): Promise<void> {
     const archivo = await this.archivosRepository.buscarPorId(archivoId);
     if (!archivo || archivo.creadoPor !== usuarioId || !archivo.storageKey.startsWith(`${CARPETA_MATERIALES}/`)) {
@@ -173,8 +176,8 @@ export class ArchivosService {
     await this.eliminar(archivo.id);
   }
 
-  // Segundo paso: el servicio de materiales solo acepta un archivo que subio quien guarda y que
-  // ningun material usa todavia; asi nadie puede poner en su curso el archivo de otra persona.
+  //segundo paso: el servicio de materiales solo acepta un archivo que subio quien guarda y que
+  //ningun material usa todavia; asi nadie puede poner en su curso el archivo de otra persona.
   async exigirParaMaterial(archivoId: string, usuarioId: string): Promise<{ archivo: Archivo; tipo: TipoArchivoMaterial }> {
     const noDisponible = new UnprocessableEntityException({
       message: 'El archivo ya no está disponible. Súbelo de nuevo.',
@@ -220,17 +223,17 @@ export class ArchivosService {
 
     res.setHeader('Content-Type', archivo.mimeType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
-    // Un documento se descarga con su nombre original y no con el uuid del storage
+    //un documento se descarga con su nombre original y no con el uuid del storage
     res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(archivo.nombreOriginal)}`);
 
     if (this.entregarConNginx) {
-      // La API ya reviso el permiso; nginx lee el archivo del disco y lo envia sin ocupar a Node.
-      // /_protegido/ es "internal" en nginx: el navegador no puede pedirla directamente.
+      //la API ya reviso el permiso; nginx lee el archivo del disco y lo envia sin ocupar a Node
+      //la ruta /_protegido/ es internal en nginx, el navegador no la puede pedir directo
       res.setHeader('X-Accel-Redirect', `/_protegido/${archivo.storageKey}`);
       res.end();
       return;
     }
-    // En desarrollo: sendFile tambien responde por rangos (Range) para adelantar videos
+    //en desarrollo: sendFile tambien responde por rangos (Range) para adelantar videos
     res.sendFile(this.almacenamiento.rutaAbsoluta(archivo.storageKey));
   }
 
@@ -248,7 +251,7 @@ export class ArchivosService {
         code: 'ARCHIVO_DEMASIADO_GRANDE',
       });
     }
-    // Tipo real por contenido, nunca por la extension ni el Content-Type del cliente
+    //tipo real por contenido, nunca por la extension ni el Content-Type del cliente
     const tipo = await fileTypeFromBuffer(archivo.buffer);
     if (!tipo || !IMAGEN_TIPOS_PERMITIDOS.includes(tipo.mime)) {
       throw new UnprocessableEntityException({
@@ -270,7 +273,7 @@ export class ArchivosService {
     }
   }
 
-  // Imagen de un material: como la portada, 1280 px en su lado mayor y WebP
+  //Imagen de un material: como la portada, 1280 px en su lado mayor y WebP
   private async guardarImagenMaterial(archivo: Express.Multer.File, usuarioId: string): Promise<Archivo> {
     const contenido = await this.convertir(() =>
       sharp(archivo.path)
@@ -282,7 +285,7 @@ export class ArchivosService {
     return this.guardarWebp(contenido, CARPETA_MATERIALES, archivo.originalname, usuarioId);
   }
 
-  // Video, PDF o documento: se mueve del temporal sin cargarlo en memoria
+  //Video, PDF o documento: se mueve del temporal sin cargarlo en memoria
   private async moverMaterial(archivo: Express.Multer.File, mimeType: string, extension: string, usuarioId: string): Promise<Archivo> {
     const storageKey = `${this.carpetaDelMes(CARPETA_MATERIALES)}/${randomUUID()}.${extension}`;
     await this.almacenamiento.mover(archivo.path, storageKey);
@@ -323,22 +326,27 @@ export class ArchivosService {
     }
   }
 
-  // La foto de un empleado la ven sus companeros de sucursal y los administradores de esa sucursal;
-  // la de un administrador, solo el y el superusuario.
-  // La portada y los materiales de un curso: el administrador que puede ver el curso (su creador o
-  // alguien a cuyas sucursales llega) y el empleado que lo recibe, sin lo oculto.
+  //la foto de un empleado la ven sus companeros de sucursal y los administradores de esa sucursal;
+  //la de un administrador, solo el y el superusuario
+  //la portada y los materiales de un curso: el administrador que puede ver el curso (su creador o
+  //alguien a cuyas sucursales llega) y el empleado que lo recibe, sin lo oculto
   private async puedeVer(archivoId: string, sesion: UsuarioSesion): Promise<boolean> {
     const uso = await this.archivosRepository.buscarUso(archivoId);
     if (!uso) return false;
     if (sesion.rol === ROLES.SUPERUSUARIO) return true;
     if (uso.tipo === 'EMPRESA') return false;
-    if (uso.tipo !== 'FOTO') {
-      if (sesion.rol === ROLES.EMPLEADO) return uso.visible && this.asignacionesService.empleadoTieneCurso(sesion.id, uso.cursoId);
-      if (uso.creadorDelCurso === sesion.id) return true;
-      return this.asignacionesService.llegaASucursales(uso.cursoId, sesion.alcance.sucursalIds);
-    }
-    if (uso.duenoId === sesion.id) return true;
-    if (!uso.sucursalDelDueno) return false;
-    return uso.sucursalDelDueno === sesion.sucursalId || sesion.alcance.sucursalIds.includes(uso.sucursalDelDueno);
+    return uso.tipo === 'FOTO' ? puedeVerFoto(uso, sesion) : this.puedeVerDeCurso(uso, sesion);
   }
+
+  private async puedeVerDeCurso(uso: UsoDeCurso, sesion: UsuarioSesion): Promise<boolean> {
+    if (sesion.rol === ROLES.EMPLEADO) return uso.visible && this.asignacionesService.empleadoTieneCurso(sesion.id, uso.cursoId);
+    if (uso.creadorDelCurso === sesion.id) return true;
+    return this.asignacionesService.llegaASucursales(uso.cursoId, sesion.alcance.sucursalIds);
+  }
+}
+
+function puedeVerFoto(uso: UsoDeFoto, sesion: UsuarioSesion): boolean {
+  if (uso.duenoId === sesion.id) return true;
+  if (!uso.sucursalDelDueno) return false;
+  return uso.sucursalDelDueno === sesion.sucursalId || sesion.alcance.sucursalIds.includes(uso.sucursalDelDueno);
 }

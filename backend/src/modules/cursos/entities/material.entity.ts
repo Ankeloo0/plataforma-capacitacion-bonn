@@ -2,7 +2,7 @@ import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 't
 import { ColumnasAuditoria } from '../../../common/entities/columnas-auditoria.entity.js';
 import { Archivo } from '../../archivos/entities/archivo.entity.js';
 
-// Debe coincidir con el CHECK de materiales.tipo (migracion 5)
+//debe coincidir con el CHECK de materiales.tipo (migracion 5)
 export const TIPOS_MATERIAL = {
   VIDEO: 'VIDEO',
   PDF: 'PDF',
@@ -13,7 +13,7 @@ export const TIPOS_MATERIAL = {
 } as const;
 export type TipoMaterial = (typeof TIPOS_MATERIAL)[keyof typeof TIPOS_MATERIAL];
 
-// Una sola fuente por material (ck_materiales_fuente): archivo, enlace o contenido del articulo
+//una sola fuente por material (ck_materiales_fuente): archivo, enlace o contenido del articulo
 @Entity('materiales')
 export class Material extends ColumnasAuditoria {
   @PrimaryGeneratedColumn('uuid')
@@ -50,11 +50,11 @@ export class Material extends ColumnasAuditoria {
   @Column({ type: 'text', nullable: true })
   contenido: string | null;
 
-  // Texto de un PDF para el asistente; no se envia al cliente
+  //Texto de un PDF para el asistente; no se envia al cliente
   @Column({ name: 'texto_extraido', type: 'text', nullable: true })
   textoExtraido: string | null;
 
-  // Video: la mide ffprobe. Articulo: 1 minuto por cada 240 palabras. Los demas tipos valen 0.
+  //video: la mide ffprobe. Articulo: 1 minuto por cada 240 palabras. Los demas tipos valen 0
   @Column({ name: 'duracion_segundos', type: 'integer', default: 0 })
   duracionSegundos: number;
 }

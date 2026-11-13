@@ -19,7 +19,7 @@ import { Recortar, RecortarONulo } from '../../../common/utils/transformaciones.
 import { ESTADOS_CURSO, type EstadoCurso } from '../entities/curso.entity.js';
 
 export class QueryCursosDto extends PaginationQueryDto {
-  // Busca en el titulo
+  //busca en el titulo
   @Recortar()
   @IsOptional()
   @IsString()
@@ -40,8 +40,8 @@ export class QueryCursosDto extends PaginationQueryDto {
   sucursalId?: string;
 }
 
-// El estado no se envia: el curso nace en borrador y cambia con publicar y archivar.
-// La duracion tampoco: la calcula el sistema con la duracion de sus videos.
+//el estado no se envia: el curso nace en borrador y cambia con publicar y archivar.
+//La duracion tampoco: la calcula el sistema con la duracion de sus videos.
 export class CrearCursoDto {
   @Recortar()
   @IsString()
@@ -58,13 +58,13 @@ export class CrearCursoDto {
   @IsBoolean({ message: 'Indica si el curso es obligatorio.' })
   esObligatorio: boolean;
 
-  // null = sin fecha limite
+  //null = sin fecha limite
   @IsOptional()
   @IsISO8601({ strict: true }, { message: 'La fecha límite no es válida.' })
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'La fecha límite debe tener el formato AAAA-MM-DD.' })
   fechaLimite?: string | null;
 
-  // de 0 a 100
+  //de 0 a 100
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'La calificación mínima debe ser un número con hasta 2 decimales.' })
   @Min(0, { message: 'La calificación mínima va de 0 a 100.' })
@@ -72,7 +72,7 @@ export class CrearCursoDto {
   calificacionMinima: number;
 }
 
-// se envia el actualizadoEn que se leyo; si alguien guardo antes, la API responde 409
+//se envia el actualizadoEn que se leyo; si alguien guardo antes, la API responde 409
 export class ActualizarCursoDto extends PartialType(CrearCursoDto) {
   @IsISO8601({ strict: true }, { message: 'Falta la fecha de la última modificación que leíste.' })
   actualizadoEn: string;

@@ -22,7 +22,7 @@ export class TemasRepository {
     return manager.save(manager.create(Tema, { ...datos, orden }));
   }
 
-  // Bloqueo optimista, igual que en cursos
+  //bloqueo optimista, igual que en cursos
   async actualizarSiNoCambio(id: string, leidoEn: Date, cambios: QueryDeepPartialEntity<Tema>, manager: EntityManager): Promise<boolean> {
     const resultado = await manager
       .createQueryBuilder()
@@ -38,7 +38,7 @@ export class TemasRepository {
     await manager.update(Tema, { id }, { activo, actualizadoPor: actorId });
   }
 
-  // Sus materiales se borran en cascada
+  //sus materiales se borran en cascada
   async eliminar(id: string, manager: EntityManager): Promise<void> {
     await manager.delete(Tema, { id });
   }

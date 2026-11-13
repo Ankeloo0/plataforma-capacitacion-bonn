@@ -7,15 +7,15 @@ import { AlmacenamientoService } from './almacenamiento.service.js';
 
 const ejecutar = promisify(execFile);
 
-// Lee datos de un archivo ya guardado: la duracion de un video y el texto de un PDF
+//lee datos de un archivo ya guardado: la duracion de un video y el texto de un PDF
 @Injectable()
 export class MediosService {
   private readonly logger = new Logger(MediosService.name);
 
   constructor(private readonly almacenamiento: AlmacenamientoService) {}
 
-  // ffprobe solo lee el encabezado del video, no lo procesa: tarda menos de un segundo.
-  // execFile no pasa por una shell, asi que la ruta no se puede usar para inyectar comandos.
+  //ffprobe solo lee el encabezado del video, no lo procesa: tarda menos de un segundo
+  //execFile no pasa por una shell, asi que la ruta no se puede usar para inyectar comandos.
   async duracionVideoSegundos(storageKey: string): Promise<number> {
     let salida: string;
     try {
@@ -26,7 +26,7 @@ export class MediosService {
       );
       salida = stdout;
     } catch (error) {
-      // Sin ffprobe instalado es un error del servidor, no del archivo
+      //sin ffprobe instalado es un error del servidor, no del archivo
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw error;
       salida = '';
     }
@@ -40,12 +40,12 @@ export class MediosService {
     return Math.round(segundos);
   }
 
-  // Si el PDF no tiene texto (escaneado) o no se puede leer, devuelve null: el material se guarda igual
+  //si el PDF no tiene texto (escaneado) o no se puede leer, devuelve null: el material se guarda igual
   async textoPdf(storageKey: string): Promise<string | null> {
     try {
       const datos = await readFile(this.almacenamiento.rutaAbsoluta(storageKey));
       const { text } = await extractText(new Uint8Array(datos), { mergePages: true });
-      // PostgreSQL no acepta el caracter nulo en una columna text
+      //PostgreSQL no acepta el caracter nulo en una columna text
       const limpio = text.replaceAll('\u0000', '').trim();
       return limpio || null;
     } catch (error) {

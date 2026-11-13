@@ -3,15 +3,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import { Archivo, ESTADOS_ARCHIVO, type EstadoArchivo } from './entities/archivo.entity.js';
 
-// Foto: el usuario cuya foto es este archivo y su sucursal (null si no es empleado).
-// Portada y material (tambien una imagen dentro de una pagina): su curso y quien lo creo.
-// visible: false si el material o su tema estan ocultos
+//foto: el usuario cuya foto es este archivo y su sucursal (null si no es empleado)
+//portada y material (tambien una imagen dentro de una pagina): su curso y quien lo creo.
+//visible: false si el material o su tema estan ocultos
 export type UsoDeArchivo =
   | { tipo: 'FOTO'; duenoId: string; sucursalDelDueno: string | null }
   | { tipo: 'EMPRESA' }
   | { tipo: 'PORTADA' | 'MATERIAL'; cursoId: string; creadorDelCurso: string; visible: boolean };
 
-// Los archivos de materiales se suben antes de crear el material
+//los archivos de materiales se suben antes de crear el material
 export const CARPETA_MATERIALES = 'materiales';
 
 @Injectable()
@@ -39,8 +39,8 @@ export class ArchivosRepository {
     return filas.map((f) => f.id);
   }
 
-  // Solo si el archivo sigue esperando su compresion: si lo borraron o reemplazaron mientras FFmpeg
-  // trabajaba, no se toca y quien llama borra el video comprimido.
+  //solo si el archivo sigue esperando su compresion: si lo borraron o reemplazaron mientras FFmpeg
+  //trabajaba, no se toca y quien llama borra el video comprimido.
   async guardarComprimido(id: string, storageKey: string, tamanoBytes: number): Promise<boolean> {
     const resultado = await this.repo.update(
       { id, estado: ESTADOS_ARCHIVO.PROCESANDO },
@@ -61,7 +61,7 @@ export class ArchivosRepository {
     return Boolean(fila);
   }
 
-  // Solo la carpeta de materiales: fotos, logotipos y portadas se guardan en la misma peticion que los usa
+  //solo la carpeta de materiales: fotos, logotipos y portadas se guardan en la misma peticion que los usa
   buscarMaterialesSinUsar(antesDe: Date): Promise<Pick<Archivo, 'id'>[]> {
     return this.repo.query(
       `SELECT a.id FROM archivos a
@@ -72,7 +72,7 @@ export class ArchivosRepository {
     );
   }
 
-  // Quien usa el archivo decide quien puede verlo
+  //Quien usa el archivo decide quien puede verlo
   async buscarUso(id: string): Promise<UsoDeArchivo | null> {
     const [foto] = await this.repo.query(`SELECT id, sucursal_id FROM usuarios WHERE foto_archivo_id = $1 LIMIT 1`, [id]);
     if (foto) return { tipo: 'FOTO', duenoId: foto.id, sucursalDelDueno: foto.sucursal_id };

@@ -15,11 +15,11 @@ export class Tema extends ColumnasAuditoria {
   @Column({ type: 'text', nullable: true })
   descripcion: string | null;
 
-  // UNIQUE (curso_id, orden): se reordena en dos pasos
+  //UNIQUE (curso_id, orden): se reordena en dos pasos
   @Column({ type: 'smallint' })
   orden: number;
 
-  // false = oculto: deja de mostrarse y de contar en el avance y la duracion
+  //false = oculto: deja de mostrarse y de contar en el avance y la duracion
   @Column({ type: 'boolean', default: true })
   activo: boolean;
 }

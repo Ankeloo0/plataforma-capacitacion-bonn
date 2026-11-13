@@ -8,7 +8,7 @@ import type { DestinosDelCurso } from './cursos-acceso.service.js';
 import type { QueryCursosDto } from './dto/curso.dto.js';
 import { Curso, ESTADOS_CURSO, type EstadoCurso } from './entities/curso.entity.js';
 
-// Lo que puede ver un administrador: lo que creo y lo que llega a sus sucursales
+//lo que puede ver un administrador: lo que creo y lo que llega a sus sucursales
 export interface VisibleParaAdmin {
   actorId: string;
   sucursalIds: string[];
@@ -35,7 +35,7 @@ export interface CursoDetalle {
 export class CursosRepository {
   constructor(@InjectRepository(Curso) private readonly repo: Repository<Curso>) {}
 
-  // visible: null = todos los cursos (superusuario)
+  //visible: null = todos los cursos (superusuario)
   async listar(filtros: QueryCursosDto, visible: VisibleParaAdmin | null): Promise<{ cursos: CursoDetalle[]; total: number }> {
     const consulta = this.repo.createQueryBuilder('c');
     if (visible) {
@@ -63,8 +63,8 @@ export class CursosRepository {
     return combinar(resultado)[0] ?? null;
   }
 
-  // Los destinos de cada curso vistos desde esas sucursales: cuantos hay, cuantos son de ellas
-  // (SUCURSAL o EMPLEADO) y si alguno llega a ellas
+  //los destinos de cada curso vistos desde esas sucursales: cuantos hay, cuantos son de ellas
+  //(SUCURSAL o EMPLEADO) y si alguno llega a ellas
   async destinosDe(cursoIds: string[], sucursalIds: string[]): Promise<Map<string, DestinosDelCurso>> {
     if (cursoIds.length === 0) return new Map();
     const filas: { id: string; total: number; en_alcance: number; llega: boolean }[] = await this.repo.query(
@@ -92,9 +92,9 @@ export class CursosRepository {
     return this.repo.save(this.repo.create(datos));
   }
 
-  // Bloqueo optimista: solo actualiza si nadie guardo despues de que se leyo.
-  // date_trunc porque PostgreSQL guarda microsegundos y JavaScript solo milisegundos.
-  // Devuelve false si la fila cambio; actualizado_en lo pone TypeORM.
+  //Bloqueo optimista: solo actualiza si nadie guardo despues de que se leyo.
+  //date_trunc porque PostgreSQL guarda microsegundos y JavaScript solo milisegundos.
+  //devuelve false si la fila cambio; actualizado_en lo pone TypeORM
   async actualizarSiNoCambio(id: string, leidoEn: Date, cambios: QueryDeepPartialEntity<Curso>): Promise<boolean> {
     const resultado = await this.repo
       .createQueryBuilder()
@@ -146,7 +146,7 @@ export class CursosRepository {
     return Boolean(fila);
   }
 
-  // La final y las de temas visibles sin preguntas activas, o con menos de las que piden por intento
+  //la final y las de temas visibles sin preguntas activas, o con menos de las que piden por intento
   async evaluacionesIncompletas(id: string): Promise<EvaluacionIncompleta[]> {
     return this.repo.query(
       `SELECT e.titulo, count(p.id)::int AS activas, e.preguntas_por_intento AS "porIntento"
@@ -180,8 +180,8 @@ export class CursosRepository {
     return resultado.affected === 1;
   }
 
-  // suma de los materiales activos de los temas activos, en horas. Se llama en la misma transaccion
-  // que cambia el contenido, y marca el curso como modificado por quien hizo el cambio.
+  //suma de los materiales activos de los temas activos, en horas. Se llama en la misma transaccion
+  //que cambia el contenido, y marca el curso como modificado por quien hizo el cambio.
   async recalcularDuracion(cursoId: string, actorId: string, manager: EntityManager): Promise<void> {
     await manager.query(
       `UPDATE cursos SET

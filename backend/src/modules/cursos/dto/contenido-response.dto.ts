@@ -9,7 +9,7 @@ export class ArchivoDeMaterialDto {
   nombreOriginal: string;
   mimeType: string;
   tamanoBytes: number;
-  // PROCESANDO o ERROR mientras se comprime un video
+  //PROCESANDO o ERROR mientras se comprime un video
   estado: EstadoArchivo;
 }
 
@@ -20,17 +20,17 @@ export class MaterialResponseDto {
   descripcion: string | null;
   tipo: TipoMaterial;
   orden: number;
-  // false = oculto
+  //false = oculto
   activo: boolean;
-  // Video: lo que dura. Los demas tipos: 0
+  //Video: lo que dura. Los demas tipos: 0
   duracionSegundos: number;
   archivo: ArchivoDeMaterialDto | null;
   urlExterna: string | null;
-  // HTML del articulo, ya limpiado por la API al guardarlo
+  //HTML del articulo, ya limpiado por la API al guardarlo
   contenido: string | null;
   actualizadoEn: string;
 
-  // texto_extraido no se envia: solo lo usa el asistente
+  //texto_extraido no se envia: solo lo usa el asistente
   static desde(material: Material): MaterialResponseDto {
     const archivo = material.archivo;
     return {
@@ -67,7 +67,7 @@ export class TemaResponseDto {
   orden: number;
   activo: boolean;
   actualizadoEn: string;
-  // En orden, incluidos los ocultos: el editor los muestra con su chip
+  //en orden, incluidos los ocultos: el editor los muestra con su chip
   materiales: MaterialResponseDto[];
 
   static desde(tema: Tema, materiales: Material[]): TemaResponseDto {

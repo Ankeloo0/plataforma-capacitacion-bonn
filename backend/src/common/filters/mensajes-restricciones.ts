@@ -62,4 +62,10 @@ export const MENSAJES_RESTRICCIONES: Record<string, { code: string; message: str
     code: 'EMPLEADO_NUMERO_DUPLICADO',
     message: 'Ese número de empleado ya existe en la empresa. Revisa el número.',
   },
+
+  //migracion 15: un archivo en un solo material
+  uq_materiales_archivo: {
+    code: 'ARCHIVO_EN_USO',
+    message: 'El archivo ya se usa en un material. Súbelo de nuevo.',
+  },
 };

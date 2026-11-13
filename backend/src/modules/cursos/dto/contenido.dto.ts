@@ -32,13 +32,13 @@ export class CrearTemaDto {
   descripcion?: string | null;
 }
 
-// se envia el actualizadoEn que se leyo
+//se envia el actualizadoEn que se leyo
 export class ActualizarTemaDto extends PartialType(CrearTemaDto) {
   @IsISO8601({ strict: true }, { message: 'Falta la fecha de la última modificación que leíste.' })
   actualizadoEn: string;
 }
 
-// Lista completa de ids en el nuevo orden
+//lista completa de ids en el nuevo orden
 export class OrdenDto {
   @IsArray()
   @ArrayNotEmpty({ message: 'Envía el nuevo orden.' })
@@ -54,8 +54,8 @@ const MENSAJE_ARTICULO_LARGO = 'La página no puede pasar de 100 000 caracteres.
 
 const conArchivo = (tipo: TipoMaterial) => tipo !== TIPOS_MATERIAL.ENLACE && tipo !== TIPOS_MATERIAL.ARTICULO;
 
-// El archivo se sube antes con POST /archivos; el enlace va en urlExterna
-// y el HTML del articulo en contenido.
+//el archivo se sube antes con POST /archivos; el enlace va en urlExterna
+//y el HTML del articulo en contenido
 export class CrearMaterialDto {
   @IsIn(Object.values(TIPOS_MATERIAL), { message: 'El tipo de material no es válido.' })
   tipo: TipoMaterial;
@@ -82,15 +82,15 @@ export class CrearMaterialDto {
   @MaxLength(500, { message: 'La dirección no puede pasar de 500 caracteres.' })
   urlExterna?: string;
 
-  // Que tenga texto se revisa despues de limpiarlo (MaterialesService)
+  //que tenga texto se revisa despues de limpiarlo (MaterialesService)
   @ValidateIf((dto: CrearMaterialDto) => dto.tipo === TIPOS_MATERIAL.ARTICULO)
   @IsString({ message: 'Escribe el contenido de la página.' })
   @MaxLength(ARTICULO_MAXIMO_CARACTERES, { message: MENSAJE_ARTICULO_LARGO })
   contenido?: string;
 }
 
-// El tipo no cambia. archivoId reemplaza el archivo (el anterior se borra), urlExterna el enlace
-// y contenido el texto del articulo.
+//el tipo no cambia. archivoId reemplaza el archivo (el anterior se borra), urlExterna el enlace
+//y contenido el texto del articulo
 export class ActualizarMaterialDto extends PartialType(PickType(CrearMaterialDto, ['titulo', 'descripcion'] as const)) {
   @IsOptional()
   @IsUUID('all', { message: 'El archivo no es válido.' })

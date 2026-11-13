@@ -9,11 +9,11 @@ import { ArchivosRepository } from './archivos.repository.js';
 import { ESTADOS_ARCHIVO } from './entities/archivo.entity.js';
 
 const ejecutar = promisify(execFile);
-// Un video de 500 MB tarda minutos; si pasa de una hora, algo anda mal
+//Un video de 500 MB tarda minutos; si pasa de una hora, algo anda mal
 const TIEMPO_MAXIMO_MS = 60 * 60 * 1000;
 
-// maximo 720 px de alto sin agrandar (altura par, como pide H.264), H.264 CRF 26 y AAC 128 kbps.
-// yuv420p y faststart para que cualquier navegador lo reproduzca y empiece antes de descargarlo completo.
+//maximo 720 px de alto sin agrandar (altura par, como pide H.264), H.264 CRF 26 y AAC 128 kbps
+//yuv420p y faststart para que cualquier navegador lo reproduzca y empiece antes de descargarlo completo
 export function argumentosFfmpeg(entrada: string, salida: string): string[] {
   return [
     '-v', 'error', '-y', '-i', entrada,
@@ -39,7 +39,7 @@ export class CompresionVideoService implements OnApplicationBootstrap, OnModuleD
     private readonly almacenamiento: AlmacenamientoService,
   ) {}
 
-  // Si la API se apago a media compresion, el original sigue intacto: se vuelve a empezar
+  //Si la API se apago a media compresion, el original sigue intacto: se vuelve a empezar
   async onApplicationBootstrap(): Promise<void> {
     for (const id of await this.archivosRepository.idsConEstado(ESTADOS_ARCHIVO.PROCESANDO)) this.agregar(id);
   }
@@ -48,7 +48,7 @@ export class CompresionVideoService implements OnApplicationBootstrap, OnModuleD
     this.detener.abort();
   }
 
-  // El material ya se guardo: el video queda PROCESANDO y se comprime cuando le toque
+  //el material ya se guardo: el video queda PROCESANDO y se comprime cuando le toque
   async encolar(archivoId: string): Promise<void> {
     await this.archivosRepository.cambiarEstado(archivoId, ESTADOS_ARCHIVO.PROCESANDO);
     this.agregar(archivoId);
@@ -65,7 +65,7 @@ export class CompresionVideoService implements OnApplicationBootstrap, OnModuleD
     try {
       let archivoId: string | undefined;
       while (!this.detener.signal.aborted && (archivoId = this.pendientes.shift())) {
-        // Un error de la base no debe detener la fila ni tumbar la API
+        //un error de la base no debe detener la fila ni tumbar la API
         await this.comprimir(archivoId).catch((error: unknown) => this.logger.error(`Compresion de ${archivoId}: ${String(error)}`));
       }
     } finally {

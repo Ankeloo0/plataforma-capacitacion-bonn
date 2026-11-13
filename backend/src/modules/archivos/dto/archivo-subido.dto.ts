@@ -1,6 +1,6 @@
 import type { Archivo } from '../entities/archivo.entity.js';
 
-// Los tipos de material que llevan archivo; el enlace y el articulo no tienen
+//los tipos de material que llevan archivo; el enlace y el articulo no tienen
 export type TipoArchivoMaterial = 'VIDEO' | 'PDF' | 'IMAGEN' | 'DOCUMENTO';
 
 export class ArchivoSubidoDto {
@@ -8,7 +8,7 @@ export class ArchivoSubidoDto {
   nombreOriginal: string;
   mimeType: string;
   tamanoBytes: number;
-  // El tipo de material que le corresponde por su contenido real
+  //el tipo de material que le corresponde por su contenido real
   tipoMaterial: TipoArchivoMaterial;
 
   static desde(archivo: Archivo, tipoMaterial: TipoArchivoMaterial): ArchivoSubidoDto {

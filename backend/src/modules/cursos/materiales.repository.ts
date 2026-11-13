@@ -15,7 +15,7 @@ export type DatosMaterial = Pick<
 export class MaterialesRepository {
   constructor(@InjectRepository(Material) private readonly repo: Repository<Material>) {}
 
-  // Con su archivo (nombre, tamano y estado) para mostrarlo en el editor
+  //Con su archivo (nombre, tamano y estado) para mostrarlo en el editor
   listarPorTemas(temaIds: string[]): Promise<Material[]> {
     if (temaIds.length === 0) return Promise.resolve([]);
     return this.repo.find({ where: { temaId: In(temaIds) }, relations: { archivo: true }, order: { orden: 'ASC' } });
@@ -36,7 +36,7 @@ export class MaterialesRepository {
     return filas.map((f) => f.archivo_id);
   }
 
-  // Algun empleado ya lo consulto: se oculta en lugar de borrarse
+  //Algun empleado ya lo consulto: se oculta en lugar de borrarse
   async tienenAvance(condicion: { materialId: string } | { temaId: string }): Promise<boolean> {
     const [fila] =
       'materialId' in condicion
@@ -74,7 +74,7 @@ export class MaterialesRepository {
     return manager.save(manager.create(Material, { ...datos, orden }));
   }
 
-  // Bloqueo optimista, igual que en cursos
+  //Bloqueo optimista, igual que en cursos
   async actualizarSiNoCambio(
     id: string,
     leidoEn: Date,

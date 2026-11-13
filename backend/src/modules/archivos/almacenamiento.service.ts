@@ -4,7 +4,7 @@ import { link, mkdir, readdir, rm, stat, unlink, writeFile } from 'node:fs/promi
 import path from 'node:path';
 
 //guarda los archivos en una carpeta del servidor (el volumen "storage" de Docker).
-//en la base solo se guarda la ruta relativa (storage_key), nunca el contenido.
+//en la base solo se guarda la ruta relativa (storage_key), nunca el contenido
 @Injectable()
 export class AlmacenamientoService {
   private readonly raiz: string;
@@ -35,7 +35,7 @@ export class AlmacenamientoService {
     await rm(this.rutaAbsoluta(storageKey), { force: true });
   }
 
-  // Temporales que quedaron de una subida interrumpida (por ejemplo, si la API se reinicio)
+  //temporales que quedaron de una subida interrumpida (por ejemplo, si la API se reinicio)
   async limpiarTemporales(antesDe: Date): Promise<number> {
     const nombres = await readdir(this.carpetaTemporal).catch(() => [] as string[]);
     let borrados = 0;
@@ -52,7 +52,7 @@ export class AlmacenamientoService {
 
   rutaAbsoluta(storageKey: string): string {
     const ruta = path.resolve(this.raiz, storageKey);
-    // Evita que una storage_key con ../ apunte fuera de la carpeta del storage
+    //evita que una storage_key con ../ apunte fuera de la carpeta del storage
     if (!ruta.startsWith(this.raiz + path.sep)) {
       throw new Error(`storage_key fuera del storage: ${storageKey}`);
     }

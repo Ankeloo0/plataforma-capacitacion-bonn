@@ -25,6 +25,11 @@ async function codigoDeError(consulta: Promise<unknown>): Promise<string | undef
   }
 }
 
+//deja aplicadas solo las primeras n migraciones, sin importar cuantas haya despues
+async function revertirHasta(ds: DataSource, n: number): Promise<void> {
+  for (let aplicadas = ds.migrations.length; aplicadas > n; aplicadas--) await ds.undoLastMigration();
+}
+
 // Las reglas criticas las protege la base aunque el codigo fallara
 describe('Migraciones 1 a 9: restricciones de la base', () => {
   let ds: DataSource;
@@ -253,10 +258,19 @@ describe('Migraciones 1 a 9: restricciones de la base', () => {
     expect(await codigoDeError(insertar('ARTICULO', archivo.id, null, 'Texto'))).toBe('23514');
     expect(await codigoDeError(insertar('AUDIO', archivo.id, null))).toBe('23514');
     expect(await codigoDeError(insertar('VIDEO', archivo.id, null, null, -1))).toBe('23514');
+    const [video] = await ds.query(
+      `INSERT INTO archivos (storage_key, nombre_original, mime_type, tamano_bytes, creado_por)
+       VALUES ('materiales/2026/10/v.mp4', 'v.mp4', 'video/mp4', 2048, $1) RETURNING id`,
+      [superusuario.id],
+    );
     await insertar('PDF', archivo.id, null);
     await insertar('ENLACE', null, 'https://ejemplo.com');
+    await insertar('ENLACE', null, 'https://ejemplo.com/otro');
     await insertar('ARTICULO', null, null, 'Cómo recibir al cliente en el taller.');
-    await insertar('VIDEO', archivo.id, null, null, 754);
+    await insertar('VIDEO', video.id, null, null, 754);
+
+    //un archivo vive en un solo material; varios sin archivo no chocan
+    expect(await codigoDeError(insertar('VIDEO', archivo.id, null, null, 10))).toBe('23505');
 
     // El archivo de un material no se puede borrar mientras el material exista
     expect(await codigoDeError(ds.query('DELETE FROM archivos WHERE id = $1', [archivo.id]))).toBe('23503');
@@ -384,20 +398,8 @@ describe('Migraciones 1 a 9: restricciones de la base', () => {
 
   it('la migración 2 conserva los datos de la 1: prefijo provisional para las empresas y administradores sin empresa', async () => {
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte de la 14 a la 2 para volver al esquema de la migracion 1
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
+    //vuelve al esquema de la migracion 1
+    await revertirHasta(ds, 1);
     try {
       const [empresa] = await ds.query(`INSERT INTO empresas (nombre, creado_por) VALUES ('Agencia previa', $1) RETURNING id`, [
         superusuario.id,
@@ -422,16 +424,8 @@ describe('Migraciones 1 a 9: restricciones de la base', () => {
     const { sucursalA, empresaA } = await crearDosSucursales(ds);
     const puesto = await crearPuesto(ds);
     const superusuario = await obtenerSuperusuario(ds);
-    // Revierte de la 14 a la 6
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
-    await ds.undoLastMigration();
+    //vuelve al esquema de la migracion 5
+    await revertirHasta(ds, 5);
     let empleadoId = '';
     try {
       const [usuario] = await ds.query(

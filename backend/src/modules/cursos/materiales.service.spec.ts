@@ -257,13 +257,17 @@ describe('MaterialesService', () => {
   it('cada tipo solo acepta su fuente al editar', async () => {
     const articulo = crear('PDF', materialDe({ tipo: 'ARTICULO', archivoId: null }));
     const conArchivo = crear('PDF');
+    const enlace = crear('PDF', materialDe({ tipo: 'ENLACE', archivoId: null }));
     const actualizadoEn = new Date().toISOString();
 
     await expect(articulo.servicio.actualizar('m1', { archivoId: 'nuevo', actualizadoEn }, admin)).rejects.toMatchObject({
-      response: { code: 'MATERIAL_FUENTE_INVALIDA' },
+      response: { code: 'MATERIAL_FUENTE_INVALIDA', message: 'Una página solo lleva su contenido.' },
     });
     await expect(conArchivo.servicio.actualizar('m1', { contenido: '<p>Hola</p>', actualizadoEn }, admin)).rejects.toMatchObject({
-      response: { code: 'MATERIAL_FUENTE_INVALIDA' },
+      response: { code: 'MATERIAL_FUENTE_INVALIDA', message: 'Este material lleva un archivo.' },
+    });
+    await expect(enlace.servicio.actualizar('m1', { archivoId: 'nuevo', actualizadoEn }, admin)).rejects.toMatchObject({
+      response: { code: 'MATERIAL_FUENTE_INVALIDA', message: 'Un enlace solo lleva su dirección.' },
     });
   });
 

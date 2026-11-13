@@ -16,11 +16,11 @@ import { MediosService } from './medios.service.js';
   imports: [
     TypeOrmModule.forFeature([Archivo]),
     AsignacionesModule,
-    // Solo afecta a ArchivosController: los archivos de materiales se escriben en <storage>/tmp.
-    // Las fotos y portadas de otros modulos siguen en memoria.
+    //solo afecta a ArchivosController: los archivos de materiales se escriben en <storage>/tmp.
+    //las fotos y portadas de otros modulos siguen en memoria
     MulterModule.registerAsync({
       inject: [ConfigService],
-      // dest: Multer guarda en disco con un nombre aleatorio y crea la carpeta si no existe
+      //dest: Multer guarda en disco con un nombre aleatorio y crea la carpeta si no existe
       useFactory: (config: ConfigService) => ({
         dest: path.join(path.resolve(config.get<string>('storage.localPath') ?? '/storage'), 'tmp'),
       }),

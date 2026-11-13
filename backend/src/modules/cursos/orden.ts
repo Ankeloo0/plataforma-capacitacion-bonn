@@ -1,8 +1,8 @@
 import type { EntityManager } from 'typeorm';
 
-// Reordenar en dos pasos dentro de la transaccion: primero se suma 1000 a todos,
-// para que ninguno choque con el UNIQUE (padre, orden), y luego se escribe el orden final 1, 2, 3...
-// No se toca actualizado_en: mover un tema no cambia su contenido, y asi no invalida otra edicion abierta.
+//Reordenar en dos pasos dentro de la transaccion: primero se suma 1000 a todos,
+//para que ninguno choque con el UNIQUE (padre, orden), y luego se escribe el orden final 1, 2, 3...
+//No se toca actualizado_en: mover un tema no cambia su contenido, y asi no invalida otra edicion abierta
 export async function guardarOrden(
   manager: EntityManager,
   tabla: 'temas' | 'materiales',
@@ -16,7 +16,7 @@ export async function guardarOrden(
   }
 }
 
-// El siguiente numero libre al final; si dos personas agregan a la vez, el UNIQUE responde 409
+//el siguiente numero libre al final; si dos personas agregan a la vez, el UNIQUE responde 409
 export async function siguienteOrden(
   manager: EntityManager,
   tabla: 'temas' | 'materiales',

@@ -20,14 +20,14 @@ import { MaterialesRepository } from './materiales.repository.js';
 import { CONTENIDO_CON_AVANCE, CONTENIDO_MODIFICADO, mismosElementos, TemasService } from './temas.service.js';
 import type { Tema } from './entities/tema.entity.js';
 
-// Lo que se guarda de un archivo segun el tipo del material: duracion del video y texto del PDF
+//lo que se guarda de un archivo segun el tipo del material: duracion del video y texto del PDF
 interface DatosDeArchivo {
   archivoId: string;
   duracionSegundos: number;
   textoExtraido: string | null;
 }
 
-// Una sola fuente por material (ck_materiales_fuente); las otras dos quedan en null
+//una sola fuente por material (ck_materiales_fuente); las otras dos quedan en null
 type DatosDeFuente = Pick<Material, 'archivoId' | 'urlExterna' | 'contenido' | 'duracionSegundos' | 'textoExtraido'>;
 
 //pagina (material ARTICULO): su HTML limpio, su duracion y los archivos de sus imagenes
@@ -37,8 +37,21 @@ interface DatosDePagina {
   imagenes: string[];
 }
 
-// Materiales de un tema. El archivo ya se subio con POST /archivos.
-// Un video se comprime despues de guardarlo, para no gastar CPU en subidas que se cancelan.
+//Materiales de un tema. El archivo ya se subio con POST /archivos
+//Un video se comprime despues de guardarlo, para no gastar CPU en subidas que se cancelan
+type Fuente = 'archivo' | 'enlace' | 'pagina';
+
+const SOLO_SU_FUENTE: Record<Fuente, string> = {
+  archivo: 'Este material lleva un archivo.',
+  enlace: 'Un enlace solo lleva su dirección.',
+  pagina: 'Una página solo lleva su contenido.',
+};
+
+function fuenteDelTipo(tipo: TipoMaterial): Fuente {
+  if (tipo === TIPOS_MATERIAL.ENLACE) return 'enlace';
+  return tipo === TIPOS_MATERIAL.ARTICULO ? 'pagina' : 'archivo';
+}
+
 @Injectable()
 export class MaterialesService {
   constructor(
@@ -79,8 +92,8 @@ export class MaterialesService {
     return this.obtener(material.id);
   }
 
-  // Un archivo nuevo reemplaza al anterior, que se borra despues del commit; igual las imagenes
-  // que se quitaron de una pagina.
+  //un archivo nuevo reemplaza al anterior, que se borra despues del commit; igual las imagenes
+  //que se quitaron de una pagina.
   async actualizar(id: string, datos: ActualizarMaterialDto, actor: UsuarioSesion): Promise<MaterialResponseDto> {
     const { material, tema } = await this.buscarEditable(id, actor);
     this.exigirFuenteDelTipo(material.tipo, datos);
@@ -88,10 +101,7 @@ export class MaterialesService {
       datos.archivoId && datos.archivoId !== material.archivoId
         ? await this.leerArchivo(datos.archivoId, material.tipo, actor)
         : undefined;
-    const anteriores = datos.contenido !== undefined ? await this.materialesRepository.imagenesDe(id) : [];
-    const pagina = datos.contenido !== undefined ? await this.leerPagina(datos.contenido, anteriores, actor) : undefined;
-    const nuevas = pagina ? pagina.imagenes.filter((i) => !anteriores.includes(i)) : [];
-    const quitadas = pagina ? anteriores.filter((i) => !pagina.imagenes.includes(i)) : [];
+    const { pagina, nuevas, quitadas } = await this.cambiosDePagina(id, datos.contenido, actor);
 
     await this.dataSource.transaction(async (manager) => {
       const actualizado = await this.materialesRepository.actualizarSiNoCambio(
@@ -118,7 +128,7 @@ export class MaterialesService {
     return this.obtener(id);
   }
 
-  // Ocultar en lugar de borrar cuando ya tiene avance. Deja de sumar a la duracion.
+  //ocultar en lugar de borrar cuando ya tiene avance. Deja de sumar a la duracion
   async cambiarVisibilidad(id: string, activo: boolean, actor: UsuarioSesion): Promise<MaterialResponseDto> {
     const { tema } = await this.buscarEditable(id, actor);
     await this.dataSource.transaction(async (manager) => {
@@ -128,8 +138,8 @@ export class MaterialesService {
     return this.obtener(id);
   }
 
-  // con avance se oculta. El archivo y las imagenes de una pagina se borran
-  // despues del commit; sus filas en materiales_imagenes se van con el material (CASCADE).
+  //con avance se oculta. El archivo y las imagenes de una pagina se borran
+  //despues del commit; sus filas en materiales_imagenes se van con el material (CASCADE)
   async eliminar(id: string, actor: UsuarioSesion): Promise<void> {
     const { material, tema } = await this.buscarEditable(id, actor);
     if (await this.materialesRepository.tienenAvance({ materialId: id })) throw new ConflictException(CONTENIDO_CON_AVANCE);
@@ -142,7 +152,7 @@ export class MaterialesService {
     for (const archivoId of imagenes) await this.archivosService.eliminar(archivoId);
   }
 
-  // Solo dentro del mismo tema: la lista debe traer exactamente sus materiales
+  //Solo dentro del mismo tema: la lista debe traer exactamente sus materiales
   async reordenar(temaId: string, ids: string[], actor: UsuarioSesion): Promise<void> {
     const tema = await this.temasService.buscarEditable(temaId, actor);
     const actuales = await this.materialesRepository.listarPorTemas([temaId]);
@@ -153,8 +163,8 @@ export class MaterialesService {
     });
   }
 
-  // El tipo real del archivo debe ser el del material. ffprobe y unpdf corren antes de la transaccion,
-  // porque leen el archivo del disco y no deben tener abierta una conexion a la base mientras tanto.
+  //el tipo real del archivo debe ser el del material. ffprobe y unpdf corren antes de la transaccion,
+  //porque leen el archivo del disco y no deben tener abierta una conexion a la base mientras tanto.
   private async leerArchivo(archivoId: string, tipo: TipoMaterial, actor: UsuarioSesion): Promise<DatosDeArchivo> {
     const { archivo, tipo: tipoDelArchivo } = await this.archivosService.exigirParaMaterial(archivoId, actor.id);
     if (tipoDelArchivo !== tipo) {
@@ -170,9 +180,9 @@ export class MaterialesService {
     };
   }
 
-  // se guarda el HTML limpio y la duracion sale de sus palabras; las imagenes no suman tiempo.
-  // Una imagen nueva debe ser una imagen que subio quien guarda y que nadie usa; las que ya estaban
-  // en esta pagina (anteriores) se aceptan tal cual.
+  //se guarda el HTML limpio y la duracion sale de sus palabras; las imagenes no suman tiempo
+  //una imagen nueva debe ser una imagen que subio quien guarda y que nadie usa; las que ya estaban
+  //en esta pagina (anteriores) se aceptan tal cual
   private async leerPagina(html: string, anteriores: string[], actor: UsuarioSesion): Promise<DatosDePagina> {
     const contenido = limpiarArticulo(html);
     const palabras = palabrasDelArticulo(contenido);
@@ -198,17 +208,32 @@ export class MaterialesService {
     return { contenido, duracionSegundos: palabras === 0 ? 0 : duracionDelArticuloSegundos(palabras), imagenes };
   }
 
-  // Al editar, cada tipo solo acepta su propia fuente: archivo, enlace o contenido de la pagina
+  //al editar, cada tipo solo acepta su propia fuente: archivo, enlace o contenido de la pagina
   private exigirFuenteDelTipo(tipo: TipoMaterial, datos: ActualizarMaterialDto): void {
-    let mensaje: string | null = null;
-    if (tipo === TIPOS_MATERIAL.ENLACE && (datos.archivoId || datos.contenido !== undefined)) {
-      mensaje = 'Un enlace solo lleva su dirección.';
-    } else if (tipo === TIPOS_MATERIAL.ARTICULO && (datos.archivoId || datos.urlExterna)) {
-      mensaje = 'Una página solo lleva su contenido.';
-    } else if (tipo !== TIPOS_MATERIAL.ENLACE && tipo !== TIPOS_MATERIAL.ARTICULO && (datos.urlExterna || datos.contenido !== undefined)) {
-      mensaje = 'Este material lleva un archivo.';
-    }
-    if (mensaje) throw new UnprocessableEntityException({ message: mensaje, code: 'MATERIAL_FUENTE_INVALIDA' });
+    const propia = fuenteDelTipo(tipo);
+    const trae: Record<Fuente, boolean> = {
+      archivo: Boolean(datos.archivoId),
+      enlace: Boolean(datos.urlExterna),
+      pagina: datos.contenido !== undefined,
+    };
+    const ajena = (Object.keys(trae) as Fuente[]).some((fuente) => fuente !== propia && trae[fuente]);
+    if (ajena) throw new UnprocessableEntityException({ message: SOLO_SU_FUENTE[propia], code: 'MATERIAL_FUENTE_INVALIDA' });
+  }
+
+  //sin contenido nuevo no cambia nada; con contenido, que imagenes entran y cuales se quitan
+  private async cambiosDePagina(
+    id: string,
+    contenido: string | undefined,
+    actor: UsuarioSesion,
+  ): Promise<{ pagina?: DatosDePagina; nuevas: string[]; quitadas: string[] }> {
+    if (contenido === undefined) return { nuevas: [], quitadas: [] };
+    const anteriores = await this.materialesRepository.imagenesDe(id);
+    const pagina = await this.leerPagina(contenido, anteriores, actor);
+    return {
+      pagina,
+      nuevas: pagina.imagenes.filter((i) => !anteriores.includes(i)),
+      quitadas: anteriores.filter((i) => !pagina.imagenes.includes(i)),
+    };
   }
 
   private async buscarEditable(id: string, actor: UsuarioSesion): Promise<{ material: Material; tema: Tema }> {
