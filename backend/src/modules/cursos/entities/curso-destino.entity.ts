@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-// Debe coincidir con el CHECK de cursos_destinos.tipo (migracion 8)
+//debe coincidir con el CHECK de cursos_destinos.tipo
 export const TIPOS_DESTINO = {
   TODOS: 'TODOS',
   EMPRESA: 'EMPRESA',
@@ -10,7 +10,7 @@ export const TIPOS_DESTINO = {
 } as const;
 export type TipoDestino = (typeof TIPOS_DESTINO)[keyof typeof TIPOS_DESTINO];
 
-// A quien va dirigido un curso. Un destino se agrega o se retira; solo sus dias cambian, al igualar plazos.
+//a quien va dirigido un curso. Un destino se agrega o se retira; solo sus dias cambian, al igualar plazos
 @Entity('cursos_destinos')
 export class CursoDestino {
   @PrimaryGeneratedColumn('uuid')

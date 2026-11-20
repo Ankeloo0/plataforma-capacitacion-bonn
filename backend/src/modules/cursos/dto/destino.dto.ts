@@ -9,8 +9,8 @@ const ID_INVALIDO = { message: 'El identificador no es válido.' };
 export const PLAZOS_EXISTENTES = { CONSERVAR: 'CONSERVAR', CAMBIAR: 'CAMBIAR', IGUALAR: 'IGUALAR' } as const;
 export type PlazoExistente = (typeof PLAZOS_EXISTENTES)[keyof typeof PLAZOS_EXISTENTES];
 
-// Cada tipo usa solo su columna (EMPRESA -> empresaId, ...); el servicio revisa la combinacion.
-// El area o el puesto filtran cualquier tipo menos EMPLEADO.
+//cada tipo usa solo su columna (EMPRESA -> empresaId...), el servicio revisa la combinacion.
+//area o puesto filtran cualquier tipo menos EMPLEADO
 export class CrearDestinoDto {
   @IsIn(Object.values(TIPOS_DESTINO), { message: 'Elige a quién va dirigido el curso.' })
   tipo: TipoDestino;
@@ -39,7 +39,7 @@ export class CrearDestinoDto {
   @IsUUID('all', ID_INVALIDO)
   puestoId?: string;
 
-  // Contados desde que cada empleado recibe el curso; sin dias, el destino no da plazo
+  //contados desde que cada empleado recibe el curso; sin dias el destino no da plazo
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'Los días para completar deben ser un número entero.' })
@@ -47,15 +47,15 @@ export class CrearDestinoDto {
   @Max(999, { message: 'Los días para completar van de 1 a 999.' })
   diasParaCompletar?: number | null;
 
-  // Si sus dias cambian el plazo de quien ya tiene el curso: conservar su fecha, darle los dias desde hoy,
-  // o ademas dejar con esos dias a los destinos que chocan y a todos sus empleados
+  //si sus dias cambian el plazo de quien ya tiene el curso: conservar su fecha, darle los dias desde hoy,
+  //o ademas dejar con esos dias a los destinos que chocan y a todos sus empleados
   @IsOptional()
   @IsIn(Object.values(PLAZOS_EXISTENTES), { message: 'Elige qué fecha límite deben tener quienes ya tienen el curso.' })
   plazoExistente?: PlazoExistente;
 }
 
 export class QueryAsignadosDto extends PaginationQueryDto {
-  // Busca en el nombre y el numero de empleado
+  //busca en el nombre y el numero de empleado
   @Recortar()
   @IsOptional()
   @IsString()
@@ -63,8 +63,8 @@ export class QueryAsignadosDto extends PaginationQueryDto {
   search?: string;
 }
 
-// Asignar cursos desde el empleado: un destino EMPLEADO por curso. Los dias valen para los cursos
-// sin fecha limite fija; los que la tienen conservan su fecha.
+//asignar desde el empleado: un destino EMPLEADO por curso. Los dias valen para los cursos
+//sin fecha limite fija, los que la tienen conservan su fecha
 export class AsignarCursosDto {
   @IsArray({ message: 'Elige al menos un curso.' })
   @ArrayMinSize(1, { message: 'Elige al menos un curso.' })
@@ -82,7 +82,7 @@ export class AsignarCursosDto {
 }
 
 export class QueryCursosAsignablesDto extends PaginationQueryDto {
-  // Busca en el titulo
+  //busca en el titulo
   @Recortar()
   @IsOptional()
   @IsString()

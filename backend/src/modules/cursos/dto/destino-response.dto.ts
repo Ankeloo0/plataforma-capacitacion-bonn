@@ -32,7 +32,7 @@ export class RepetidosDto {
   empleados: EmpleadoRepetidoDto[];
 }
 
-// Solo viene la referencia de su tipo; area y puesto, si el destino filtra por ellos
+//solo viene la referencia de su tipo; area y puesto si el destino filtra por ellos
 export class DestinoResponseDto {
   id: string;
   tipo: TipoDestino;
@@ -42,11 +42,11 @@ export class DestinoResponseDto {
   empleado: EmpleadoDestinoDto | null;
   area: ReferenciaDto | null;
   puesto: PuestoDestinoDto | null;
-  // null = sin plazo, o el curso usa fecha fija
+  //null = sin plazo, o el curso usa fecha fija
   diasParaCompletar: number | null;
-  // Empleados activos a los que llega; al administrador solo se le cuentan los de sus sucursales
+  //empleados activos a los que llega; al administrador solo se le cuentan los de sus sucursales
   empleados: number;
-  // Si quien consulta puede retirarlo
+  //si quien consulta puede retirarlo
   puedeRetirar: boolean;
   creadoEn: string;
   creadoPor: string;
@@ -72,7 +72,7 @@ export class DestinoResponseDto {
   }
 }
 
-// Un empleado que recibe el curso, con los destinos por los que le llega
+//un empleado que recibe el curso, con los destinos por los que le llega
 export class AsignadoResponseDto {
   empleadoId: string;
   nombres: string;
@@ -83,9 +83,9 @@ export class AsignadoResponseDto {
   empresa: string;
   puesto: string;
   area: string;
-  // null solo si falta su fila de asignacion; la tarea diaria la agrega
+  //null solo si falta su fila de asignacion, la tarea diaria la agrega
   asignadoEn: string | null;
-  // La que vale para el: la fija del curso o la de su asignacion. null = sin plazo.
+  //la que vale para el: la fija del curso o la de su asignacion. null = sin plazo
   fechaLimite: string | null;
   destinoIds: string[];
 
@@ -94,7 +94,7 @@ export class AsignadoResponseDto {
   }
 }
 
-// Un curso publicado que se puede asignar a un empleado; asignado = ya le llega por algun destino
+//un curso publicado que se puede asignar a un empleado; asignado = ya le llega por algun destino
 export class CursoAsignableDto {
   id: string;
   titulo: string;

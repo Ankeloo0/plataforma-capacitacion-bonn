@@ -46,8 +46,8 @@ const LIMITE_REPETIDOS = 50;
 
 const DESTINO_NO_ENCONTRADO = { message: 'El destino no existe.', code: 'DESTINO_NO_ENCONTRADO' };
 
-// A quien va dirigido un curso. Agregar un destino es asignar: el curso le llega a quien
-// coincide, y cada cambio pone o quita la fecha de asignacion de los empleados en la misma transaccion.
+//agregar un destino es asignar: el curso le llega a quien coincide, y cada cambio pone o quita
+//la fecha de asignacion de los empleados en la misma transaccion
 @Injectable()
 export class DestinosService {
   constructor(
@@ -106,8 +106,8 @@ export class DestinosService {
     return respuesta;
   }
 
-  // Quien ya tiene el curso conserva su fecha salvo que se pida otra cosa. Si el destino nuevo le daria otro plazo,
-  // quien asigna decide; sin decision responde 409 con a quienes afecta, por que destino y que pasaria al igualar.
+  //quien ya tiene el curso conserva su fecha salvo que se pida otra cosa. Si el destino nuevo le daria otro plazo,
+  //quien asigna decide; sin decision responde 409 con a quienes afecta, por que destino y que pasaria al igualar
   private async resolverPlazos(
     destinoId: string,
     cursoId: string,
@@ -167,7 +167,7 @@ export class DestinosService {
     return this.destinosRepository.repetidos(cursoId, actor.alcance, LIMITE_REPETIDOS);
   }
 
-  // El avance y los certificados se conservan; solo se quita la fecha de quien ya no lo recibe
+  //el avance y los certificados se conservan, solo se quita la fecha de quien ya no lo recibe
   async retirar(id: string, actor: UsuarioSesion): Promise<void> {
     const destino = await this.destinosRepository.buscarDetalle(id, actor.alcance);
     if (!destino) throw new NotFoundException(DESTINO_NO_ENCONTRADO);
@@ -184,7 +184,7 @@ export class DestinosService {
     });
   }
 
-  // Desde el empleado: los cursos publicados que quien asigna puede ver, con los que ya recibe marcados
+  //desde el empleado: los publicados que quien asigna puede ver, marcando los que ya recibe
   async cursosAsignables(
     empleadoId: string,
     filtros: QueryCursosAsignablesDto,
@@ -211,8 +211,8 @@ export class DestinosService {
     return PaginatedResponseDto.crear(cursos, meta.total, filtros);
   }
 
-  // Un destino EMPLEADO por curso, todos o ninguno. Solo cursos publicados que el empleado todavia no recibe;
-  // los dias no aplican a los cursos con fecha limite fija
+  //un destino EMPLEADO por curso, todos o ninguno. Solo cursos publicados que el empleado todavia no recibe;
+  //los dias no aplican a los cursos con fecha limite fija
   async asignarCursos(empleadoId: string, datos: AsignarCursosDto, actor: UsuarioSesion): Promise<void> {
     await this.exigirReferencias({ tipo: TIPOS_DESTINO.EMPLEADO, empleadoId }, actor);
     const cursos = await Promise.all(datos.cursoIds.map((id) => this.cursosService.buscarVisible(id, actor)));
@@ -251,7 +251,7 @@ export class DestinosService {
     });
   }
 
-  // Solo hay filas si el curso esta publicado: la vista excluye borradores y archivados
+  //solo hay filas si el curso esta publicado, la vista excluye borradores y archivados
   async listarAsignados(
     cursoId: string,
     filtros: QueryAsignadosDto,
@@ -262,8 +262,8 @@ export class DestinosService {
     return PaginatedResponseDto.crear(asignados.map((a) => AsignadoResponseDto.desde(a)), total, filtros);
   }
 
-  // Lo elegido existe y esta activo. Un administrador solo dirige a sus sucursales y a sus empleados;
-  // fuera de su alcance responde 404, como si no existiera.
+  //lo elegido existe y esta activo. un administrador solo dirige a sus sucursales y a sus empleados;
+  //fuera de su alcance responde 404, como si no existiera
   private async exigirReferencias(datos: CrearDestinoDto, actor: UsuarioSesion): Promise<void> {
     const esSuperusuario = actor.rol === ROLES.SUPERUSUARIO;
     if (!esSuperusuario && datos.tipo !== TIPOS_DESTINO.SUCURSAL && datos.tipo !== TIPOS_DESTINO.EMPLEADO) {
@@ -279,26 +279,28 @@ export class DestinosService {
     if (datos.marcaId) {
       exigirActivo(await this.destinosRepository.activoDe('marcas', datos.marcaId), 'MARCA', 'La marca');
     }
-    if (datos.sucursalId) {
-      const activo = alcanceIncluye(actor.alcance, datos.sucursalId)
-        ? await this.destinosRepository.activoDe('sucursales', datos.sucursalId)
-        : null;
-      if (activo === null) throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
-      exigirActivo(activo, 'SUCURSAL', 'La sucursal');
+    if (datos.sucursalId) await this.exigirSucursal(datos.sucursalId, actor);
+    if (datos.empleadoId) await this.exigirEmpleado(datos.empleadoId, actor);
+  }
+
+  private async exigirSucursal(sucursalId: string, actor: UsuarioSesion): Promise<void> {
+    const activo = alcanceIncluye(actor.alcance, sucursalId) ? await this.destinosRepository.activoDe('sucursales', sucursalId) : null;
+    if (activo === null) throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
+    exigirActivo(activo, 'SUCURSAL', 'La sucursal');
+  }
+
+  private async exigirEmpleado(empleadoId: string, actor: UsuarioSesion): Promise<void> {
+    const empleado = await this.destinosRepository.empleado(empleadoId);
+    if (!empleado || !alcanceIncluye(actor.alcance, empleado.sucursalId)) {
+      throw new NotFoundException({ message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' });
     }
-    if (datos.empleadoId) {
-      const empleado = await this.destinosRepository.empleado(datos.empleadoId);
-      if (!empleado || !alcanceIncluye(actor.alcance, empleado.sucursalId)) {
-        throw new NotFoundException({ message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' });
-      }
-      if (!empleado.activo) {
-        throw new UnprocessableEntityException({ message: 'Ese empleado está dado de baja.', code: 'EMPLEADO_INACTIVO' });
-      }
+    if (!empleado.activo) {
+      throw new UnprocessableEntityException({ message: 'Ese empleado está dado de baja.', code: 'EMPLEADO_INACTIVO' });
     }
   }
 }
 
-// Cada tipo lleva solo su dato; el CHECK de la base lo repite
+//cada tipo lleva solo su dato; el CHECK de la base lo repite
 function exigirForma(datos: CrearDestinoDto): void {
   const delTipo = COLUMNA_DEL_TIPO[datos.tipo];
   const invalido = (message: string) => new BadRequestException({ message, code: 'DESTINO_INVALIDO' });
@@ -320,8 +322,8 @@ function exigirActivo(activo: boolean | null, entidad: 'EMPRESA' | 'MARCA' | 'SU
   }
 }
 
-// el superusuario retira cualquiera; un administrador, solo destinos de sus sucursales o de sus
-// empleados que haya puesto un administrador. Los del superusuario los ve, pero no los toca.
+//el superusuario retira cualquiera; un administrador, solo destinos de sus sucursales o de sus
+//empleados que haya puesto un administrador. Los del superusuario los ve pero no los toca
 function puedeRetirar(d: DestinoDetalle, actor: UsuarioSesion): boolean {
   if (actor.rol === ROLES.SUPERUSUARIO) return true;
   if (d.creadoPorRol !== ROLES.ADMIN) return false;

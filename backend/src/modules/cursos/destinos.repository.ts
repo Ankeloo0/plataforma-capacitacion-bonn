@@ -11,7 +11,7 @@ interface Ref {
   nombre: string;
 }
 
-// Un destino con los nombres de lo que eligio quien lo creo y a cuantos empleados activos llega
+//un destino con los nombres de lo que eligio quien lo creo y a cuantos empleados activos llega
 export interface DestinoDetalle {
   id: string;
   cursoId: string;
@@ -29,7 +29,7 @@ export interface DestinoDetalle {
   creadoPorRol: Rol;
 }
 
-// Un empleado al que el curso le llega por mas de un destino
+//un empleado al que el curso le llega por mas de un destino
 export interface EmpleadoRepetido {
   id: string;
   nombre: string;
@@ -42,8 +42,8 @@ export interface EmpleadoRepetido {
 export class DestinosRepository {
   constructor(@InjectRepository(CursoDestino) private readonly repo: Repository<CursoDestino>) {}
 
-  // Los empleados se cuentan aunque el curso siga en borrador: asi se ve a cuantos llegara al publicarlo.
-  // El administrador solo cuenta los de sus sucursales.
+  //los empleados se cuentan aunque el curso siga en borrador, asi se ve a cuantos llegara al publicarlo.
+  //el administrador solo cuenta los de sus sucursales
   async listarPorCurso(cursoId: string, alcance: Alcance): Promise<DestinoDetalle[]> {
     return this.consultar('d.curso_id = $1', [cursoId], alcance);
   }
@@ -53,8 +53,8 @@ export class DestinosRepository {
     return destino ?? null;
   }
 
-  // Empleados activos que reciben el curso por mas de un destino. Se devuelven los primeros del limite
-  // y el total; el administrador solo ve los de sus sucursales.
+  //empleados activos que reciben el curso por mas de un destino: los primeros del limite y el total.
+  //el administrador solo ve los de sus sucursales
   async repetidos(cursoId: string, alcance: Alcance, limite: number): Promise<{ empleados: EmpleadoRepetido[]; total: number }> {
     const enAlcance = alcance.sinLimite ? '' : 'AND s.id = ANY($3)';
     const filas: (EmpleadoRepetido & { total: number })[] = await this.repo.query(
@@ -104,7 +104,7 @@ export class DestinosRepository {
     await manager.update(CursoDestino, { id: In(ids) }, { diasParaCompletar: dias });
   }
 
-  // Un curso usa fecha fija o dias por destino, nunca las dos
+  //un curso usa fecha fija o dias por destino, nunca las dos
   async hayConDias(cursoId: string): Promise<boolean> {
     return this.repo.existsBy({ cursoId, diasParaCompletar: Not(IsNull()) });
   }

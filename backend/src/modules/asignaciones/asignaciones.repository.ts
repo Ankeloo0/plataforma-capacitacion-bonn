@@ -40,7 +40,7 @@ export interface EmpleadoAsignado {
   destinoIds: string[];
 }
 
-// Un curso como lo recibe un empleado: la fecha limite es la que vale para el
+//un curso como lo recibe un empleado; fechaLimite es la de su asignacion, que ya toma la fija del curso
 export interface CursoDelEmpleado {
   id: string;
   titulo: string;
@@ -75,10 +75,9 @@ export interface FiltroCursosDelEmpleado {
 export class AsignacionesRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  // Primero borra a quien ya no coincide con ningun destino y despues agrega a quien recibe el curso
-  // y no tiene fila. Una fila que ya existe no cambia: a nadie se le recorta el plazo.
+  //primero borra a quien ya no coincide con ningun destino y despues agrega a quien recibe el curso
+  //y no tiene fila. Una fila que ya existe no cambia: a nadie se le recorta el plazo
   async sincronizar(filtro: FiltroAsignaciones, zonaHoraria: string, m: EntityManager): Promise<AsignacionNueva[]> {
-
     //para borrar no se mira si el curso esta publicado ni si el empleado esta activo:
     //archivar y reactivar conserva la fecha
     const borrar = condiciones(filtro, 'a.curso_id', 1);
@@ -313,4 +312,4 @@ function condiciones(filtro: FiltroAsignaciones, columnaCurso: string, desde: nu
     sql += ` AND ${columna} = $${desde + params.length - 1}`;
   }
   return { sql, params };
-} 
+}

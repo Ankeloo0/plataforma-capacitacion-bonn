@@ -47,8 +47,10 @@ export class DestinosController {
       'diasParaCompletar da el plazo contado desde que cada empleado recibe el curso; con fecha límite fija en el curso responde 422 DESTINO_DIAS_CON_FECHA_FIJA. ' +
       'Un administrador solo crea destinos SUCURSAL y EMPLEADO de sus sucursales (403 DESTINO_FUERA_DE_ALCANCE). Un destino repetido responde 409 DESTINO_DUPLICADO. ' +
       'Si diasParaCompletar le daría otro plazo a empleados que ya tienen el curso, responde 409 DESTINO_CAMBIA_PLAZOS con detalle ' +
-      '{ total, porDestino: [{ destinoId, empleados }], nuevaFecha } y no guarda nada; se repite con plazoExistente: CONSERVAR (su fecha no cambia) ' +
-      'o CAMBIAR (vence en nuevaFecha, los días contados desde hoy). Quien recibe el curso por primera vez tiene el plazo más corto de sus destinos. ' +
+      '{ total, porDestino: [{ destinoId, empleados }], nuevaFecha, igualar: { destinos, otrosEmpleados, permitido } } y no guarda nada; ' +
+      'se repite con plazoExistente: CONSERVAR (su fecha no cambia), CAMBIAR (vence en nuevaFecha, los días contados desde hoy) ' +
+      'o IGUALAR (además, los destinos que chocan quedan con esos días y todos sus empleados vencen en nuevaFecha; 403 DESTINO_NO_IGUALABLE ' +
+      'si alguno de esos destinos no lo puede retirar quien asigna). Quien recibe el curso por primera vez tiene el plazo más corto de sus destinos. ' +
       'empleadosNuevos dice a cuántos empleados les llegó el curso por primera vez (0 en borrador).',
   })
   @Post('cursos/:id/destinos')

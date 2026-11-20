@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { Cron } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
+import { NotificacionesService } from '../notificaciones/notificaciones.service.js';
 import {
   type AsignacionNueva,
   AsignacionesRepository,
@@ -14,7 +15,6 @@ import {
   type FiltroAsignaciones,
   type FiltroCursosDelEmpleado,
 } from './asignaciones.repository.js';
-import { NotificacionesService } from '../notificaciones/notificaciones.service.js';
 
 //quien recibe un curso lo deciden sus destinos (v_cursos_asignados); aqui solo se guarda desde
 //cuando lo tiene cada empleado y hasta cuando debe completarlo (cursos_asignaciones).
@@ -40,7 +40,7 @@ export class AsignacionesService {
     return nuevas;
   }
 
-  //por si algun cambio no la llamo
+  //red de seguridad por si algun cambio no la llamo
   @Cron('30 3 * * *', { name: 'sincronizar-asignaciones' })
   async sincronizarTodo(): Promise<void> {
     const nuevas = await this.dataSource.transaction((manager) => this.sincronizar({}, manager));
