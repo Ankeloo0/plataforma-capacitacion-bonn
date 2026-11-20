@@ -7,9 +7,8 @@ import { type Pregunta, TIPOS_PREGUNTA } from './entities/pregunta.entity.js';
 import { EVALUACION_MODIFICADA, type EvaluacionEditable, EvaluacionesService } from './evaluaciones.service.js';
 import { PreguntasRepository } from './preguntas.repository.js';
 
-// Preguntas de una evaluacion. Se validan al guardarlas,
-// asi una evaluacion nunca tiene preguntas invalidas.
-// Una que ya salio en un intento no se edita ni se borra: se desactiva y se crea otra.
+//preguntas de una evaluacion. Se validan al guardarlas, asi una evaluacion nunca tiene preguntas invalidas.
+//una que ya salio en un intento no se edita ni se borra: se desactiva y se crea otra
 @Injectable()
 export class PreguntasService {
   constructor(
@@ -30,7 +29,7 @@ export class PreguntasService {
     return this.obtener(nueva.id);
   }
 
-  // si alguien guardo la pregunta despues de que se leyo, no se sobrescribe nada
+  //si alguien guardo la pregunta despues de que se leyo, no se sobrescribe nada
   async actualizar(id: string, datos: ActualizarPreguntaDto, actor: UsuarioSesion): Promise<PreguntaResponseDto> {
     exigirValida(datos);
     const { pregunta, curso } = await this.buscarEditable(id, actor);
@@ -48,7 +47,7 @@ export class PreguntasService {
     return this.obtener(id);
   }
 
-  // Desactivada deja de salir en los intentos nuevos
+  //desactivada deja de salir en los intentos nuevos
   async cambiarActivo(id: string, activo: boolean, actor: UsuarioSesion): Promise<PreguntaResponseDto> {
     const { pregunta, curso } = await this.buscarEditable(id, actor);
     await this.evaluacionesService.guardarCambio(curso, pregunta.evaluacionId, actor, (manager) =>
@@ -87,8 +86,8 @@ export class PreguntasService {
   }
 }
 
-// de respuesta unica, exactamente 1 correcta; de respuesta multiple, al menos 1.
-// Cuantas opciones lleva lo revisa el DTO.
+//de respuesta unica, exactamente 1 correcta; de respuesta multiple, al menos 1.
+//cuantas opciones lleva lo revisa el DTO
 export function exigirValida(datos: CrearPreguntaDto): void {
   const invalida = (message: string) => new BadRequestException({ message, code: 'PREGUNTA_INVALIDA' });
   const correctas = datos.opciones.filter((o) => o.esCorrecta).length;

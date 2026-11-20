@@ -57,6 +57,8 @@ export const ESTADOS_EVALUACION = {
 } as const;
 export type EstadoEvaluacion = (typeof ESTADOS_EVALUACION)[keyof typeof ESTADOS_EVALUACION];
 
+export type EvaluacionConEstado = EvaluacionDelEmpleado & { estado: EstadoEvaluacion; intentosRestantes: number | null };
+
 //null = ilimitados. Si bajan el maximo despues de presentarla no queda en negativo
 export function intentosRestantes(e: { maxIntentos: number | null; adicionales: number; usados: number }): number | null {
   if (e.maxIntentos === null) return null;

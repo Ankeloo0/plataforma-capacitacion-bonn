@@ -22,7 +22,7 @@ import { TIPOS_PREGUNTA, type TipoPregunta } from '../entities/pregunta.entity.j
 export const OPCIONES_MINIMO = 2;
 export const OPCIONES_MAXIMO = 10;
 
-// Los campos opcionales vacios (null) quitan el limite
+//los campos opcionales vacios (null) quitan el limite
 export class CrearEvaluacionDto {
   @Recortar()
   @IsString()
@@ -48,7 +48,7 @@ export class CrearEvaluacionDto {
   @Max(99, { message: 'Los intentos van de 1 a 99.' })
   maxIntentos?: number | null;
 
-  // Que no pase de las preguntas activas se revisa al publicar
+  //que no pase de las preguntas activas se revisa al publicar
   @IsOptional()
   @IsInt({ message: 'Las preguntas por intento deben ser un número entero.' })
   @Min(1, { message: 'Las preguntas por intento van de 1 a 200.' })
@@ -56,7 +56,7 @@ export class CrearEvaluacionDto {
   preguntasPorIntento?: number | null;
 }
 
-// se envia el actualizadoEn que se leyo
+//se envia el actualizadoEn que se leyo
 export class ActualizarEvaluacionDto extends PartialType(CrearEvaluacionDto) {
   @IsISO8601({ strict: true }, { message: 'Falta la fecha de la última modificación que leíste.' })
   actualizadoEn: string;
@@ -73,7 +73,7 @@ export class OpcionDto {
   esCorrecta: boolean;
 }
 
-// Cuantas correctas lleva cada tipo lo revisa el servicio
+//cuantas correctas lleva cada tipo lo revisa el servicio
 export class CrearPreguntaDto {
   @IsIn(Object.values(TIPOS_PREGUNTA), { message: 'Elige si la pregunta es de respuesta única o múltiple.' })
   tipo: TipoPregunta;
@@ -84,7 +84,7 @@ export class CrearPreguntaDto {
   @MaxLength(2000, { message: 'La pregunta no puede pasar de 2000 caracteres.' })
   enunciado: string;
 
-  // En el orden en que se muestran en el editor
+  //en el orden en que se muestran en el editor
   @IsArray({ message: 'Agrega las opciones de la pregunta.' })
   @ArrayMinSize(OPCIONES_MINIMO, { message: 'La pregunta necesita al menos 2 opciones.' })
   @ArrayMaxSize(OPCIONES_MAXIMO, { message: 'La pregunta puede tener hasta 10 opciones.' })
@@ -93,7 +93,7 @@ export class CrearPreguntaDto {
   opciones: OpcionDto[];
 }
 
-// Se envia la pregunta completa: sus opciones reemplazan a las anteriores
+//se envia la pregunta completa: sus opciones reemplazan a las anteriores
 export class ActualizarPreguntaDto extends CrearPreguntaDto {
   @IsISO8601({ strict: true }, { message: 'Falta la fecha de la última modificación que leíste.' })
   actualizadoEn: string;

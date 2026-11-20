@@ -10,7 +10,7 @@ import { Pregunta } from './entities/pregunta.entity.js';
 export class PreguntasRepository {
   constructor(@InjectRepository(Pregunta) private readonly repo: Repository<Pregunta>) {}
 
-  // En el orden en que se crearon, con sus opciones en el orden del editor
+  //en el orden en que se crearon, con sus opciones en el orden del editor
   listarPorEvaluacion(evaluacionId: string): Promise<Pregunta[]> {
     return this.repo.find({
       where: { evaluacionId },
@@ -33,7 +33,7 @@ export class PreguntasRepository {
     return pregunta;
   }
 
-  // Bloqueo optimista, igual que en cursos
+  //bloqueo optimista, igual que en cursos
   async actualizarSiNoCambio(id: string, leidoEn: Date, cambios: QueryDeepPartialEntity<Pregunta>, manager: EntityManager): Promise<boolean> {
     const resultado = await manager
       .createQueryBuilder()
@@ -70,7 +70,7 @@ export class PreguntasRepository {
     return new Set(filas.map((f) => f.pregunta_id));
   }
 
-  // Sus opciones se borran en cascada
+  //sus opciones se borran en cascada
   async eliminar(id: string, manager: EntityManager): Promise<void> {
     await manager.delete(Pregunta, { id });
   }

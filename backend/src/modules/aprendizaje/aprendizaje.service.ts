@@ -7,12 +7,12 @@ import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { MaterialResponseDto } from '../cursos/dto/contenido-response.dto.js';
 import { TIPOS_MATERIAL } from '../cursos/entities/material.entity.js';
 import { TemasService } from '../cursos/temas.service.js';
-import { AprendizajeRepository, type ConteoAvance, type EvaluacionDelEmpleado } from './aprendizaje.repository.js';
+import { AprendizajeRepository, type ConteoAvance } from './aprendizaje.repository.js';
 import {
   estadoDeEvaluacion,
   estadoDeTemas,
-  type EstadoEvaluacion,
   ESTADOS_TEMA,
+  type EvaluacionConEstado,
   evaluacionHabilitada,
   intentosRestantes,
   materialesBloqueados,
@@ -23,8 +23,6 @@ import { MiCursoDetalleResponseDto, MiCursoResponseDto } from './dto/mi-curso-re
 
 const CURSO_NO_ENCONTRADO = { message: 'Este curso no existe o no lo tienes asignado.', code: 'CURSO_NO_ENCONTRADO' };
 const MATERIAL_NO_ENCONTRADO = { message: 'Este material no existe o ya no está disponible.', code: 'MATERIAL_NO_ENCONTRADO' };
-
-export type EvaluacionConEstado = EvaluacionDelEmpleado & { estado: EstadoEvaluacion; intentosRestantes: number | null };
 
 const SIN_AVANCE: ConteoAvance = { materiales: 0, completados: 0, evaluaciones: 0, aprobadas: 0, temasCompletados: 0 };
 
@@ -42,7 +40,7 @@ export class AprendizajeService {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
   }
 
-  //resumen del empleado de la sesion
+  //el resumen del empleado de la sesion
   async miResumen(actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
     return this.resumenDe(await this.exigirEmpleado(actor.id));
   }

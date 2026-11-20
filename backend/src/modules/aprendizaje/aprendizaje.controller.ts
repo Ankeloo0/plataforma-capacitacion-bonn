@@ -54,7 +54,7 @@ export class AprendizajeController {
   @ApiOperation({
     summary: 'Registrar que abrió un material',
     description:
-      'Suma una consulta: la primera, la última y el total. 404 MATERIAL_NO_ENCONTRADO si no es de un curso suyo o está oculto; 422 TEMA_BLOQUEADO si su tema sigue bloqueado.',
+      'Suma una consulta: la primera, la última y el total. 404 MATERIAL_NO_ENCONTRADO si no es de un curso suyo o está oculto; 422 TEMA_BLOQUEADO si su tema sigue bloqueado o MATERIAL_BLOQUEADO si le faltan los anteriores del tema.',
   })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('materiales/:materialId/consulta')

@@ -23,8 +23,8 @@ export interface EvaluacionEditable {
   curso: Curso;
 }
 
-// Evaluaciones de tema y final de un curso. Se ven y se editan con el curso.
-// Cada cambio marca el curso como modificado en la misma transaccion.
+//evaluaciones de tema y final de un curso; se ven y se editan con el curso.
+//cada cambio marca el curso como modificado en la misma transaccion
 @Injectable()
 export class EvaluacionesService {
   constructor(
@@ -71,7 +71,7 @@ export class EvaluacionesService {
     return this.respuesta(evaluacion, tema.cursoId);
   }
 
-  // si alguien guardo la evaluacion despues de que se leyo, no se sobrescribe nada
+  //si alguien guardo la evaluacion despues de que se leyo, no se sobrescribe nada
   async actualizar(id: string, datos: ActualizarEvaluacionDto, actor: UsuarioSesion): Promise<EvaluacionResponseDto> {
     const { evaluacion, curso } = await this.buscarEditable(id, actor);
     await this.guardarCambio(curso, id, actor, async (manager) => {
@@ -121,7 +121,7 @@ export class EvaluacionesService {
     return { evaluacion: encontrada.evaluacion, curso };
   }
 
-  // Aplica un cambio a la evaluacion o a sus preguntas y marca el curso como modificado.
+  //aplica un cambio a la evaluacion o a sus preguntas y marca el curso como modificado.
   //en un curso publicado o archivado, una evaluacion que ya se puede presentar debe seguir pudiendose presentar
   async guardarCambio<T>(curso: Curso, evaluacionId: string, actor: UsuarioSesion, cambio: (manager: EntityManager) => Promise<T>): Promise<T> {
     return this.dataSource.transaction(async (manager) => {
@@ -140,7 +140,7 @@ export class EvaluacionesService {
     });
   }
 
-  async obtenerEditable(id: string, cursoId: string): Promise<EvaluacionResponseDto> {
+  private async obtenerEditable(id: string, cursoId: string): Promise<EvaluacionResponseDto> {
     const encontrada = await this.evaluacionesRepository.buscarConCurso(id);
     return this.respuesta(encontrada!.evaluacion, cursoId);
   }

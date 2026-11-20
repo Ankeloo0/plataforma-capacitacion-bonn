@@ -6,7 +6,7 @@ import { Evaluacion } from './entities/evaluacion.entity.js';
 
 export interface EvaluacionConCurso {
   evaluacion: Evaluacion;
-  // el de la evaluacion final, o el del tema
+  //el de la evaluacion final, o el del tema
   cursoId: string;
 }
 
@@ -14,7 +14,7 @@ export interface EvaluacionConCurso {
 export class EvaluacionesRepository {
   constructor(@InjectRepository(Evaluacion) private readonly repo: Repository<Evaluacion>) {}
 
-  // La final y las de sus temas, incluidas las de temas ocultos
+  //la final y las de sus temas, incluidas las de temas ocultos
   listarPorCurso(cursoId: string): Promise<Evaluacion[]> {
     return this.repo
       .createQueryBuilder('e')
@@ -53,7 +53,7 @@ export class EvaluacionesRepository {
     return manager.save(manager.create(Evaluacion, datos));
   }
 
-  // Bloqueo optimista, igual que en cursos
+  //bloqueo optimista, igual que en cursos
   async actualizarSiNoCambio(
     id: string,
     leidoEn: Date,
@@ -70,7 +70,7 @@ export class EvaluacionesRepository {
     return resultado.affected === 1;
   }
 
-  // Sus preguntas y opciones se borran en cascada
+  //sus preguntas y opciones se borran en cascada
   async eliminar(id: string, manager: EntityManager): Promise<void> {
     await manager.delete(Evaluacion, { id });
   }
@@ -80,7 +80,7 @@ export class EvaluacionesRepository {
     await manager.query(`SELECT 1 FROM evaluaciones WHERE id = $1 FOR UPDATE`, [id]);
   }
 
-  // Tiene al menos una pregunta activa y no menos de las que pide por intento
+  //tiene al menos una pregunta activa y no menos de las que pide por intento
   async sePuedePresentar(id: string, manager: EntityManager): Promise<boolean> {
     const [fila]: { completa: boolean }[] = await manager.query(
       `SELECT count(p.id) >= greatest(1, coalesce(e.preguntas_por_intento, 1)) AS completa

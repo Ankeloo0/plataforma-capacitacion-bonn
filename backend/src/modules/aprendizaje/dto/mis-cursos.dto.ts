@@ -4,7 +4,7 @@ import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js'
 import { ABooleano, Recortar } from '../../../common/utils/transformaciones.js';
 
 export class QueryMisCursosDto extends PaginationQueryDto {
-  // Busca en el titulo
+  //busca en el titulo
   @Recortar()
   @IsOptional()
   @IsString()
@@ -40,7 +40,7 @@ export class QueryMisCursosDto extends PaginationQueryDto {
   pendientes?: boolean;
 }
 
-// El segundo del video donde se quedo; un dia es mas de lo que dura cualquier video
+//el segundo del video donde se quedo; un dia es mas de lo que dura cualquier video
 export class PosicionVideoDto {
   @Type(() => Number)
   @IsInt({ message: 'La posición del video debe ser un número entero de segundos.' })

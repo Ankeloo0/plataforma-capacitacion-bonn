@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import type { ResumenEmpleadoDto } from './dto/resumen-empleado.dto.js';
 
-// Lo que entra en el avance de un curso: solo temas, materiales y evaluaciones visibles
+//lo que entra en el avance de un curso: solo temas, materiales y evaluaciones visibles
 export interface ConteoAvance {
   materiales: number;
   completados: number;
@@ -138,7 +138,7 @@ export class AprendizajeRepository {
     return { ...conteos, proximoVencimiento: proximaFecha ? { fecha: proximaFecha, vencido: proximoVencido } : null };
   }
 
-  // Los materiales del curso que el empleado ya completo, incluidos los ocultos
+  //los materiales del curso que el empleado ya completo, incluidos los ocultos
   async completados(empleadoId: string, cursoId: string): Promise<string[]> {
     const filas: { material_id: string }[] = await this.dataSource.query(
       `SELECT pm.material_id FROM progreso_materiales pm
@@ -168,7 +168,7 @@ export class AprendizajeRepository {
     return fila?.curso_id ?? null;
   }
 
-  // la primera vez crea la fila; despues suma una consulta
+  //la primera vez crea la fila; despues suma una consulta
   async registrarConsulta(empleadoId: string, materialId: string): Promise<void> {
     await this.dataSource.query(
       `INSERT INTO progreso_materiales (empleado_id, material_id, primera_consulta_en, ultima_consulta_en)

@@ -21,7 +21,7 @@ export class PreguntaResponseDto {
   //ya salio en algun intento: no se edita ni se elimina, se desactiva y se crea otra
   enUso: boolean;
   actualizadoEn: string;
-  // En el orden del editor
+  //en el orden del editor
   opciones: OpcionResponseDto[];
 
   static desde(pregunta: Pregunta, enUso: boolean): PreguntaResponseDto {
@@ -38,11 +38,11 @@ export class PreguntaResponseDto {
   }
 }
 
-// Lo que muestra el plan de estudios de cada evaluacion
+//lo que muestra el plan de estudios de cada evaluacion
 export class EvaluacionResumenDto {
   id: string;
   cursoId: string;
-  // null = la evaluacion final
+  //null = la evaluacion final
   temaId: string | null;
   titulo: string;
   tiempoLimiteMinutos: number | null;
@@ -66,7 +66,7 @@ export class EvaluacionResumenDto {
   }
 }
 
-// El editor: sus datos y todas sus preguntas, incluidas las desactivadas
+//el editor: sus datos y todas sus preguntas, incluidas las desactivadas
 export class EvaluacionResponseDto extends EvaluacionResumenDto {
   instrucciones: string | null;
   preguntas: PreguntaResponseDto[];

@@ -1,5 +1,5 @@
-// lo que el empleado lleva de sus cursos. Lo ve el empleado en su inicio y, en su ficha,
-// quien tiene "Ver empleados" y lo tiene en su alcance
+//lo que el empleado lleva de sus cursos. Lo ve el empleado en su inicio y, en su ficha,
+//quien tiene "Ver empleados" y lo tiene en su alcance
 export class ResumenEmpleadoDto {
   obligatorios: number;
   //obligatorios sin certificado
