@@ -10,7 +10,7 @@ import { EmpresaResponseDto } from './dto/empresa-response.dto.js';
 import type { Empresa } from './entities/empresa.entity.js';
 import { EmpresasRepository } from './empresas.repository.js';
 
-export const EMPRESA_NO_ENCONTRADA = { message: 'La empresa no existe.', code: 'EMPRESA_NO_ENCONTRADA' };
+const EMPRESA_NO_ENCONTRADA = { message: 'La empresa no existe.', code: 'EMPRESA_NO_ENCONTRADA' };
 
 export type ImagenEmpresa = 'logoArchivoId' | 'firmaArchivoId';
 

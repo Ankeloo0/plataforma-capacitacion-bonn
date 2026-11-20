@@ -61,7 +61,7 @@ function bloqueFirma(d: DatosCertificadoPdf): Column {
 }
 
 //una sola plantilla para todas las empresas: solo cambian los datos
-export function plantillaCertificado(d: DatosCertificadoPdf, zonaHoraria: string): TDocumentDefinitions {
+function plantillaCertificado(d: DatosCertificadoPdf, zonaHoraria: string): TDocumentDefinitions {
   const horas = textoHoras(d.duracionHoras);
   const fecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeZone: zonaHoraria }).format(d.emitidoEn);
   return {

@@ -143,7 +143,7 @@ export async function crearAdministrador(
   return admin;
 }
 
-export async function darAcceso(ds: DataSource, adminId: string, permisos: Permiso[], sucursalIds: string[]): Promise<void> {
+async function darAcceso(ds: DataSource, adminId: string, permisos: Permiso[], sucursalIds: string[]): Promise<void> {
   const superusuario = await obtenerSuperusuario(ds);
   for (const permiso of permisos) {
     await ds.query(`INSERT INTO usuarios_permisos (usuario_id, permiso, creado_por) VALUES ($1, $2, $3)`, [

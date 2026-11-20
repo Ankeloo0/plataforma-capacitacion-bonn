@@ -8,7 +8,7 @@ import { Puesto } from './entities/puesto.entity.js';
 
 //cuantos empleados activos, sucursales y empresas usan un area o un puesto.
 //Se muestra antes de renombrar o desactivar porque el cambio pega en todas las empresas
-export interface Uso {
+interface Uso {
   empleados: number;
   sucursales: number;
   empresas: number;

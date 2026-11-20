@@ -1,7 +1,7 @@
 import { IsIn } from 'class-validator';
 import { DashboardFiltrosDto, type Proporcion } from './dashboard.dto.js';
 
-export const NIVELES = ['empresa', 'marca', 'sucursal', 'area', 'puesto'] as const;
+const NIVELES = ['empresa', 'marca', 'sucursal', 'area', 'puesto'] as const;
 export type NivelDesglose = (typeof NIVELES)[number];
 
 export class DesgloseQueryDto extends DashboardFiltrosDto {

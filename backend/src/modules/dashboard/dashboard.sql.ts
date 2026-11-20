@@ -36,7 +36,7 @@ export function rango(columna: string, periodo: Periodo, params: unknown[]): str
 }
 
 //el curso de una evaluacion: la final lo tiene directo; la de un tema, por su tema
-export const CURSO_DE_EVALUACION = 'coalesce(ev.curso_id, te.curso_id)';
+const CURSO_DE_EVALUACION = 'coalesce(ev.curso_id, te.curso_id)';
 
 //una fila por empleado y curso asignado (vigente, a hoy), con su estado.
 //iniciada: algun material visible completado o algun intento

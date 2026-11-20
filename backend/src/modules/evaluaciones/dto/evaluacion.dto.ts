@@ -19,7 +19,7 @@ import {
 import { Recortar, RecortarONulo } from '../../../common/utils/transformaciones.js';
 import { TIPOS_PREGUNTA, type TipoPregunta } from '../entities/pregunta.entity.js';
 
-export const OPCIONES_MINIMO = 2;
+const OPCIONES_MINIMO = 2;
 export const OPCIONES_MAXIMO = 10;
 
 //los campos opcionales vacios (null) quitan el limite

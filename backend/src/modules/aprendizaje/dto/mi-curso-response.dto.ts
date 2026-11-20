@@ -4,7 +4,7 @@ import type { MaterialResponseDto, TemaResponseDto } from '../../cursos/dto/cont
 import type { ConteoAvance } from '../aprendizaje.repository.js';
 import { type EstadoEvaluacion, type EstadoTema, type EvaluacionConEstado, porcentajeAvance } from '../avance.js';
 
-export const ESTADOS_MI_CURSO = { NO_INICIADO: 'NO_INICIADO', EN_PROCESO: 'EN_PROCESO', VENCIDO: 'VENCIDO', COMPLETADO: 'COMPLETADO' } as const;
+const ESTADOS_MI_CURSO = { NO_INICIADO: 'NO_INICIADO', EN_PROCESO: 'EN_PROCESO', VENCIDO: 'VENCIDO', COMPLETADO: 'COMPLETADO' } as const;
 export type EstadoMiCurso = (typeof ESTADOS_MI_CURSO)[keyof typeof ESTADOS_MI_CURSO];
 
 export class MiCursoResponseDto {

@@ -14,7 +14,7 @@ const TIEMPO_MAXIMO_MS = 60 * 60 * 1000;
 
 //maximo 720 px de alto sin agrandar (altura par, como pide H.264), H.264 CRF 26 y AAC 128 kbps
 //yuv420p y faststart para que cualquier navegador lo reproduzca y empiece antes de descargarlo completo
-export function argumentosFfmpeg(entrada: string, salida: string): string[] {
+function argumentosFfmpeg(entrada: string, salida: string): string[] {
   return [
     '-v', 'error', '-y', '-i', entrada,
     '-map', '0:v:0', '-map', '0:a:0?',

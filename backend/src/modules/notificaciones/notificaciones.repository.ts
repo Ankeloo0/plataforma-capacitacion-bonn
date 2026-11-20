@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 
-export const TIPOS_NOTIFICACION = ['CURSO_ASIGNADO', 'CURSO_POR_VENCER', 'CERTIFICADO_EMITIDO', 'PASSWORD_RESTABLECIDA'] as const;
+const TIPOS_NOTIFICACION = ['CURSO_ASIGNADO', 'CURSO_POR_VENCER', 'CERTIFICADO_EMITIDO', 'PASSWORD_RESTABLECIDA'] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 
 export interface Notificacion {
