@@ -1,21 +1,25 @@
-/* dos paneles blancos sobre el gris de la pantalla: temas en 360 px y el material al ancho disponible */
+/* dos paneles blancos sobre el gris de la pantalla: temas en 360 px y el material al ancho disponible.
+   en el html el material va primero (asi se lee en celular); las areas ponen los temas a la izquierda */
 .visor {
   --ancho-temas: 360px;
   --tope: calc(var(--alto-barra-superior) + var(--esp-6));
 
   display: grid;
   grid-template-columns: var(--ancho-temas) minmax(0, 1fr);
+  grid-template-areas: 'temas material';
   align-items: start;
   gap: var(--esp-6);
 }
 
 .sinLista {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'material';
 }
 
 /* columna de temas: dos tarjetas, la del curso y la del contenido; fija al desplazarse y
    la lista con su propio scroll */
 .columna {
+  grid-area: temas;
   position: sticky;
   top: var(--tope);
   display: flex;
@@ -354,6 +358,9 @@
 
 /* panel del material */
 .contenido {
+  grid-area: material;
+  /* al subir a verlo, que no quede debajo de la barra superior */
+  scroll-margin-top: var(--tope);
   display: flex;
   flex-direction: column;
   gap: var(--esp-6);
@@ -555,9 +562,11 @@
 }
 
 /* en celular y tableta la lista de temas queda arriba del material */
+/* una columna: el material, despues los datos del curso y al final los temas */
 @media (max-width: 1023px) {
   .visor {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'material' 'temas';
     gap: var(--esp-4);
   }
 

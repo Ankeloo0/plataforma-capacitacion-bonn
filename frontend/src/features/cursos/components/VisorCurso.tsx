@@ -13,8 +13,8 @@ import styles from './VisorCurso.module.css';
 
 const ESTADOS_PENDIENTES = ['DISPONIBLE', 'EN_CURSO', 'AGOTADA'];
 
-//temas a la izquierda y el material elegido a la derecha; recibe solo lo visible.
-//cabecera: los datos del curso, arriba de la lista de temas
+//temas a la izquierda y el material elegido a la derecha; en celular, el material primero y despues
+//los datos del curso y los temas. recibe solo lo visible. cabecera: los datos del curso, arriba de la lista de temas
 export function VisorCurso({
   temas,
   cabecera,
@@ -76,33 +76,24 @@ export function VisorCurso({
     setDesplegados((lista) => (lista.includes(i) ? lista.filter((t) => t !== i) : [...lista, i]));
   }
 
+  //al cambiar de material, si el principio del material quedo arriba fuera de la pantalla, sube a verlo:
+  //en celular la lista va debajo, y anterior y siguiente estan al final del material
+  const contenido = useRef<HTMLElement>(null);
+  function elegir(destino: Posicion) {
+    setPosicion(destino);
+    const seccion = contenido.current;
+    if (seccion && seccion.getBoundingClientRect().top < 0) seccion.scrollIntoView?.({ block: 'start' });
+  }
+
   //al llegar a un tema con anterior o siguiente, su lista se despliega
   function irA(destino: Posicion) {
-    setPosicion(destino);
+    elegir(destino);
     setDesplegados((lista) => (lista.includes(destino.tema) ? lista : [...lista, destino.tema]));
   }
 
   return (
     <div className={`${styles.visor} ${listaOculta ? styles.sinLista : ''}`}>
-      {!listaOculta && (
-        <aside className={styles.columna}>
-          {cabecera && <div className={styles.cabecera}>{cabecera}</div>}
-          <ListaTemasVisor
-            temas={temas}
-            posicion={posicion}
-            desplegados={desplegados}
-            progreso={progreso}
-            evaluaciones={evaluaciones}
-            evaluacionDeTema={evaluacionDeTema}
-            finalPendiente={finalPendiente}
-            alAlternar={alternar}
-            alElegir={setPosicion}
-            alOcultar={() => setListaOculta(true)}
-          />
-        </aside>
-      )}
-
-      <section className={styles.contenido} aria-labelledby="visor-tema">
+      <section ref={contenido} className={styles.contenido} aria-labelledby="visor-tema">
         <div className={styles.ubicacion}>
           {listaOculta && (
             <Button variante="secundario" tamano="compacto" icono={PanelLeftOpen} onClick={() => setListaOculta(false)}>
@@ -147,6 +138,24 @@ export function VisorCurso({
           alIr={irA}
         />
       </section>
+
+      {!listaOculta && (
+        <aside className={styles.columna}>
+          {cabecera && <div className={styles.cabecera}>{cabecera}</div>}
+          <ListaTemasVisor
+            temas={temas}
+            posicion={posicion}
+            desplegados={desplegados}
+            progreso={progreso}
+            evaluaciones={evaluaciones}
+            evaluacionDeTema={evaluacionDeTema}
+            finalPendiente={finalPendiente}
+            alAlternar={alternar}
+            alElegir={elegir}
+            alOcultar={() => setListaOculta(true)}
+          />
+        </aside>
+      )}
     </div>
   );
 }
