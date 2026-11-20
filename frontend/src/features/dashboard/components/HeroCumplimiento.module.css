@@ -1,15 +1,13 @@
+/* tarjeta azul noche del mismo tamano que las blancas de al lado */
 .hero {
-  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-10);
-  padding: var(--esp-12);
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--esp-8);
   overflow: hidden;
-  border-radius: var(--radio-xl);
+  border-radius: var(--radio-lg);
   background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
-  color: var(--fondo);
+  color: var(--sobre-noche-texto);
   box-shadow: var(--sombra-hero);
 }
 
@@ -18,68 +16,60 @@
   color: var(--noche-900);
 }
 
-.texto {
+.cabecera {
   display: flex;
-  flex: 1 1 420px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-6);
-  min-width: 0;
-}
-
-.chip {
-  display: inline-flex;
   align-items: center;
-  gap: var(--esp-2);
-  height: 40px;
-  padding: 0 var(--esp-4);
-  border: 1px solid var(--sobre-noche-linea);
-  border-radius: var(--radio-pildora);
-  background: var(--sobre-noche-velo);
-  font-weight: 500;
+  gap: var(--esp-3);
 }
 
-.chip svg {
+.icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: var(--radio-md);
+  background: var(--sobre-noche-velo);
   color: var(--dorado);
 }
 
-.titular {
-  max-width: 20ch;
-  font-family: var(--fuente-marca);
-  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.5rem);
+.etiqueta {
+  color: var(--sobre-noche-texto);
+  font-size: var(--texto-base);
   font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+  line-height: 1.35;
 }
 
-.titular em {
-  color: var(--dorado-claro);
-}
-
-.avance {
+.cifra {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-3);
-  width: 100%;
-  max-width: 640px;
+  gap: var(--esp-2);
+  margin-top: var(--esp-8);
 }
 
-.lineaAvance {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--esp-2) var(--esp-4);
-  color: var(--sobre-noche-texto);
-}
-
-.porcentaje {
-  font-weight: 600;
+.valor {
   color: var(--fondo);
+  font-size: clamp(3.5rem, 2.6rem + 2.4vw, 4.5rem);
+  line-height: 1;
 }
 
+.unidad {
+  margin-left: 0.08em;
+  color: var(--dorado-claro);
+  font-size: 0.5em;
+}
+
+.detalle {
+  color: var(--sobre-noche-suave);
+  font-size: var(--texto-sm);
+}
+
+/* avance dorado sobre su riel de linea blanca */
 .barra {
-  height: 10px;
+  height: 8px;
+  margin-top: var(--esp-6);
   overflow: hidden;
   border-radius: var(--radio-pildora);
   background: var(--sobre-noche-linea);
@@ -90,27 +80,50 @@
   height: 100%;
   border-radius: inherit;
   background: var(--dorado-degradado);
-  transition: width 900ms var(--curva-salida);
+  /* el avance crece con transform desde la izquierda, sin recalcular el layout */
+  transform-origin: left center;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .barra span {
-    transition: none;
-  }
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-top: auto;
+  padding-top: var(--esp-6);
+}
+
+.barra + .pie {
+  margin-top: var(--esp-8);
+  border-top: 1px solid var(--sobre-noche-linea);
+}
+
+.faltan {
+  color: var(--sobre-noche-suave);
+  font-size: var(--texto-sm);
+}
+
+.faltan strong {
+  color: var(--dorado-claro);
+  font-weight: 600;
 }
 
 .enlace {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-2);
-  min-height: 44px;
-  padding: 0 var(--esp-5);
+  gap: var(--esp-1);
+  min-height: 36px;
+  padding: 0 var(--esp-4);
   border: 1px solid var(--sobre-noche-linea);
   border-radius: var(--radio-pildora);
+  background: var(--sobre-noche-velo-suave);
   color: var(--fondo);
+  font-size: var(--texto-sm);
   font-weight: 500;
   text-decoration: none;
-  transition: background-color var(--dur-rapida) var(--curva-salida), border-color var(--dur-rapida) var(--curva-salida);
+  transition: background-color 150ms var(--curva-salida), border-color 150ms var(--curva-salida);
 }
 
 .enlace:hover {
@@ -119,95 +132,18 @@
 }
 
 .enlace:focus-visible {
-  outline: 2px solid var(--dorado);
+  outline: 2px solid var(--dorado-claro);
   outline-offset: 2px;
 }
 
-.lado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--esp-8);
-}
-
-.estados {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.estado {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--esp-4);
-  align-items: center;
-  width: 200px;
-  padding: var(--esp-4) var(--esp-5);
-  border: 1px solid var(--sobre-noche-linea);
-  border-radius: var(--radio-lg);
-  background: var(--sobre-noche-velo-suave);
-}
-
-.estado svg {
-  grid-row: 1 / span 2;
-  color: var(--dorado);
-}
-
-.cifra {
-  font-family: var(--fuente-marca);
-  font-size: var(--texto-2xl);
-  font-weight: 500;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.etiqueta {
-  font-size: var(--texto-sm);
-  color: var(--sobre-noche-suave);
-}
-
-/* vencidas con algun caso: el borde se vuelve dorado, el icono ya dice que es una alerta */
-.alerta {
-  border-color: var(--dorado-borde);
-}
-
-@media (max-width: 1023px) {
-  .hero {
-    padding: var(--esp-10);
+@media (prefers-reduced-motion: reduce) {
+  .barra span {
+    transition: none;
   }
 }
 
 @media (max-width: 639px) {
   .hero {
-    gap: var(--esp-8);
     padding: var(--esp-6);
-    border-radius: var(--radio-lg);
-  }
-
-  .lado {
-    width: 100%;
-  }
-
-  .estados {
-    flex-direction: row;
-    width: 100%;
-  }
-
-  .estado {
-    flex: 1;
-    grid-template-columns: 1fr;
-    width: auto;
-    padding: var(--esp-3);
-    text-align: center;
-    justify-items: center;
-  }
-
-  .estado svg {
-    grid-row: auto;
   }
 }

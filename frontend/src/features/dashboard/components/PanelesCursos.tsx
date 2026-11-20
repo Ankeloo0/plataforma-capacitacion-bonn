@@ -40,7 +40,7 @@ export function PanelesCursos({ resumen, desglose, tiempos, consulta, enlaces }:
         <TiempoParaCompletar dias={resumen.diasParaCompletar} tiempos={tiempos} />
       </div>
 
-      <div className={styles.rejilla}>
+      <div className={styles.columna}>
         {LISTAS_CURSOS.map((tipo) => (
           <ListaAccion key={tipo} tipo={tipo} consulta={consulta} enlaces={enlaces} />
         ))}

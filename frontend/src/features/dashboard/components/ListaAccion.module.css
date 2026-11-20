@@ -14,6 +14,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
+  /* el encabezado se separa del contenido con una linea a todo el ancho de la tarjeta */
+  margin-inline: calc(-1 * var(--esp-8));
+  padding: 0 var(--esp-8) var(--esp-6);
+  border-bottom: 1px solid var(--borde-suave);
 }
 
 .titulo {
@@ -26,41 +30,70 @@
 
 .nota {
   color: var(--texto-terciario);
-  font-size: var(--texto-xs);
-  font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas);
-  text-transform: uppercase;
+  font-size: var(--texto-sm);
+  line-height: 1.45;
 }
 
 .filas {
-  margin: 0;
+  /* las filas van a todo el ancho de la tarjeta, separadas por lineas */
+  margin: calc(-1 * var(--esp-5)) calc(-1 * var(--esp-8)) calc(-1 * var(--esp-8));
   padding: 0;
   list-style: none;
 }
 
 .fila {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: var(--esp-3);
-  padding: var(--esp-3) 0;
+  gap: var(--esp-4);
+  min-height: 84px;
+  padding: var(--esp-4) var(--esp-8);
   border-top: 1px solid var(--borde-suave);
+  transition: background-color 150ms var(--curva-salida);
 }
 
+.fila:first-child {
+  border-top: 0;
+}
+
+.fila:hover {
+  background: var(--gris-50);
+}
+
+/* el lugar solo en los reconocimientos */
 .posicion {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--gris-100);
-  color: var(--texto-secundario);
-  font-size: var(--texto-sm);
+  flex-shrink: 0;
+  width: 20px;
+  color: var(--texto-terciario);
+  font-size: var(--texto-base);
   font-weight: 600;
+  text-align: center;
+}
+
+/* anillo dorado en los tres primeros lugares */
+.podio {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+  outline: 2px solid var(--dorado);
+  outline-offset: 2px;
+}
+
+.icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-md);
+  background: var(--gris-50);
+  color: var(--texto-secundario);
 }
 
 .textos {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -69,19 +102,23 @@
 .principal {
   overflow: hidden;
   color: var(--texto);
+  font-size: var(--texto-base);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 a.principal {
-  color: var(--color-marca);
+  align-self: flex-start;
+  max-width: 100%;
+  color: var(--texto);
   text-decoration: none;
+  text-underline-offset: 3px;
 }
 
 a.principal:hover {
+  color: var(--color-marca);
   text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 a.principal:focus-visible {
@@ -98,11 +135,30 @@ a.principal:focus-visible {
   white-space: nowrap;
 }
 
+/* barra fina cuando la cifra es un porcentaje */
+.riel {
+  flex: 0 0 160px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radio-pildora);
+  background: var(--gris-100);
+}
+
+.riel span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--avance-degradado);
+  transform-origin: left center;
+}
+
 /* la cifra que ordena la lista, en serif, con su unidad debajo */
 .cifra {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   align-items: flex-end;
+  min-width: 120px;
   text-align: right;
 }
 
@@ -114,9 +170,8 @@ a.principal:focus-visible {
 }
 
 .detalle {
-  max-width: 14ch;
   color: var(--texto-terciario);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 
 .vacio {
@@ -138,8 +193,32 @@ a.principal:focus-visible {
   color: var(--texto-secundario);
 }
 
+@media (max-width: 767px) {
+  .riel {
+    display: none;
+  }
+}
+
 @media (max-width: 639px) {
   .lista {
     padding: var(--esp-5);
+  }
+
+  .filas {
+    margin: calc(-1 * var(--esp-5));
+  }
+
+  .fila {
+    gap: var(--esp-3);
+    padding: var(--esp-3) var(--esp-5);
+  }
+
+  .cifra {
+    min-width: 0;
+  }
+
+  .encabezado {
+    margin-inline: calc(-1 * var(--esp-5));
+    padding: 0 var(--esp-5) var(--esp-5);
   }
 }

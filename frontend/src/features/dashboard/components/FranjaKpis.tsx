@@ -1,6 +1,6 @@
 import { Award, CircleAlert, CircleCheck, Clock, Target, Timer } from 'lucide-react';
 import { TarjetaIndicador } from '../../../components/ui/TarjetaIndicador';
-import type { ResumenDashboard } from '../types/dashboard.types';
+import type { MesDashboard, ResumenDashboard } from '../types/dashboard.types';
 import { cifra, comparar, plural, porcentaje, type Comparacion } from '../utils/cifras';
 import { textoPeriodo } from '../utils/periodo';
 import styles from './FranjaKpis.module.css';
@@ -12,10 +12,11 @@ function tendencia(comparacion: Comparacion | null) {
 }
 
 // Vencidas y finalizacion, a hoy. El cumplimiento de obligatorios va en el hero
-export function IndicadoresHoy({ resumen }: { resumen: ResumenDashboard }) {
+//apiladas: una sobre otra, en la columna al lado del hero
+export function IndicadoresHoy({ resumen, apiladas = false }: { resumen: ResumenDashboard; apiladas?: boolean }) {
   const { finalizacion, vencidas } = resumen;
   return (
-    <div className={styles.franja}>
+    <div className={apiladas ? styles.apiladas : styles.franja}>
       <TarjetaIndicador
         icono={CircleAlert}
         tono={vencidas.asignaciones > 0 ? 'critico' : 'exito'}
@@ -34,8 +35,8 @@ export function IndicadoresHoy({ resumen }: { resumen: ResumenDashboard }) {
   );
 }
 
-// Certificados y horas, del periodo y comparados con el anterior
-export function IndicadoresActividad({ resumen }: { resumen: ResumenDashboard }) {
+// Certificados y horas, del periodo y comparados con el anterior; el trazo son los mismos 12 meses de sus graficas
+export function IndicadoresActividad({ resumen, meses }: { resumen: ResumenDashboard; meses: MesDashboard[] }) {
   const contra = textoPeriodo(resumen.periodoAnterior);
   return (
     <div className={styles.franja}>
@@ -46,6 +47,7 @@ export function IndicadoresActividad({ resumen }: { resumen: ResumenDashboard })
         valor={cifra(resumen.certificados.actual)}
         detalle={textoPeriodo(resumen.periodo)}
         comparacion={tendencia(comparar(resumen.certificados.actual, resumen.certificados.anterior, '', contra))}
+        serie={meses.map((m) => m.certificados)}
       />
       <TarjetaIndicador
         icono={Clock}
@@ -54,6 +56,7 @@ export function IndicadoresActividad({ resumen }: { resumen: ResumenDashboard })
         valor={cifra(resumen.horas.actual, ' h')}
         detalle={textoPeriodo(resumen.periodo)}
         comparacion={tendencia(comparar(resumen.horas.actual, resumen.horas.anterior, ' h', contra))}
+        serie={meses.map((m) => m.horas)}
       />
     </div>
   );

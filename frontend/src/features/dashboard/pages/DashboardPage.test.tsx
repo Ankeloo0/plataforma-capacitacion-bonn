@@ -67,13 +67,16 @@ describe('Dashboard', () => {
     simular();
     abrir();
     expect(await screen.findByText('Toda la plataforma')).toBeInTheDocument();
-    expect(await screen.findByText('82 %')).toBeInTheDocument();
+    //la cifra del hero lleva el signo de porcentaje en otro tamano
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === '82%')).toBeInTheDocument();
     expect(screen.getByText('82 de 100 asignaciones obligatorias')).toBeInTheDocument();
     expect(screen.getByText('9 empleados')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Actividad' }));
-    expect(screen.getByText('+12 vs. 1–9 oct 2026')).toBeInTheDocument();
-    expect(screen.getByText('−4 h vs. 1–9 oct 2026')).toBeInTheDocument();
+    //la diferencia va en una pildora y el periodo al lado: se lee como una sola frase
+    const comparacion = (texto: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === texto;
+    expect(screen.getByText(comparacion('+12 vs. 1–9 oct 2026'))).toBeInTheDocument();
+    expect(screen.getByText(comparacion('−4 h vs. 1–9 oct 2026'))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Cursos' }));
     expect(screen.getByText('Sin intentos en 1–9 oct 2026')).toBeInTheDocument();
     const contexto = screen.getByRole('list', { name: 'Contexto' });

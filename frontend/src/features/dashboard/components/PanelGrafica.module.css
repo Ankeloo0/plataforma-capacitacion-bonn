@@ -16,6 +16,10 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--esp-3);
+  /* el encabezado se separa del contenido con una linea a todo el ancho de la tarjeta */
+  margin-inline: calc(-1 * var(--esp-8));
+  padding: 0 var(--esp-8) var(--esp-6);
+  border-bottom: 1px solid var(--borde-suave);
 }
 
 .titulo {
@@ -27,12 +31,10 @@
 }
 
 .nota {
-  margin-top: var(--esp-2);
+  margin-top: var(--esp-1);
   color: var(--texto-terciario);
-  font-size: var(--texto-xs);
-  font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas);
-  text-transform: uppercase;
+  font-size: var(--texto-sm);
+  line-height: 1.45;
 }
 
 .vacio {
@@ -44,5 +46,10 @@
 @media (max-width: 639px) {
   .panel {
     padding: var(--esp-5);
+  }
+
+  .encabezado {
+    margin-inline: calc(-1 * var(--esp-5));
+    padding: 0 var(--esp-5) var(--esp-5);
   }
 }

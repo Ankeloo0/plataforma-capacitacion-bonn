@@ -2,6 +2,7 @@ import type { ConsultaDashboard } from '../services/dashboard.service';
 import type { ResumenDashboard, TipoLista } from '../types/dashboard.types';
 import type { Enlaces } from '../utils/listas';
 import { cifra, plural, porcentaje } from '../utils/cifras';
+import { EstadoAsignaciones } from './EstadoAsignaciones';
 import { IndicadoresHoy } from './FranjaKpis';
 import { ListaAccion } from './ListaAccion';
 import { HeroCumplimiento } from './HeroCumplimiento';
@@ -23,8 +24,12 @@ interface PanelesCumplimientoProps {
 export function PanelesCumplimiento({ resumen, desglose, consulta, enlaces }: PanelesCumplimientoProps) {
   return (
     <>
-      <HeroCumplimiento resumen={resumen} idDetalle={ID_CUMPLIMIENTO} />
-      <IndicadoresHoy resumen={resumen} />
+      {/* el indicador principal en azul noche y, a su lado, los otros dos de hoy apilados */}
+      <div className={styles.resumen}>
+        <HeroCumplimiento resumen={resumen} idDetalle={ID_CUMPLIMIENTO} />
+        <IndicadoresHoy resumen={resumen} apiladas />
+      </div>
+      <EstadoAsignaciones resumen={resumen} />
 
       <div className={styles.rejilla}>
         <PorNivelDesglose
@@ -54,7 +59,7 @@ export function PanelesCumplimiento({ resumen, desglose, consulta, enlaces }: Pa
         />
       </div>
 
-      <div className={styles.rejillaTres}>
+      <div className={styles.columna}>
         {LISTAS_CUMPLIMIENTO.map((tipo) => (
           <ListaAccion key={tipo} tipo={tipo} consulta={consulta} enlaces={enlaces} />
         ))}

@@ -24,7 +24,7 @@ export function PanelesActividad({ resumen, meses, periodo }: PanelesActividadPr
   const hasta = textoMes(meses.at(-1)?.mes ?? periodo.hasta.slice(0, 7));
   return (
     <>
-      <IndicadoresActividad resumen={resumen} />
+      <IndicadoresActividad resumen={resumen} meses={meses} />
 
       <div className={styles.rejilla}>
         {(['certificados', 'horas'] as const).map((medida) => (

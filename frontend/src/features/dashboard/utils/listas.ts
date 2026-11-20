@@ -2,14 +2,20 @@ import { fechaDia } from '../../../utils/formato';
 import type { FilasPorLista, TipoLista } from '../types/dashboard.types';
 import { cifra, plural, porcentaje } from './cifras';
 
+//que es cada fila: decide si lleva las iniciales de la persona o el icono del curso, la evaluacion o el material
+export type TipoFila = 'persona' | 'curso' | 'evaluacion' | 'material';
+
 //una fila de cualquier lista: lo principal (con enlace si se puede abrir), su contexto y la cifra que la ordena
 export interface FilaLista {
   id: string;
+  tipo: TipoFila;
   principal: string;
   enlace: string | null;
   secundario: string;
   valor: string;
   detalle: string;
+  //0 a 100 cuando la cifra es un porcentaje: se dibuja tambien como barra
+  avance?: number | null;
 }
 
 //a donde lleva cada fila; sin el permiso, la fila no es enlace
@@ -20,6 +26,8 @@ export interface Enlaces {
 
 interface DefinicionLista<T extends TipoLista> {
   titulo: string;
+  //el lugar de cada fila solo se numera cuando la lista es un reconocimiento
+  ranking?: boolean;
   nota: string;
   vacio: string;
   filas: (datos: FilasPorLista[T], enlaces: Enlaces) => FilaLista[];
@@ -35,6 +43,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     filas: (datos, enlaces) =>
       datos.map((c) => ({
         id: c.id,
+        tipo: 'curso',
         principal: c.titulo,
         enlace: enlaces.curso(c.id),
         secundario: `Vence el ${fechaDia(c.venceEl)}`,
@@ -49,6 +58,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     filas: (datos, enlaces) =>
       datos.map((e) => ({
         id: e.id,
+        tipo: 'persona',
         principal: e.nombre,
         enlace: enlaces.empleado(e.id),
         secundario: `${e.puesto} · ${e.sucursal}`,
@@ -58,15 +68,18 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   },
   'mayor-avance': {
     titulo: 'Empleados con mayor avance',
+    ranking: true,
     nota: 'A la fecha de hoy · para reconocer',
     vacio: 'Todavía nadie tiene avance en sus cursos.',
     filas: (datos, enlaces) =>
       datos.map((e) => ({
         id: e.id,
+        tipo: 'persona',
         principal: e.nombre,
         enlace: enlaces.empleado(e.id),
         secundario: `${e.puesto} · ${e.sucursal}`,
         valor: cifra(e.avance, ' %'),
+        avance: e.avance,
         detalle: `promedio de ${plural(e.cursos, 'curso', 'cursos')}`,
       })),
   },
@@ -77,10 +90,12 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     filas: (datos, enlaces) =>
       datos.map((c) => ({
         id: c.id,
+        tipo: 'curso',
         principal: c.titulo,
         enlace: enlaces.curso(c.id),
         secundario: `${cifra(c.completadas)} de ${plural(c.asignadas, 'asignación completada', 'asignaciones completadas')}`,
         valor: pct(c.completadas, c.asignadas),
+        avance: porcentaje({ parte: c.completadas, total: c.asignadas }),
         detalle: 'completado',
       })),
   },
@@ -91,10 +106,12 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     filas: (datos, enlaces) =>
       datos.map((c) => ({
         id: c.id,
+        tipo: 'curso',
         principal: c.titulo,
         enlace: enlaces.curso(c.id),
         secundario: `${cifra(c.abandonadas)} de ${cifra(c.enProceso)} en proceso sin actividad`,
         valor: pct(c.abandonadas, c.enProceso),
+        avance: porcentaje({ parte: c.abandonadas, total: c.enProceso }),
         detalle: 'abandono',
       })),
   },
@@ -105,10 +122,12 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     filas: (datos) =>
       datos.map((e) => ({
         id: e.id,
+        tipo: 'evaluacion',
         principal: e.titulo,
         enlace: null,
         secundario: e.intentosParaAprobar === null ? e.curso : `${e.curso} · se aprueba en ${cifra(Math.round(e.intentosParaAprobar * 10) / 10)} intentos`,
         valor: pct(e.reprobados, e.intentos),
+        avance: porcentaje({ parte: e.reprobados, total: e.intentos }),
         detalle: `${cifra(e.reprobados)} de ${plural(e.intentos, 'intento', 'intentos')}`,
       })),
   },
@@ -119,6 +138,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     filas: (datos) =>
       datos.map((m) => ({
         id: m.id,
+        tipo: 'material',
         principal: m.titulo,
         enlace: null,
         secundario: m.curso,

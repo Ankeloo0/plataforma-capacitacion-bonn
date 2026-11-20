@@ -6,7 +6,7 @@
 .tooltip {
   padding: var(--esp-2) var(--esp-3);
   border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-sm);
+  border-radius: var(--radio-md);
   background: var(--fondo);
   box-shadow: var(--sombra-2);
   font-size: var(--texto-sm);
@@ -35,6 +35,103 @@
 .marca {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
-  background: var(--serie-1);
+  border-radius: 50%;
+  background: var(--color-marca);
+}
+
+/* ── Barras por grupo ─────────────── */
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* nombre y detalle a la izquierda, cifra a la derecha, la barra a todo el ancho debajo */
+.barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  row-gap: var(--esp-3);
+  column-gap: var(--esp-4);
+}
+
+.barraTextos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.barraNombre {
+  overflow: hidden;
+  color: var(--texto);
+  font-size: var(--texto-base);
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.barraNombre {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 150ms var(--curva-salida), text-decoration-color 150ms var(--curva-salida);
+}
+
+button.barraNombre:hover {
+  color: var(--color-marca);
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+}
+
+button.barraNombre:focus-visible {
+  border-radius: var(--radio-sm);
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.barraDetalle {
+  color: var(--texto-terciario);
+  font-size: var(--texto-sm);
+}
+
+.barraValor {
+  color: var(--texto);
+  font-size: var(--texto-2xl);
+  line-height: 1;
+}
+
+.riel {
+  grid-column: 1 / -1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radio-pildora);
+  background: var(--gris-100);
+}
+
+.relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--avance-degradado);
+  transform-origin: left center;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relleno {
+    transition: none;
+  }
 }

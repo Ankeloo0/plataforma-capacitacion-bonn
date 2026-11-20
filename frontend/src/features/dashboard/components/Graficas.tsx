@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { cifra } from '../utils/cifras';
 import { textoMes } from '../utils/periodo';
 import styles from './Graficas.module.css';
@@ -8,74 +8,46 @@ export interface FilaBarra {
   id: string;
   etiqueta: string;
   valor: number;
-  //lo que explica el valor en el tooltip: "3 de 12 asignaciones"
+  //lo que explica el valor, debajo del nombre: "3 de 12 asignaciones"
   detalle: string;
 }
 
-const EJE = { fill: 'var(--gris-600)', fontSize: 12 };
-const ALTO_FILA = 36;
-const LARGO_ETIQUETA = 22;
-
-function recortar(texto: string): string {
-  return texto.length > LARGO_ETIQUETA ? `${texto.slice(0, LARGO_ETIQUETA - 1)}…` : texto;
-}
+const EJE = { fill: 'var(--texto-terciario)', fontSize: 12 };
 
 interface ContenidoTooltip {
   active?: boolean;
   payload?: readonly { payload?: unknown }[];
 }
 
-//texto en colores de texto; la marca de color al lado identifica la serie
-function TooltipBarra({ active, payload, unidad }: ContenidoTooltip & { unidad: string }) {
-  const fila = payload?.[0]?.payload as FilaBarra | undefined;
-  if (!active || !fila) return null;
-  return (
-    <div className={styles.tooltip}>
-      <p className={styles.tooltipTitulo}>{fila.etiqueta}</p>
-      <p className={styles.tooltipValor}>
-        <span className={styles.marca} aria-hidden="true" />
-        {cifra(fila.valor, unidad)}
-      </p>
-      <p className={styles.tooltipDetalle}>{fila.detalle}</p>
-    </div>
-  );
-}
-
-// Una sola serie (posicion 1), sin leyenda: el titulo la nombra. Valor al final de cada barra
-//alElegir: tocar una barra baja un nivel (con el teclado, desde la vista de tabla)
+// Una fila por grupo: nombre y detalle a la izquierda, cifra a la derecha y la barra debajo sobre su riel.
+// Una sola serie, sin leyenda: el titulo la nombra
+//alElegir: el nombre es un boton que baja un nivel
 export function BarrasHorizontales({ filas, unidad, maximo, alElegir }: { filas: FilaBarra[]; unidad: string; maximo?: number; alElegir?: (id: string) => void }) {
+  const tope = maximo ?? Math.max(...filas.map((f) => f.valor), 0);
   return (
-    <div className={styles.lienzo} style={{ height: filas.length * ALTO_FILA + 32 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={filas} layout="vertical" margin={{ top: 0, right: 56, bottom: 0, left: 0 }} barCategoryGap={6}>
-          <CartesianGrid horizontal={false} stroke="var(--gris-200)" />
-          <XAxis type="number" domain={[0, maximo ?? 'auto']} axisLine={false} tickLine={false} tick={EJE} tickFormatter={(v: number) => cifra(v)} />
-          <YAxis
-            type="category"
-            dataKey="etiqueta"
-            width={150}
-            axisLine={false}
-            tickLine={false}
-            tick={{ ...EJE, fill: 'var(--gris-800)', fontSize: 13 }}
-            tickFormatter={recortar}
-          />
-          <Tooltip cursor={{ fill: 'var(--gris-100)' }} content={(props) => <TooltipBarra {...props} unidad={unidad} />} isAnimationActive={false} />
-          {/* el riel en tinte muestra la escala completa detras de cada barra */}
-          <Bar
-            dataKey="valor"
-            fill="var(--serie-1)"
-            radius={[0, 4, 4, 0]}
-            maxBarSize={24}
-            background={{ fill: 'var(--color-marca-tinte)', radius: 4 }}
-            isAnimationActive={false}
-            cursor={alElegir ? 'pointer' : undefined}
-            onClick={alElegir ? (dato: { payload?: FilaBarra }) => dato.payload && alElegir(dato.payload.id) : undefined}
-          >
-            <LabelList dataKey="valor" position="right" fill="var(--gris-900)" fontSize={12} formatter={(v) => cifra(Number(v), unidad)} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <ol className={styles.barras}>
+      {filas.map((fila) => {
+        const ancho = tope > 0 ? Math.min(100, Math.max(0, (fila.valor / tope) * 100)) : 0;
+        return (
+          <li key={fila.id} className={styles.barra}>
+            <div className={styles.barraTextos}>
+              {alElegir ? (
+                <button type="button" className={styles.barraNombre} onClick={() => alElegir(fila.id)} aria-label={`Ver el detalle de ${fila.etiqueta}`}>
+                  {fila.etiqueta}
+                </button>
+              ) : (
+                <span className={styles.barraNombre}>{fila.etiqueta}</span>
+              )}
+              <span className={`${styles.barraDetalle} cifras-tabulares`}>{fila.detalle}</span>
+            </div>
+            <span className={`${styles.barraValor} cifra-serif`}>{cifra(fila.valor, unidad)}</span>
+            <span className={styles.riel} aria-hidden="true">
+              <span className={styles.relleno} style={{ transform: `scaleX(${ancho / 100})` }} />
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -98,38 +70,39 @@ function TooltipMes({ active, payload, unidad, nombre }: ContenidoTooltip & { un
   );
 }
 
-// Linea de 2 px con un velo del mismo azul debajo, una medida por grafica (nunca dos ejes);
-// el ultimo valor rotulado al final
+// Linea azul Bonn con un velo del mismo azul que se desvanece hacia el eje, una medida por grafica (nunca dos ejes);
+// el ultimo valor lleva un punto y su cifra
 export function LineaMensual({ puntos, unidad, nombre }: { puntos: PuntoMes[]; unidad: string; nombre: string }) {
   const ultimo = puntos.length - 1;
   //el id de react trae simbolos que no sirven dentro de url(#...)
   const idVelo = `velo-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <div className={styles.lienzo} style={{ height: 200 }}>
+    <div className={styles.lienzo} style={{ height: 240 }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={puntos} margin={{ top: 16, right: 40, bottom: 0, left: 0 }}>
+        <AreaChart data={puntos} margin={{ top: 20, right: 48, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id={idVelo} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--serie-1)" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="var(--serie-1)" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--color-marca)" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="var(--color-marca)" stopOpacity={0.01} />
             </linearGradient>
           </defs>
-          <CartesianGrid vertical={false} stroke="var(--gris-200)" />
-          <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={EJE} tickFormatter={(m: string) => textoMes(m, false)} interval="preserveStartEnd" />
-          <YAxis axisLine={false} tickLine={false} tick={EJE} width={40} allowDecimals={false} tickFormatter={(v: number) => cifra(v)} />
+          <CartesianGrid vertical={false} stroke="var(--gris-100)" />
+          <XAxis dataKey="mes" axisLine={false} tickLine={false} tick={EJE} tickMargin={10} tickFormatter={(m: string) => textoMes(m, false)} interval="preserveStartEnd" />
+          <YAxis axisLine={false} tickLine={false} tick={EJE} width={44} tickMargin={6} allowDecimals={false} tickFormatter={(v: number) => cifra(v)} />
           <Tooltip
-            cursor={{ stroke: 'var(--gris-400)', strokeWidth: 1 }}
+            cursor={{ stroke: 'var(--gris-300)', strokeWidth: 1, strokeDasharray: '4 4' }}
             content={(props) => <TooltipMes {...props} unidad={unidad} nombre={nombre} />}
             isAnimationActive={false}
           />
           <Area
             type="monotone"
             dataKey="valor"
-            stroke="var(--serie-1)"
-            strokeWidth={2}
+            stroke="var(--color-marca)"
+            strokeWidth={2.5}
+            strokeLinejoin="round"
             fill={`url(#${idVelo})`}
             dot={false}
-            activeDot={{ r: 5, fill: 'var(--serie-1)', stroke: 'var(--fondo)', strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: 'var(--fondo)', stroke: 'var(--color-marca)', strokeWidth: 2.5 }}
             isAnimationActive={false}
           >
             {/* solo el ultimo punto lleva su valor; el resto, en el tooltip y la tabla */}
@@ -144,11 +117,15 @@ export function LineaMensual({ puntos, unidad, nombre }: { puntos: PuntoMes[]; u
   );
 }
 
+//punto hueco en el ultimo mes y su cifra a la derecha
 function DatoFinal({ x, y, texto }: { x?: number | string; y?: number | string; texto: string }) {
   if (x === undefined || y === undefined) return null;
   return (
-    <text x={Number(x) + 8} y={Number(y)} dy={4} fill="var(--gris-900)" fontSize={12} fontWeight={600}>
-      {texto}
-    </text>
+    <g>
+      <circle cx={Number(x)} cy={Number(y)} r={4.5} fill="var(--fondo)" stroke="var(--color-marca)" strokeWidth={2.5} />
+      <text x={Number(x) + 10} y={Number(y)} dy={4} fill="var(--texto)" fontSize={12} fontWeight={600}>
+        {texto}
+      </text>
+    </g>
   );
 }
