@@ -91,12 +91,13 @@ export class IntentosRepository {
   }
 
   //FOR SHARE: espera a que termine un cambio en sus preguntas, sin frenar a otros empleados que inician.
-  //null si ya no tiene las preguntas que pide
+  //null si la evaluacion ya no existe o ya no tiene las preguntas que pide
   async crear(evaluacionId: string, empleadoId: string, sortear: (ids: string[]) => string[], manager: EntityManager): Promise<string | null> {
     const [evaluacion]: { tiempo: number | null; porIntento: number | null }[] = await manager.query(
       `SELECT tiempo_limite_minutos AS tiempo, preguntas_por_intento AS "porIntento" FROM evaluaciones WHERE id = $1 FOR SHARE`,
       [evaluacionId],
     );
+    if (!evaluacion) return null;
     const activas: { id: string }[] = await manager.query(`SELECT id FROM preguntas WHERE evaluacion_id = $1 AND activo`, [evaluacionId]);
     if (activas.length === 0 || activas.length < (evaluacion.porIntento ?? 1)) return null;
     const elegidas = sortear(activas.map((p) => p.id)).slice(0, evaluacion.porIntento ?? activas.length);

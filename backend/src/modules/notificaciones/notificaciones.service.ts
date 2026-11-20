@@ -1,11 +1,11 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { Cron } from '@nestjs/schedule';
 import type { EntityManager } from 'typeorm';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { NotificacionResponseDto } from './dto/notificacion.dto.js';
 import { NotificacionesRepository } from './notificaciones.repository.js';
 

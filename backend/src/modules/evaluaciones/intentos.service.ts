@@ -15,7 +15,6 @@ import { TIPOS_PREGUNTA } from './entities/pregunta.entity.js';
 import { EvaluacionesRepository } from './evaluaciones.repository.js';
 import { type Intento, IntentosRepository } from './intentos.repository.js';
 
-
 const EVALUACION_NO_ENCONTRADA = { message: 'Esta evaluación no existe o ya no está disponible.', code: 'EVALUACION_NO_ENCONTRADA' };
 const INTENTO_NO_ENCONTRADO = { message: 'Este intento no existe.', code: 'INTENTO_NO_ENCONTRADO' };
 const INTENTO_FINALIZADO = { message: 'Este intento ya se envió y no se puede cambiar.', code: 'INTENTO_FINALIZADO' };

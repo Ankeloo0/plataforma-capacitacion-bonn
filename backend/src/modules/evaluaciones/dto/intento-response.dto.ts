@@ -1,5 +1,4 @@
-import type { EvaluacionConEstado } from '../../aprendizaje/avance.js';
-import type { EstadoEvaluacion } from '../../aprendizaje/avance.js';
+import type { EstadoEvaluacion, EvaluacionConEstado } from '../../aprendizaje/avance.js';
 import type { ReferenciaCertificado } from '../../certificados/certificados.repository.js';
 import type { TipoPregunta } from '../entities/pregunta.entity.js';
 import type { DatosPresentacion, Intento, PreguntaDelIntento } from '../intentos.repository.js';

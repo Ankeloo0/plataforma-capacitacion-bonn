@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import path from 'node:path';
 import pdfmake from 'pdfmake';
 import type { Column, TDocumentDefinitions } from 'pdfmake/interfaces.js';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 
 export interface DatosCertificadoPdf {
   folio: string;
@@ -60,7 +60,7 @@ function bloqueFirma(d: DatosCertificadoPdf): Column {
   };
 }
 
-//un solo diseño para todas las empresas: solo cambian los datos
+//una sola plantilla para todas las empresas: solo cambian los datos
 export function plantillaCertificado(d: DatosCertificadoPdf, zonaHoraria: string): TDocumentDefinitions {
   const horas = textoHoras(d.duracionHoras);
   const fecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeZone: zonaHoraria }).format(d.emitidoEn);
