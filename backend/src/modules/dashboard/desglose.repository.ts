@@ -47,8 +47,8 @@ function sinEje(f: DashboardFiltrosDto, nivel: NivelDesglose): DashboardFiltrosD
   };
 }
 
-// Cumplimiento, participacion, promedio y comparativo agrupados por empresa, marca, sucursal, area o puesto.
-// Solo grupos con empleados activos en el alcance; los consolidados suman conteos, no promedian porcentajes
+//cumplimiento, participacion, certificados y calificaciones agrupados por empresa, marca, sucursal, area o puesto.
+//solo grupos con empleados activos en el alcance; los consolidados suman conteos, no promedian porcentajes
 @Injectable()
 export class DesgloseRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}

@@ -244,6 +244,7 @@ describe('Dashboard: KPIs y gráficas', () => {
 
     expect((await pedir('resumen', superCookie, { desde: '2026-02-01', hasta: '2026-01-01' }).expect(422)).body.code).toBe('PERIODO_INVALIDO');
     expect((await pedir('resumen', superCookie, { desde: '2026-02-01' }).expect(422)).body.code).toBe('PERIODO_INCOMPLETO');
+    expect((await pedir('resumen', superCookie, { desde: '2020-01-01', hasta: '2026-01-01' }).expect(422)).body.code).toBe('PERIODO_DEMASIADO_LARGO');
     await pedir('resumen', superCookie, { desde: '2026-02-30', hasta: '2026-03-01' }).expect(400);
   });
 

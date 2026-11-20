@@ -1,14 +1,11 @@
 import { ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
-import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
-import { alcanceIncluye } from '../usuarios/alcance.service.js';
 import { ROLES } from '../../common/constants/roles.js';
+import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
+import { alcanceIncluye } from '../usuarios/alcance.service.js';
 import { DashboardRepository } from './dashboard.repository.js';
 import { DesgloseRepository } from './desglose.repository.js';
-import type { DesgloseDto, NivelDesglose } from './dto/desglose.dto.js';
-import type { TipoLista } from './dto/listas.dto.js';
-import { ListasRepository } from './listas.repository.js';
 import type {
   CursoTiempoDto,
   DashboardFiltrosDto,
@@ -17,6 +14,9 @@ import type {
   Periodo,
   ResumenDashboardDto,
 } from './dto/dashboard.dto.js';
+import type { DesgloseDto, NivelDesglose } from './dto/desglose.dto.js';
+import type { TipoLista } from './dto/listas.dto.js';
+import { ListasRepository } from './listas.repository.js';
 import { diasEntre, hoyEn, mesEnCurso, periodoAnterior } from './periodo.js';
 
 //cinco anos: suficiente para comparar y evita consultas sin limite
@@ -101,7 +101,7 @@ export class DashboardService {
     return filas.map((c) => ({ ...c, diasPromedio: Math.round(c.diasPromedio * 10) / 10 }));
   }
 
-  //cada una con sus filtros; solo la de reprobacion usa el periodo
+  //las listas para actuar: cada una con sus filtros; solo la de reprobacion usa el periodo
   lista(tipo: TipoLista, f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<unknown[]> {
     this.exigirSucursalEnAlcance(f, actor);
     const { alcance } = actor;

@@ -74,7 +74,7 @@ export interface EmpleadoAvance {
   cursos: number;
 }
 
-// Listas para actuar: top 5 con los filtros comunes del dashboard
+//listas para actuar: top 5 con los filtros comunes del dashboard
 @Injectable()
 export class ListasRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -153,16 +153,17 @@ export class ListasRepository {
                           WHERE t.curso_id = a.curso_id AND pm.empleado_id = a.empleado_id),
                          (SELECT max(i.iniciado_en) FROM intentos i
                           JOIN evaluaciones ev ON ev.id = i.evaluacion_id LEFT JOIN temas te ON te.id = ev.tema_id
-                          WHERE coalesce(ev.curso_id, te.curso_id) = a.curso_id AND i.empleado_id = a.empleado_id)) AS ultima
+                          WHERE coalesce(ev.curso_id, te.curso_id) = a.curso_id AND i.empleado_id = a.empleado_id))
+                  < now() - make_interval(days => $${params.length - 1}::int) AS abandonada
          FROM asig a WHERE a.iniciada AND NOT a.completada
        )
        SELECT c.id, c.titulo,
-              count(*) FILTER (WHERE ep.ultima < now() - make_interval(days => $${params.length - 1}::int))::int AS abandonadas,
+              count(*) FILTER (WHERE ep.abandonada)::int AS abandonadas,
               count(*)::int AS "enProceso"
        FROM en_proceso ep JOIN cursos c ON c.id = ep.curso_id
        GROUP BY c.id, c.titulo
-       HAVING count(*) FILTER (WHERE ep.ultima < now() - make_interval(days => $${params.length - 1}::int)) > 0
-       ORDER BY count(*) FILTER (WHERE ep.ultima < now() - make_interval(days => $${params.length - 1}::int))::float / count(*) DESC,
+       HAVING count(*) FILTER (WHERE ep.abandonada) > 0
+       ORDER BY count(*) FILTER (WHERE ep.abandonada)::float / count(*) DESC,
                 abandonadas DESC, c.titulo
        LIMIT $${params.length}`,
       params,
@@ -190,7 +191,7 @@ export class ListasRepository {
     );
   }
 
-  //consultas acumuladas; cuentan tambien las de materiales ya ocultos (regla 2)
+  //consultas acumuladas; cuentan tambien las de materiales ya ocultos
   async consultados(f: DashboardFiltrosDto, alcance: Alcance): Promise<MaterialConsultado[]> {
     const params: unknown[] = [];
     const donde = condiciones(f, alcance, params, { sucursal: 'u.sucursal_id', area: 'p.area_id', puesto: 'e.puesto_id', curso: 't.curso_id' });

@@ -2,7 +2,7 @@ import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.j
 import { condicionSucursales } from '../../common/utils/filtro-sucursales.js';
 import type { DashboardFiltrosDto, Periodo } from './dto/dashboard.dto.js';
 
-// SQL comun de las consultas del dashboard: filtros, periodos y las tablas de partida
+//sql comun de las consultas del dashboard: filtros, periodos y las tablas de partida
 
 export interface Columnas {
   sucursal: string;
@@ -27,7 +27,7 @@ export function condiciones(f: DashboardFiltrosDto, alcance: Alcance, params: un
   return lista.join(' AND ');
 }
 
-//inicio y fin de un periodo de dias, en la zona de la plataforma
+//inicio y fin de un periodo de dias, en la zona de la plataforma. $1 debe ser la zona horaria
 export function rango(columna: string, periodo: Periodo, params: unknown[]): string {
   params.push(periodo.desde, periodo.hasta);
   const tz = '$1';

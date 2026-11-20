@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import type { DashboardFiltrosDto, Periodo } from './dto/dashboard.dto.js';
-import { condiciones, rango, asignaciones, EMPLEADOS_ACTIVOS, CERTIFICADOS, INTENTOS, COLUMNAS_ASIGNACION, COLUMNAS_CERTIFICADO, COLUMNAS_INTENTO } from './dashboard.sql.js';
+import { asignaciones, CERTIFICADOS, COLUMNAS_ASIGNACION, COLUMNAS_CERTIFICADO, COLUMNAS_INTENTO, condiciones, EMPLEADOS_ACTIVOS, INTENTOS, rango } from './dashboard.sql.js';
 
 export interface EstadoAsignaciones {
   obligatorias: number;
