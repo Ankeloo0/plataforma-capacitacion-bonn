@@ -1,13 +1,12 @@
 .portada {
   position: relative;
-  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radio-md);
-  /* sin imagen: el azul noche de la marca con su reticula */
+  /* mientras carga la imagen: el azul noche de la marca con su reticula */
   background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
 }
 
@@ -15,12 +14,4 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* El icono crece con la tarjeta: un cuarto de su ancho */
-.generica {
-  width: 22cqi;
-  height: 22cqi;
-  color: var(--dorado);
-  opacity: 0.85;
 }

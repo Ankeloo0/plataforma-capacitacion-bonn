@@ -6,7 +6,11 @@
     'lateral superior'
     'lateral contenido';
   min-height: 100dvh;
-  background: var(--lienzo);
+  /* el brillo empieza donde termina la barra lateral y no crece con el alto de la pagina */
+  background: var(--lienzo-brillo), var(--lienzo);
+  background-position: var(--ancho-barra-lateral) 0;
+  background-size: calc(100% - var(--ancho-barra-lateral)) 960px;
+  background-repeat: no-repeat;
 }
 
 .saltar {
@@ -41,7 +45,6 @@
   /* reticula de puntos apenas visible sobre el degradado */
   background:
     var(--noche-reticula),
-    var(--noche-brillo),
     var(--noche-degradado);
   color: var(--sobre-noche-texto);
 }
@@ -211,7 +214,8 @@
   gap: var(--esp-4);
   padding: 0 var(--esp-10);
   border-bottom: 1px solid var(--borde-suave);
-  background: var(--fondo);
+  background: rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(16px);
 }
 
 .iconoBoton {
@@ -482,6 +486,8 @@
 
 @media (max-width: 1023px) {
   .panel {
+    background-position: 0 0;
+    background-size: 100% 960px;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 72px 1fr;
     grid-template-areas:

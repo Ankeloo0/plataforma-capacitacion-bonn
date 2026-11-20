@@ -1,6 +1,8 @@
 .pagina {
   min-height: 100dvh;
-  background: var(--lienzo);
+  background: var(--lienzo-brillo), var(--lienzo);
+  background-size: 100% 960px;
+  background-repeat: no-repeat;
 }
 
 .saltar {
@@ -29,7 +31,8 @@
   top: 0;
   z-index: 5;
   border-bottom: 1px solid var(--borde-suave);
-  background: var(--fondo);
+  background: rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(16px);
 }
 
 .barra {

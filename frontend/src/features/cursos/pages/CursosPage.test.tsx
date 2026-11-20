@@ -54,9 +54,10 @@ describe('Cursos', () => {
     expect(within(tarjeta).getByText('1 h 25 min')).toBeInTheDocument();
     expect(within(tarjeta).getByText('Obligatorio')).toBeInTheDocument();
     expect(within(tarjeta).getByText('Vence 15 dic 2026')).toBeInTheDocument();
-    //sin portada: icono de libro, sin imagen ni logotipo
-    expect(tarjeta.querySelector('img')).toBeNull();
-    expect(tarjeta.querySelector('svg.lucide-book-open')).not.toBeNull();
+    //sin portada: la predeterminada, decorativa
+    const portada = tarjeta.querySelector('img');
+    expect(portada?.getAttribute('src')).toContain('portada-curso-predeterminada');
+    expect(portada).toHaveAttribute('alt', '');
   });
 
   it('la tarjeta lleva al editor de contenido del curso', async () => {

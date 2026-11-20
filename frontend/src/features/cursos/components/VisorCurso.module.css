@@ -24,12 +24,17 @@
   max-height: calc(100dvh - var(--tope) - var(--esp-6));
 }
 
-/* datos del curso en una tarjeta azul noche con su reticula; el texto secundario se tine del azul, nunca gris */
+/* datos del curso en una tarjeta azul que aclara hacia la esquina inferior, con reticula de lineas
+   y brillo cielo arriba a la derecha; el texto secundario es blanco translucido, nunca gris */
 .cabecera {
   flex-shrink: 0;
-  padding: var(--esp-8);
+  padding: var(--esp-6);
   border-radius: var(--radio-xl);
-  background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(70% 60% at 100% 0%, rgb(74 143 212 / 0.35), transparent 70%),
+    linear-gradient(140deg, var(--noche-800) 0%, var(--noche-700) 50%, var(--noche-600) 100%);
   box-shadow: var(--sombra-hero);
   color: var(--fondo);
 }

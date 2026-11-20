@@ -1,12 +1,11 @@
-import { BookOpen } from 'lucide-react';
+import portadaPredeterminada from '../../../assets/portada-curso-predeterminada.jpg';
 import styles from './PortadaCurso.module.css';
 
-// Portada 16:9. Sin imagen, un libro de linea sobre el tinte azul
-// mientras no exista el logotipo de la plataforma.
+//sin portada propia va la predeterminada, decorativa: el titulo ya esta en la tarjeta
 export function PortadaCurso({ src, titulo }: { src: string | null; titulo: string }) {
   return (
     <div className={styles.portada}>
-      {src ? <img src={src} alt={titulo} className={styles.imagen} /> : <BookOpen className={styles.generica} strokeWidth={1.25} aria-hidden="true" />}
+      {src ? <img src={src} alt={titulo} className={styles.imagen} /> : <img src={portadaPredeterminada} alt="" className={styles.imagen} />}
     </div>
   );
 }

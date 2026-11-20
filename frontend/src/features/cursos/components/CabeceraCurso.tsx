@@ -1,5 +1,4 @@
 import { CalendarClock, CalendarX, CircleDot, Clock, Layers } from 'lucide-react';
-import { Chip } from '../../../components/ui/Chip';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { fechaDia } from '../../../utils/formato';
 import type { Tema } from '../types/contenido.types';
@@ -33,24 +32,12 @@ export function CabeceraCurso({ curso, temas, avance }: { curso: DatosCabecera |
 
   return (
     <header className={styles.encabezado}>
-      {(curso.esObligatorio || curso.fechaLimite) && (
+      {curso.esObligatorio && (
         <div className={styles.chips}>
-          {curso.esObligatorio && (
-            <span className={styles.obligatorio}>
-              <CircleDot size={14} strokeWidth={2} aria-hidden="true" />
-              Obligatorio
-            </span>
-          )}
-          {curso.fechaLimite &&
-            (curso.vencido ? (
-              <Chip tono="critico" icono={CalendarX}>
-                <span className="cifras-tabulares">Venció el {fechaDia(curso.fechaLimite)}</span>
-              </Chip>
-            ) : (
-              <Chip icono={CalendarClock}>
-                <span className="cifras-tabulares">Vence {fechaDia(curso.fechaLimite)}</span>
-              </Chip>
-            ))}
+          <span className={styles.obligatorio}>
+            <CircleDot size={14} strokeWidth={2} aria-hidden="true" />
+            Obligatorio
+          </span>
         </div>
       )}
       <h1 className={styles.titulo}>{curso.titulo}</h1>
@@ -63,6 +50,18 @@ export function CabeceraCurso({ curso, temas, avance }: { curso: DatosCabecera |
           <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
           {curso.duracionHoras > 0 ? duracion(curso.duracionHoras) : 'Sin duración'}
         </span>
+        {curso.fechaLimite &&
+          (curso.vencido ? (
+            <span className={`${styles.dato} ${styles.vencido}`}>
+              <CalendarX size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>Venció el {fechaDia(curso.fechaLimite)}</span>
+            </span>
+          ) : (
+            <span className={styles.dato}>
+              <CalendarClock size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>Vence {fechaDia(curso.fechaLimite)}</span>
+            </span>
+          ))}
       </p>
       {curso.descripcion && <p className={styles.descripcion}>{curso.descripcion}</p>}
       {avance && <TuAvance avance={avance} />}

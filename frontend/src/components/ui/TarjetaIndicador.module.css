@@ -1,25 +1,14 @@
 .indicador {
-  --tono: var(--gris-400);
+  --tono: var(--gris-600);
   --tono-fondo: var(--gris-100);
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--esp-2);
+  min-width: 0;
   padding: var(--esp-8);
-  overflow: hidden;
   border: 1px solid var(--borde-tarjeta);
   border-radius: var(--radio-lg);
   background: var(--fondo);
   box-shadow: var(--sombra-tarjeta);
-}
-
-/* linea superior del color del estado */
-.indicador::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: var(--tono);
 }
 
 .info {
@@ -42,54 +31,47 @@
   --tono-fondo: var(--color-critico-fondo);
 }
 
+/* icono en cuadro tintado con la etiqueta a su lado */
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
 .icono {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: var(--esp-3);
-  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radio-md);
   background: var(--tono-fondo);
   color: var(--tono);
 }
 
-.neutro .icono {
-  color: var(--gris-600);
-}
-
-.comparacion {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: var(--esp-1);
-  margin-top: auto;
-  padding: var(--esp-1) var(--esp-3);
-  border-radius: var(--radio-pildora);
-  background: var(--gris-100);
-  color: var(--texto-secundario);
-  font-size: var(--texto-sm);
-  font-weight: 500;
-}
-
-.detalle + .comparacion {
-  margin-top: var(--esp-2);
-}
-
-/* divergente del dashboard: azul si mejora, cobre si empeora; siempre con flecha y texto */
-.mejor {
-  color: var(--div-mejor-2);
-}
-
-.peor {
-  color: var(--div-peor-2);
-}
-
 .etiqueta {
+  min-width: 0;
   color: var(--texto-secundario);
   font-size: var(--texto-base);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
+}
+
+/* cifra a la izquierda y su trazo en el tiempo a la derecha, alineados por abajo */
+.cuerpo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  margin-top: var(--esp-6);
+}
+
+.cifras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
 }
 
 .valor {
@@ -100,6 +82,56 @@
 .detalle {
   color: var(--texto-secundario);
   font-size: var(--texto-sm);
+}
+
+.trazo {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 45%;
+  height: auto;
+  overflow: visible;
+}
+
+/* la comparacion al pie, separada por una linea */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-top: auto;
+  padding-top: var(--esp-5);
+  border-top: 1px solid var(--borde-suave);
+  font-size: var(--texto-sm);
+}
+
+.cuerpo + .pie {
+  margin-top: var(--esp-6);
+}
+
+.comparacion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: 2px var(--esp-2);
+  border-radius: var(--radio-sm);
+  background: var(--gris-100);
+  color: var(--texto-secundario);
+  font-weight: 600;
+}
+
+/* divergente del dashboard: azul si mejora, cobre si empeora; siempre con flecha y texto */
+.mejor {
+  background: var(--color-marca-tinte);
+  color: var(--div-mejor-2);
+}
+
+.peor {
+  background: rgb(161 79 5 / 0.09);
+  color: var(--div-peor-2);
+}
+
+.contra {
+  color: var(--texto-terciario);
 }
 
 @media (max-width: 639px) {

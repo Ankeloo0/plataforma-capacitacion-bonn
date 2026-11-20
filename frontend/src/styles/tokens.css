@@ -7,11 +7,14 @@
   /* Azul noche y dorado (rediseno 2026-11): marca de la barra lateral y de los momentos de logro */
   --noche-900: #0f1f3d;
   --noche-800: #152b55;
-  --noche-850: #13284f;
   --noche-700: #1c3f7a;
   --noche-600: #2a5ea8;
   --azul-cielo: #4a8fd4;
-  --noche-degradado: linear-gradient(180deg, var(--noche-900) 0%, var(--noche-850) 55%, var(--noche-800) 100%);
+  --noche-950: #0a1836;
+  /* barra lateral: azul claro arriba que se oscurece hacia abajo, con un brillo frio en cada esquina */
+  --noche-degradado: radial-gradient(110% 40% at 0% 0%, rgb(74 143 212 / 0.24), transparent 70%),
+    radial-gradient(90% 30% at 100% 100%, rgb(74 143 212 / 0.12), transparent 70%),
+    linear-gradient(170deg, var(--noche-700) 0%, var(--noche-800) 35%, var(--noche-900) 70%, var(--noche-950) 100%);
   /* termina en noche-700: el texto suave sobre noche conserva 5:1 en todo el bloque (noche-600 lo bajaba a 3.2:1) */
   --noche-hero: linear-gradient(125deg, var(--noche-900) 0%, var(--noche-800) 45%, var(--noche-700) 100%);
   /* reticula de puntos y brillo de la esquina: textura de las superficies azul noche */
@@ -35,10 +38,11 @@
   --crema-borde: #ecd9ad;
   --crema-texto: #5c4310;
   --avance-degradado: linear-gradient(90deg, var(--noche-700), var(--azul-cielo));
-  /* boton primario (blanco 6.4:1 en su extremo claro) y fondo claro del acceso con brillo calido */
+  /* boton primario (blanco 6.4:1 en su extremo claro) */
   --boton-degradado: linear-gradient(90deg, var(--color-marca), var(--noche-600));
-  --acceso-brillo: radial-gradient(55% 45% at 20% 0%, rgb(250 243 227 / 0.9), transparent 70%),
-    radial-gradient(45% 45% at 100% 0%, rgb(74 143 212 / 0.14), transparent 70%);
+  /* brillo calido arriba a la izquierda y frio a la derecha, sobre el lienzo del panel y del acceso */
+  --lienzo-brillo: radial-gradient(60% 55% at 15% 0%, rgb(247 233 204 / 0.95), transparent 72%),
+    radial-gradient(60% 65% at 100% 0%, rgb(74 143 212 / 0.26), transparent 72%);
 
   --degradado-marca: linear-gradient(90deg, #9f472a, #c47844 22%, #c5925f 40%, #497398 60%, #6aa9d3 78%, #652b46);
 

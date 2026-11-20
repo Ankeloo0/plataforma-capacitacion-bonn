@@ -1,13 +1,13 @@
 .encabezado {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-4);
+  gap: var(--esp-3);
 }
 
 /* titulo en serif blanca sobre el azul noche */
 .titulo {
   font-family: var(--fuente-marca);
-  font-size: clamp(var(--texto-2xl), 2.4vw, 2.5rem);
+  font-size: clamp(var(--texto-xl), 2vw, var(--texto-3xl));
   font-weight: 500;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -34,9 +34,10 @@
   gap: var(--esp-2);
 }
 
-/* el chip se lee como una pildora blanca sobre el azul */
-.chips > span {
-  background: var(--fondo);
+/* ya vencido: el dato se marca en dorado, el rojo no se lee sobre el azul */
+.vencido {
+  color: var(--dorado-claro);
+  font-weight: 600;
 }
 
 /* obligatorio: pildora dorada con texto noche en versalitas */
@@ -55,15 +56,11 @@
   text-transform: uppercase;
 }
 
-.chips > .obligatorio {
-  background: var(--dorado-degradado);
-}
-
 .avance {
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
-  margin-top: var(--esp-3);
+  margin-top: var(--esp-2);
 }
 
 .avanceFila {
@@ -79,7 +76,7 @@
 .avanceCifra {
   color: var(--dorado-claro);
   font-family: var(--fuente-marca);
-  font-size: var(--texto-3xl);
+  font-size: var(--texto-2xl);
   font-weight: 500;
   line-height: 1;
 }
@@ -88,7 +85,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: var(--radio-pildora);
-  background: var(--sobre-noche-velo);
+  background: rgb(255 255 255 / 0.18);
 }
 
 .avanceBarra span {
@@ -98,8 +95,9 @@
   background: var(--dorado-degradado);
 }
 
+/* blanco translucido: el gris azulado no pasa 4.5:1 sobre el extremo claro de la tarjeta */
 .avanceTexto {
-  color: var(--sobre-noche-suave);
+  color: rgb(255 255 255 / 0.85);
   font-size: var(--texto-sm);
 }
 
@@ -107,10 +105,10 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   font-size: var(--texto-sm);
   line-height: 1.55;
-  color: var(--sobre-noche-suave);
+  color: rgb(255 255 255 / 0.85);
 }
 
 .cargando {

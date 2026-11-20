@@ -1,5 +1,4 @@
-.video,
-.imagen {
+.video {
   display: block;
   width: 100%;
   border-radius: var(--radio-md);
@@ -70,11 +69,105 @@
     width: 64px;
     height: 64px;
   }
+
+  .marcoImagen {
+    border-radius: var(--radio-lg);
+  }
+
+  .ampliacion {
+    padding: var(--esp-3);
+  }
+}
+
+/* la imagen en el mismo marco que el video: cabe completa, sin recortarse ni crecer a su tamano original */
+.marcoImagen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 72dvh;
+  overflow: hidden;
+  border-radius: var(--radio-xl);
+  background: var(--noche-900);
+  box-shadow: var(--sombra-hero);
 }
 
 .imagen {
-  height: auto;
-  background: var(--gris-100);
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ampliar {
+  position: absolute;
+  top: var(--esp-4);
+  right: var(--esp-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: 40px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: var(--radio-pildora);
+  background: rgb(15 31 61 / 0.72);
+  backdrop-filter: blur(8px);
+  color: var(--fondo);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.ampliar:hover {
+  background: var(--noche-900);
+}
+
+.ampliar:focus-visible,
+.cerrar:focus-visible {
+  outline: 2px solid var(--dorado);
+  outline-offset: 2px;
+}
+
+/* ampliada: ocupa la pantalla sobre un velo oscuro */
+.ampliacion {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: var(--esp-6);
+  border: 0;
+  background: transparent;
+}
+
+.ampliacion[open] {
+  display: grid;
+  place-items: center;
+}
+
+.ampliacion::backdrop {
+  background: rgb(15 31 61 / 0.88);
+}
+
+.imagenAmpliada {
+  max-width: 100%;
+  max-height: calc(100dvh - 2 * var(--esp-6));
+  border-radius: var(--radio-md);
+  object-fit: contain;
+}
+
+.cerrar {
+  position: fixed;
+  top: var(--esp-4);
+  right: var(--esp-4);
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--sobre-noche-linea);
+  border-radius: 50%;
+  background: var(--noche-900);
+  color: var(--fondo);
+  cursor: pointer;
 }
 
 .tarjeta {

@@ -140,7 +140,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--esp-12) var(--esp-10);
-  background: var(--acceso-brillo), var(--lienzo);
+  background: var(--lienzo-brillo), var(--lienzo);
 }
 
 .tarjeta {

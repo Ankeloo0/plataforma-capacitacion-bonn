@@ -1,5 +1,6 @@
-import { Download, ExternalLink, Play } from 'lucide-react';
+import { Download, ExternalLink, Maximize2, Play, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDialogoModal } from '../../../hooks/useDialogoModal';
 import type { Material } from '../types/contenido.types';
 import { detalleMaterial, TIPOS_MATERIAL } from '../utils/material';
 import styles from './VisorMaterial.module.css';
@@ -39,7 +40,7 @@ export function VisorMaterial({
     );
   }
   if (material.tipo === 'IMAGEN' && url) {
-    return <img className={styles.imagen} src={url} alt={material.titulo} onLoad={alTerminar} />;
+    return <Imagen key={material.id} url={url} titulo={material.titulo} alTerminar={alTerminar} />;
   }
   if (material.tipo === 'ARTICULO') {
     //el html ya viene limpio de la api con una lista permitida de etiquetas
@@ -167,6 +168,39 @@ function Video({
           </span>
         </button>
       )}
+    </div>
+  );
+}
+
+//la imagen cabe completa en el mismo marco 16:9 del video; ampliar la abre al tamano de la pantalla
+function Imagen({ url, titulo, alTerminar }: { url: string; titulo: string; alTerminar?: () => void }) {
+  const [ampliada, setAmpliada] = useState(false);
+  const dialogo = useDialogoModal(ampliada);
+
+  return (
+    <div className={styles.marcoImagen}>
+      <img className={styles.imagen} src={url} alt={titulo} onLoad={alTerminar} />
+      <button type="button" className={styles.ampliar} onClick={() => setAmpliada(true)}>
+        <Maximize2 size={16} strokeWidth={1.75} aria-hidden="true" />
+        Ampliar
+      </button>
+      <dialog
+        ref={dialogo}
+        className={styles.ampliacion}
+        aria-label={titulo}
+        onClose={() => setAmpliada(false)}
+        //un clic fuera de la imagen (en el fondo) tambien cierra
+        onClick={(e) => e.target === e.currentTarget && setAmpliada(false)}
+      >
+        {ampliada && (
+          <>
+            <img className={styles.imagenAmpliada} src={url} alt={titulo} />
+            <button type="button" className={styles.cerrar} onClick={() => setAmpliada(false)} aria-label="Cerrar imagen" autoFocus>
+              <X size={22} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }
