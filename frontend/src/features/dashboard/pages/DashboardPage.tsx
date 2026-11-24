@@ -1,12 +1,15 @@
-import { RotateCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo } from 'react';
+import { Download, RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Button } from '../../../components/ui/Button';
 import { Skeleton } from '../../../components/ui/Skeleton';
+import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
+import type { ApiError } from '../../../services/api/client';
 import { useAuthStore } from '../../auth/stores/auth.store';
+import { reportesService } from '../../reportes/services/reportes.service';
 import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
 import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
 import { FiltrosDashboard } from '../components/FiltrosDashboard';
@@ -95,6 +98,20 @@ export function DashboardPage() {
 
   const { vista, migas } = useNavegacionDesglose({ consulta, filtros, opciones: opciones.datos, alCambiar: cambiarFiltros });
 
+  //el reporte ejecutivo con lo que se ve: mismo alcance, periodo y filtros
+  const [exportando, setExportando] = useState(false);
+  async function exportar() {
+    setExportando(true);
+    try {
+      await reportesService.descargar('ejecutivo', consulta);
+      mostrarToast('Reporte descargado');
+    } catch (e) {
+      mostrarToast((e as ApiError).message, 'critico');
+    } finally {
+      setExportando(false);
+    }
+  }
+
   const de = nombreDelAlcance(seleccion, usuario?.rol === 'SUPERUSUARIO');
   const contenido = datos.datos;
 
@@ -114,6 +131,9 @@ export function DashboardPage() {
               <li>{plural(contenido.resumen.contexto.areasConEmpleados, 'área', 'áreas')}</li>
             </ul>
           )}
+          <Button variante="secundario" icono={Download} cargando={exportando} textoCargando="Generando…" onClick={exportar} className={styles.exportar}>
+            Exportar PDF
+          </Button>
         </div>
       </header>
 

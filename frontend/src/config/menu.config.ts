@@ -1,4 +1,4 @@
-import { Award, BookOpen, Building2, ChartNoAxesColumn, House, Layers, ShieldCheck, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Award, BookOpen, Building2, ChartNoAxesColumn, FileText, House, Layers, ShieldCheck, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { Perfil, Permiso, Rol } from '../features/auth/types/auth.types';
 import { puede } from '../utils/permisos';
 
@@ -20,6 +20,7 @@ export interface OpcionMenu {
 const OPCIONES: OpcionMenu[] = [
   { etiqueta: 'Dashboard', grupo: 'General', ruta: '/panel', icono: ChartNoAxesColumn, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['REPORTES_VER'] },
   { etiqueta: 'Inicio', grupo: 'General', ruta: '/panel', icono: House, roles: ['ADMIN'], sinPermiso: 'REPORTES_VER' },
+  { etiqueta: 'Reportes', grupo: 'General', ruta: '/reportes', icono: FileText, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['REPORTES_VER'] },
   { etiqueta: 'Empresas', grupo: 'Organización', ruta: '/empresas', icono: Building2, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Empleados', grupo: 'Organización', ruta: '/empleados', icono: Users, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['EMPLEADOS_VER'] },
   { etiqueta: 'Áreas y puestos', grupo: 'Organización', ruta: '/catalogo', icono: Layers, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CATALOGO_GESTIONAR'] },

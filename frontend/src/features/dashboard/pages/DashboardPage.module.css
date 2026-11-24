@@ -17,6 +17,11 @@
   font-weight: 600;
 }
 
+/* a la derecha del contexto; en celular baja a su propia linea */
+.exportar {
+  margin-left: auto;
+}
+
 /* el contexto del alcance, en pildoras de solo lectura */
 .contexto {
   display: flex;

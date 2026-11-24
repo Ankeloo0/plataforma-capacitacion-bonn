@@ -20,6 +20,7 @@ import { InicioEmpleadoPage } from '../features/inicio/pages/InicioEmpleadoPage'
 import { MarcasPage } from '../features/marcas/pages/MarcasPage';
 import { AvisosPage } from '../features/notificaciones/pages/AvisosPage';
 import { PerfilPage } from '../features/perfil/pages/PerfilPage';
+import { ReportesPage } from '../features/reportes/pages/ReportesPage';
 import { EmpleadoLayout } from '../layouts/EmpleadoLayout';
 import { PanelLayout } from '../layouts/PanelLayout';
 import { LayoutSegunRol } from './LayoutSegunRol';
@@ -82,6 +83,10 @@ const rutas: RouteObject[] = [
                   { path: '/empleados', element: <EmpleadosPage /> },
                   { path: '/empleados/:id', element: <EmpleadoPage /> },
                 ],
+              },
+              {
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['REPORTES_VER']} />,
+                children: [{ path: '/reportes', element: <ReportesPage /> }],
               },
               {
                 element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} />,

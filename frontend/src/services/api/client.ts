@@ -50,9 +50,21 @@ function aApiError(error: RespuestaDeError): ApiError {
   };
 }
 
+//en una descarga (responseType blob) el error tambien llega como blob: se lee el json para tener su mensaje
+async function leerErrorDeDescarga(error: RespuestaDeError): Promise<void> {
+  const data: unknown = error.response?.data;
+  if (!(data instanceof Blob) || !data.type.includes('json') || !error.response) return;
+  try {
+    error.response.data = JSON.parse(await data.text());
+  } catch {
+    //si no es json, queda el mensaje general
+  }
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: RespuestaDeError) => {
+  async (error: RespuestaDeError) => {
+    await leerErrorDeDescarga(error);
     const apiError = aApiError(error);
     if (apiError.statusCode === 401 && !RUTAS_SIN_REDIRECCION.includes(error.config?.url ?? '')) {
       manejarSesionExpirada?.();

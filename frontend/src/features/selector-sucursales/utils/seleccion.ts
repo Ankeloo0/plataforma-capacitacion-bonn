@@ -22,6 +22,6 @@ export function valorDeSeleccion(seleccion: Seleccion): string {
 //las pantallas que filtran con el selector; en las demas no se muestra, porque no haria nada.
 //el dashboard vive en /panel solo con "Ver reportes" (sin el permiso, /panel es el inicio)
 export function aplicaAlcance(ruta: string, conDashboard: boolean): boolean {
-  if (ruta === '/empleados' || ruta === '/certificados') return true;
+  if (ruta === '/empleados' || ruta === '/certificados' || ruta === '/reportes') return true;
   return ruta === '/panel' && conDashboard;
 }

@@ -1,0 +1,186 @@
+/* la lista de reportes a la izquierda y sus filtros a la derecha; en celular, uno debajo del otro */
+.contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  align-items: start;
+  gap: var(--esp-6);
+}
+
+.reportes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reporte {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-4) var(--esp-5);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-rapida) var(--curva-salida),
+    background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.reporte:hover {
+  border-color: var(--borde);
+}
+
+.reporte:has(input:checked) {
+  border-color: var(--color-marca);
+  background: var(--color-marca-tinte);
+}
+
+/* el radio queda para el teclado y el lector de pantalla; se ve la tarjeta */
+.reporte input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reporte:has(input:focus-visible) {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.icono {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--texto-terciario);
+}
+
+.reporte:has(input:checked) .icono {
+  color: var(--color-marca);
+}
+
+.titulo {
+  display: block;
+  font-weight: 600;
+}
+
+.descripcion {
+  display: block;
+  margin-top: var(--esp-1);
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  line-height: 1.4;
+}
+
+.panel {
+  --relleno-tarjeta: var(--esp-6);
+  position: sticky;
+  top: var(--esp-6);
+}
+
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.alcance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  margin: 0;
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-md);
+  background: var(--fondo-secundario);
+  font-weight: 600;
+}
+
+.alcanceEtiqueta {
+  color: var(--texto-secundario);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  letter-spacing: var(--espaciado-versalitas);
+  text-transform: uppercase;
+}
+
+.ayuda {
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  font-weight: 400;
+}
+
+.periodo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.fechas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-3);
+}
+
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-sm);
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.casilla:hover {
+  background: var(--fondo-secundario);
+}
+
+.casilla:has(input:checked) {
+  background: var(--color-marca-tinte);
+}
+
+.casilla input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-marca);
+  cursor: pointer;
+}
+
+.casillaNombre {
+  display: block;
+  font-weight: 600;
+}
+
+.casillaDescripcion {
+  display: block;
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+}
+
+.descargar {
+  align-self: flex-start;
+}
+
+@media (max-width: 1023px) {
+  .contenido {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    position: static;
+  }
+}
+
+@media (max-width: 639px) {
+  .fechas {
+    grid-template-columns: 1fr;
+  }
+
+  .descargar {
+    align-self: stretch;
+  }
+}
