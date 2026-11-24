@@ -23,6 +23,7 @@ import { envValidationSchema } from './config/env.validation.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MarcasModule } from './modules/marcas/marcas.module.js';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module.js';
+import { ReportesModule } from './modules/reportes/reportes.module.js';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { NotificacionesModule } from './modules/notificaciones/notificaciones.mo
     AprendizajeModule,
     NotificacionesModule,
     DashboardModule,
+    ReportesModule,
   ],
   // Se ejecutan en este orden: sesion, contrasena temporal, rol y permiso
   providers: [

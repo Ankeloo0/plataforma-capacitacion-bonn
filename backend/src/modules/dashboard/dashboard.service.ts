@@ -125,7 +125,7 @@ export class DashboardService {
   }
 
   //sin fechas, el mes en curso; con una sola, se rechaza para no adivinar la otra
-  private periodo(f: DashboardFiltrosDto): Periodo {
+  periodo(f: DashboardFiltrosDto): Periodo {
     if (!f.desde && !f.hasta) return mesEnCurso(hoyEn(this.zonaHoraria));
     if (!f.desde || !f.hasta) {
       throw new UnprocessableEntityException({ message: 'Indica la fecha inicial y la final.', code: 'PERIODO_INCOMPLETO' });
@@ -141,7 +141,7 @@ export class DashboardService {
   }
 
   //404 y no 403, para no revelar que la sucursal existe
-  private exigirSucursalEnAlcance(f: DashboardFiltrosDto, actor: UsuarioSesion): void {
+  exigirSucursalEnAlcance(f: DashboardFiltrosDto, actor: UsuarioSesion): void {
     if (f.sucursalId && !alcanceIncluye(actor.alcance, f.sucursalId)) {
       throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
     }

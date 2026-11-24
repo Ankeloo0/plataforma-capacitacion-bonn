@@ -35,6 +35,8 @@ export function rango(columna: string, periodo: Periodo, params: unknown[]): str
           AND ${columna} < ($${params.length}::date + 1)::timestamp AT TIME ZONE ${tz}`;
 }
 
+export const NOMBRE = `concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno)`;
+
 //el curso de una evaluacion: la final lo tiene directo; la de un tema, por su tema
 const CURSO_DE_EVALUACION = 'coalesce(ev.curso_id, te.curso_id)';
 
@@ -86,3 +88,31 @@ export const INTENTOS = `FROM intentos i
 export const COLUMNAS_ASIGNACION: Columnas = { sucursal: 'v.sucursal_id', area: 'p.area_id', puesto: 'e.puesto_id', curso: 'v.curso_id' };
 export const COLUMNAS_CERTIFICADO: Columnas = { sucursal: 'u.sucursal_id', area: 'p.area_id', puesto: 'e.puesto_id', curso: 'ce.curso_id' };
 export const COLUMNAS_INTENTO: Columnas = { sucursal: 'u.sucursal_id', area: 'p.area_id', puesto: 'e.puesto_id', curso: CURSO_DE_EVALUACION };
+
+//la evaluacion cuenta si tiene preguntas activas y no menos de las que pide por intento (como en el avance del empleado)
+const PRESENTABLE = `(SELECT count(*) FROM preguntas pr WHERE pr.evaluacion_id = ev.id AND pr.activo)
+                     >= greatest(1, coalesce(ev.preguntas_por_intento, 1))`;
+
+//avance de cada asignacion como lo ve el empleado: materiales completados y evaluaciones aprobadas
+//sobre lo visible, y 100 con certificado. va despues de asignaciones()
+export const AVANCE = `conteo AS (
+    SELECT a.empleado_id, a.curso_id, a.completada,
+           (SELECT count(*) FROM materiales m JOIN temas t ON t.id = m.tema_id
+            WHERE t.curso_id = a.curso_id AND t.activo AND m.activo) AS materiales,
+           (SELECT count(*) FROM progreso_materiales pm
+            JOIN materiales m ON m.id = pm.material_id AND m.activo JOIN temas t ON t.id = m.tema_id AND t.activo
+            WHERE t.curso_id = a.curso_id AND pm.empleado_id = a.empleado_id AND pm.completado_en IS NOT NULL) AS hechos,
+           (SELECT count(*) FROM evaluaciones ev LEFT JOIN temas t ON t.id = ev.tema_id
+            WHERE (ev.curso_id = a.curso_id OR (t.curso_id = a.curso_id AND t.activo)) AND ${PRESENTABLE}) AS evaluaciones,
+           (SELECT count(*) FROM evaluaciones ev LEFT JOIN temas t ON t.id = ev.tema_id
+            WHERE (ev.curso_id = a.curso_id OR (t.curso_id = a.curso_id AND t.activo)) AND ${PRESENTABLE}
+              AND EXISTS (SELECT 1 FROM intentos i WHERE i.evaluacion_id = ev.id AND i.empleado_id = a.empleado_id AND i.aprobado)) AS aprobadas
+    FROM asig a
+  ),
+  avance AS (
+    SELECT empleado_id, curso_id,
+           CASE WHEN completada THEN 100
+                WHEN materiales + evaluaciones = 0 THEN 0
+                ELSE floor((hechos + aprobadas) * 100.0 / (materiales + evaluaciones)) END AS avance
+    FROM conteo
+  )`;

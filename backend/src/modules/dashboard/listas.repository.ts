@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import type { DashboardFiltrosDto, Periodo } from './dto/dashboard.dto.js';
-import { asignaciones, COLUMNAS_ASIGNACION, COLUMNAS_INTENTO, condiciones, INTENTOS, rango } from './dashboard.sql.js';
+import { asignaciones, AVANCE, COLUMNAS_ASIGNACION, COLUMNAS_INTENTO, condiciones, INTENTOS, NOMBRE, rango } from './dashboard.sql.js';
 
 //cuantas filas trae cada lista y los minimos para no senalar con pocos casos
 const TOP = 5;
@@ -11,12 +11,6 @@ const MINIMO_ASIGNACIONES = 5;
 const MINIMO_INTENTOS = 5;
 //en proceso y sin actividad en estos dias cuenta como abandono
 const DIAS_SIN_ACTIVIDAD = 30;
-
-const NOMBRE = `concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno)`;
-
-//la evaluacion cuenta si tiene preguntas activas y no menos de las que pide por intento (como en el avance del empleado)
-const PRESENTABLE = `(SELECT count(*) FROM preguntas pr WHERE pr.evaluacion_id = ev.id AND pr.activo)
-                     >= greatest(1, coalesce(ev.preguntas_por_intento, 1))`;
 
 export interface CursoPorVencer {
   id: string;
@@ -216,26 +210,10 @@ export class ListasRepository {
     params.push(TOP);
     return this.dataSource.query(
       `WITH ${asignaciones(donde)},
-       conteo AS (
-         SELECT a.empleado_id, a.completada,
-                (SELECT count(*) FROM materiales m JOIN temas t ON t.id = m.tema_id
-                 WHERE t.curso_id = a.curso_id AND t.activo AND m.activo) AS materiales,
-                (SELECT count(*) FROM progreso_materiales pm
-                 JOIN materiales m ON m.id = pm.material_id AND m.activo JOIN temas t ON t.id = m.tema_id AND t.activo
-                 WHERE t.curso_id = a.curso_id AND pm.empleado_id = a.empleado_id AND pm.completado_en IS NOT NULL) AS hechos,
-                (SELECT count(*) FROM evaluaciones ev LEFT JOIN temas t ON t.id = ev.tema_id
-                 WHERE (ev.curso_id = a.curso_id OR (t.curso_id = a.curso_id AND t.activo)) AND ${PRESENTABLE}) AS evaluaciones,
-                (SELECT count(*) FROM evaluaciones ev LEFT JOIN temas t ON t.id = ev.tema_id
-                 WHERE (ev.curso_id = a.curso_id OR (t.curso_id = a.curso_id AND t.activo)) AND ${PRESENTABLE}
-                   AND EXISTS (SELECT 1 FROM intentos i WHERE i.evaluacion_id = ev.id AND i.empleado_id = a.empleado_id AND i.aprobado)) AS aprobadas
-         FROM asig a
-       ),
+       ${AVANCE},
        por_empleado AS (
-         SELECT empleado_id, count(*)::int AS cursos,
-                avg(CASE WHEN completada THEN 100
-                         WHEN materiales + evaluaciones = 0 THEN 0
-                         ELSE floor((hechos + aprobadas) * 100.0 / (materiales + evaluaciones)) END)::float AS avance
-         FROM conteo GROUP BY empleado_id
+         SELECT empleado_id, count(*)::int AS cursos, avg(avance)::float AS avance
+         FROM avance GROUP BY empleado_id
        )
        SELECT e.id, ${NOMBRE} AS nombre, p.nombre AS puesto, s.nombre AS sucursal, round(pe.avance)::int AS avance, pe.cursos
        FROM por_empleado pe

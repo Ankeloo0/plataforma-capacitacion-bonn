@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import path from 'node:path';
-import pdfmake from 'pdfmake';
+import type pdfmake from 'pdfmake';
 import type { Column, TDocumentDefinitions } from 'pdfmake/interfaces.js';
+import { configurarPdfmake } from '../../common/utils/pdfmake.js';
 import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 
 export interface DatosCertificadoPdf {
@@ -32,8 +32,6 @@ const GRIS_600 = '#4c535b';
 const GRIS_900 = '#131c24';
 //el mismo degradado de la interfaz, con sus colores a la misma distancia
 const DEGRADADO = ['#9f472a', '#c47844', '#c5925f', '#497398', '#6aa9d3', '#652b46'];
-
-const FUENTES = path.resolve('assets/fonts');
 
 const imagen = (contenido: Buffer) => `data:image/png;base64,${contenido.toString('base64')}`;
 
@@ -97,20 +95,15 @@ function plantillaCertificado(d: DatosCertificadoPdf, zonaHoraria: string): TDoc
 @Injectable()
 export class CertificadoPdfService {
   private readonly zonaHoraria: string;
+  private readonly pdfmake: typeof pdfmake;
 
   constructor(config: ConfigService) {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
-    //las imagenes van en la plantilla: nada de lo que lleva un certificado puede pedir una url o un archivo
-    pdfmake.setUrlAccessPolicy(() => false);
-    pdfmake.setLocalAccessPolicy((ruta) => path.resolve(ruta).startsWith(FUENTES));
-    pdfmake.setFonts({
-      Figtree: { normal: path.join(FUENTES, 'Figtree-Regular.ttf') },
-      Spectral: { normal: path.join(FUENTES, 'Spectral-Medium.ttf') },
-    });
+    this.pdfmake = configurarPdfmake();
   }
 
   //se genera en memoria y no se guarda
   generar(datos: DatosCertificadoPdf): Promise<Buffer> {
-    return pdfmake.createPdf(plantillaCertificado(datos, this.zonaHoraria)).getBuffer();
+    return this.pdfmake.createPdf(plantillaCertificado(datos, this.zonaHoraria)).getBuffer();
   }
 }
