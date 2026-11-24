@@ -145,18 +145,18 @@ describe('Reportes en PDF y Excel', () => {
       'Indicadores',
       'Por empresa',
       'Certificados y horas por mes',
-      'Cursos por vencer en los próxim',
+      'Cursos por vencer en los',
       'Empleados rezagados',
       'Cursos con menor finalización',
       'Cursos con abandono (en proceso',
-      'Evaluaciones con más reprobació',
+      'Evaluaciones con más',
       'Materiales más consultados',
       'Empleados con mayor avance',
     ]);
     expect((await leer('historial-empleado', { empleadoId: e1.empleadoId })).worksheets).toHaveLength(5);
 
     const hoja = (await leer('certificados')).worksheets[0];
-    const titulos = (hoja.views[0] as { ySplit: number }).ySplit;
+    const titulos = Number(/\d+/.exec(hoja.autoFilter as string)?.[0]);
     expect(hoja.getRow(titulos + 1).getCell(7).value).toBe(2.5);
   });
 

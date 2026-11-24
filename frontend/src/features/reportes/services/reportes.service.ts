@@ -25,7 +25,8 @@ function guardarArchivo(contenido: Blob, nombre: string): void {
   document.body.append(enlace);
   enlace.click();
   enlace.remove();
-  URL.revokeObjectURL(url);
+  //algunos navegadores leen el blob despues del clic; liberarlo de inmediato puede dejar el archivo vacio
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export const reportesService = {

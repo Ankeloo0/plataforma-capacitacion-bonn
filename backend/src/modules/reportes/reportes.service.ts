@@ -34,11 +34,11 @@ import type {
 } from './dto/reporte.dto.js';
 import { ReporteExcelService } from './reporte-excel.service.js';
 import { ReportePdfService } from './reporte-pdf.service.js';
-import { type DatosEmpleado, ReportesRepository, type SucursalIncluida } from './reportes.repository.js';
+import { type DatosEmpleado, type NombresDeFiltros, ReportesRepository, type SucursalIncluida } from './reportes.repository.js';
 
 //un pdf mas largo pesa y nadie lo lee: para eso esta el excel.
 //el excel tambien tiene tope, para no armar en memoria un libro sin fin
-export const LIMITE_FILAS: Record<FormatoReporte, number> = { pdf: 2000, xlsx: 100_000 };
+export const LIMITE_FILAS: Record<FormatoReporte, number> = { pdf: 2000, xlsx: 20_000 };
 
 const TIPO_CONTENIDO: Record<FormatoReporte, string> = {
   pdf: 'application/pdf',
@@ -47,7 +47,7 @@ const TIPO_CONTENIDO: Record<FormatoReporte, string> = {
 
 const EMPLEADOS_ENCONTRADOS = 20;
 
-export const TITULOS: Record<TipoReporte, string> = {
+const TITULOS: Record<TipoReporte, string> = {
   ejecutivo: 'Dashboard ejecutivo',
   'avance-empleados': 'Avance por empleado',
   'avance-areas': 'Avance por área',
@@ -231,30 +231,34 @@ export class ReportesService {
 
   private async encabezado(tipo: TipoReporte, ctx: Contexto, empleado?: DatosEmpleado): Promise<EncabezadoReporte> {
     const { f, actor, periodo } = ctx;
-    const usa = FILTROS[tipo];
     const [nombres, sucursales] = await Promise.all([
       this.reportesRepository.nombres(actor.id, f),
       empleado
         ? Promise.resolve<SucursalIncluida[]>([{ empresa: empleado.empresa, marca: empleado.marca, sucursal: empleado.sucursal }])
         : this.reportesRepository.sucursalesIncluidas(filtroDeSucursales(tipo, f), actor.alcance),
     ]);
-    const filtros: [string, string][] = [];
-    if (usa.includes('periodo')) filtros.push(['Periodo', `${fecha(periodo.desde)} al ${fecha(periodo.hasta)}`]);
-    if (usa.includes('area') && nombres.area) filtros.push(['Área', nombres.area]);
-    if (usa.includes('puesto') && nombres.puesto) filtros.push(['Puesto', nombres.puesto]);
-    if (usa.includes('curso') && nombres.curso) filtros.push(['Curso', nombres.curso]);
-    if (usa.includes('bajas')) filtros.push(['Empleados dados de baja', f.incluirBajas ? 'Incluidos' : 'No incluidos']);
     const variasEmpresas = new Set(sucursales.map((s) => s.empresa)).size > 1;
     return {
       generadoEn: new Date(),
       generadoPor: nombres.generadoPor,
-      filtros,
+      filtros: filtrosDelEncabezado(FILTROS[tipo], f, periodo, nombres),
       empresas: [...new Set(sucursales.map((s) => s.empresa))],
       marcas: [...new Set(sucursales.flatMap((s) => (s.marca ? [s.marca] : [])))].sort((a, b) => a.localeCompare(b, 'es')),
       //con varias empresas, dos sucursales pueden llamarse igual
       sucursales: sucursales.map((s) => (variasEmpresas ? `${s.sucursal} (${s.empresa})` : s.sucursal)),
     };
   }
+}
+
+//solo los filtros que usa el reporte, y de esos los que se eligieron
+function filtrosDelEncabezado(usa: Filtro[], f: ReporteQueryDto, periodo: Periodo, nombres: NombresDeFiltros): [string, string][] {
+  const filtros: [string, string][] = [];
+  if (usa.includes('periodo')) filtros.push(['Periodo', `${fecha(periodo.desde)} al ${fecha(periodo.hasta)}`]);
+  if (usa.includes('area') && nombres.area) filtros.push(['Área', nombres.area]);
+  if (usa.includes('puesto') && nombres.puesto) filtros.push(['Puesto', nombres.puesto]);
+  if (usa.includes('curso') && nombres.curso) filtros.push(['Curso', nombres.curso]);
+  if (usa.includes('bajas')) filtros.push(['Empleados dados de baja', f.incluirBajas ? 'Incluidos' : 'No incluidos']);
+  return filtros;
 }
 
 //como en el dashboard: el siguiente nivel de lo elegido; un puesto ya no se desglosa

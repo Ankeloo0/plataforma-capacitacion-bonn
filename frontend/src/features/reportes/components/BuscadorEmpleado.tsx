@@ -28,7 +28,7 @@ function Empleado({ empleado }: { empleado: EmpleadoEncontrado }) {
   );
 }
 
-// El historial es de un empleado: se busca por nombre o numero, tambien entre los dados de baja
+//el historial es de un empleado: se busca por nombre o numero, tambien entre los dados de baja
 export function BuscadorEmpleado({ sucursales, elegido, alElegir }: BuscadorEmpleadoProps) {
   const [texto, setTexto] = useState('');
   const resultados = useConsulta(

@@ -38,8 +38,7 @@ const NIVELES: { valor: NivelComparativo; etiqueta: string }[] = [
   { valor: 'sucursal', etiqueta: 'Entre sucursales' },
 ];
 
-// Generador de reportes en PDF y Excel. Empresa, marca y sucursal vienen de la barra superior;
-// cada reporte muestra solo los filtros que usa
+//empresa, marca y sucursal vienen de la barra superior; cada reporte muestra solo los filtros que usa
 export function ReportesPage() {
   const usuario = useAuthStore((s) => s.usuario);
   const esSuperusuario = usuario?.rol === 'SUPERUSUARIO';
@@ -49,7 +48,9 @@ export function ReportesPage() {
 
   const [tipo, setTipo] = useState<TipoReporte>('ejecutivo');
   const [filtros, setFiltros] = useState<FiltrosReporte>(FILTROS_INICIALES);
-  const [empleado, setEmpleado] = useState<EmpleadoEncontrado | null>(null);
+  //se guarda con las sucursales en que se eligio: si cambia la barra superior, ya no cuenta
+  const [eleccion, setEleccion] = useState<{ empleado: EmpleadoEncontrado; sucursales: typeof sucursales } | null>(null);
+  const empleado = eleccion?.sucursales === sucursales ? eleccion.empleado : null;
   //el formato que se esta generando; mientras, ningun boton se puede volver a presionar
   const [descargando, setDescargando] = useState<FormatoReporte | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +68,10 @@ export function ReportesPage() {
   const areas = opciones.datos?.areas ?? [];
   const puestos = (opciones.datos?.puestos ?? []).filter((p) => !filtros.areaId || p.areaId === filtros.areaId);
   const cursos = opciones.datos?.cursos ?? [];
+
+  //si cambia la barra superior y el curso ya no esta entre las opciones, no se filtra con algo que no se ve
+  const cursoFuera = opciones.estado === 'listo' && !opciones.datos.cursos.some((c) => c.id === filtros.cursoId);
+  const cursoId = cursoFuera ? '' : filtros.cursoId;
 
   const cambiar = (cambios: Partial<FiltrosReporte>) => {
     setError(null);
@@ -90,7 +95,7 @@ export function ReportesPage() {
         periodo: usa('periodo') ? periodo : undefined,
         areaId: usa('area') ? filtros.areaId : undefined,
         puestoId: usa('puesto') ? filtros.puestoId : undefined,
-        cursoId: usa('curso') ? filtros.cursoId : undefined,
+        cursoId: usa('curso') ? cursoId : undefined,
         incluirBajas: usa('bajas') ? filtros.incluirBajas : undefined,
         empleadoId: usa('empleado') ? empleado?.id : undefined,
         nivel: usa('nivel') ? filtros.nivel : undefined,
@@ -198,7 +203,7 @@ export function ReportesPage() {
                 etiqueta="Curso"
                 textoVacio="Todos los cursos"
                 opciones={cursos.map((c) => ({ valor: c.id, etiqueta: c.titulo }))}
-                value={filtros.cursoId}
+                value={cursoId}
                 onChange={(e) => cambiar({ cursoId: e.target.value })}
               />
             )}
@@ -219,7 +224,7 @@ export function ReportesPage() {
                 elegido={empleado}
                 alElegir={(e) => {
                   setError(null);
-                  setEmpleado(e);
+                  setEleccion(e ? { empleado: e, sucursales } : null);
                 }}
               />
             )}

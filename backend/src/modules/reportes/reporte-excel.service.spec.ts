@@ -39,9 +39,11 @@ describe('ReporteExcelService', () => {
     await libro.xlsx.load((await servicio.generar(r)) as unknown as ExcelJS.Buffer);
     return libro;
   };
+  //leido del archivo, el filtro llega como texto: A12:G14
+  const filaTitulos = (hoja: ExcelJS.Worksheet) => Number(/\d+/.exec(hoja.autoFilter as string)?.[0]);
   const textos = (hoja: ExcelJS.Worksheet) => hoja.getSheetValues().flat().filter((v) => typeof v === 'string');
 
-  it('una tabla va en una hoja con el encabezado, la fila de títulos fija y filtros', async () => {
+  it('una tabla va en una hoja con el encabezado y filtros en la fila de títulos, sin fijarla', async () => {
     const libro = await leer(reporte([{ tipo: 'datos', titulo: 'Resumen', datos: [['Certificados', '2']] }, certificados]));
     expect(libro.worksheets.map((h) => h.name)).toEqual(['Certificados emitidos']);
     const hoja = libro.worksheets[0];
@@ -49,15 +51,13 @@ describe('ReporteExcelService', () => {
       expect.arrayContaining(['Certificados emitidos', 'Generado', 'Periodo', '01/11/2026 al 30/11/2026', 'Empresas', 'Grupo Bonn', 'Sucursales', 'Bonn Oaxaca', 'Resumen']),
     );
     expect(textos(hoja).find((t) => t.includes('Laura Peña'))).toContain('24 de noviembre de 2026');
-    const filaTitulos = hoja.views[0] as { state: string; ySplit: number };
-    expect(filaTitulos.state).toBe('frozen');
-    expect(hoja.getRow(filaTitulos.ySplit).getCell(1).value).toBe('Núm.');
-    expect(hoja.autoFilter).toBeTruthy();
+    expect(hoja.views ?? []).toEqual([]);
+    expect(hoja.getRow(filaTitulos(hoja)).getCell(1).value).toBe('Núm.');
   });
 
   it('el número de empleado sigue siendo texto; fechas, números y porcentajes van como tales', async () => {
     const hoja = (await leer(reporte([certificados]))).worksheets[0];
-    const fila = hoja.getRow((hoja.views[0] as { ySplit: number }).ySplit + 1);
+    const fila = hoja.getRow(filaTitulos(hoja) + 1);
     expect(fila.getCell(1).value).toBe('00123');
     expect(fila.getCell(2).value).toEqual(new Date('2026-11-03T00:00:00Z'));
     expect(fila.getCell(2).numFmt).toBe('dd/mm/yyyy');
@@ -74,10 +74,11 @@ describe('ReporteExcelService', () => {
         tabla('Cursos con abandono (en proceso, sin actividad en 30 días)'),
         tabla('Cursos con abandono (en proceso, sin actividad en 30 días)'),
         tabla('Avance: 1/2'),
+        tabla("'Cursos' de Juan"),
       ]),
     );
     const nombres = libro.worksheets.map((h) => h.name);
-    expect(nombres).toEqual(['Indicadores', 'Cursos con abandono (en proceso', 'Cursos con abandono (en pro (2)', 'Avance  1 2']);
+    expect(nombres).toEqual(['Indicadores', 'Cursos con abandono (en proceso', 'Cursos con abandono (en (2)', 'Avance  1 2', 'Cursos  de Juan']);
     expect(nombres.every((n) => n.length <= 31)).toBe(true);
   });
 

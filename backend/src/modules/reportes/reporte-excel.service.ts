@@ -8,9 +8,18 @@ const AZUL_MARCA = 'FF225380';
 const GRIS_600 = 'FF4C535B';
 const FONDO_TITULOS = 'FFEEF1F4';
 const ANCHO_MAXIMO = 60;
-//excel no acepta mas de 31 caracteres ni estos en el nombre de una hoja
+//excel no acepta mas de 31 caracteres ni estos en el nombre de una hoja (el apostrofo, al inicio o al final)
 const LARGO_NOMBRE_HOJA = 31;
-const PROHIBIDOS_EN_HOJA = /[[\]:*?/\\]/g;
+const PROHIBIDOS_EN_HOJA = /[[\]:*?/\\']/g;
+
+//corta en el ultimo espacio para no dejar una palabra a medias
+function recortar(texto: string, largo: number): string {
+  if (texto.length <= largo) return texto;
+  const corte = texto.slice(0, largo);
+  if (!/[\p{L}\p{N}]/u.test(texto[largo])) return corte.trimEnd();
+  const espacio = corte.lastIndexOf(' ');
+  return (espacio > 0 ? corte.slice(0, espacio) : corte).trimEnd();
+}
 
 //numeros y fechas como tales: se pueden sumar, ordenar y filtrar sin arreglarlos
 export function valorCelda(valor: Celda, tipo: Columna['tipo']): ExcelJS.CellValue {
@@ -26,11 +35,11 @@ const FORMATOS: Partial<Record<NonNullable<Columna['tipo']>, string>> = {
 };
 
 function nombreDeHoja(titulo: string, usados: Set<string>): string {
-  const base = titulo.replace(PROHIBIDOS_EN_HOJA, ' ').trim().slice(0, LARGO_NOMBRE_HOJA) || 'Reporte';
+  const base = recortar(titulo.replace(PROHIBIDOS_EN_HOJA, ' ').trim(), LARGO_NOMBRE_HOJA) || 'Reporte';
   let nombre = base;
   for (let i = 2; usados.has(nombre.toLowerCase()); i++) {
     const sufijo = ` (${i})`;
-    nombre = base.slice(0, LARGO_NOMBRE_HOJA - sufijo.length) + sufijo;
+    nombre = recortar(base, LARGO_NOMBRE_HOJA - sufijo.length) + sufijo;
   }
   usados.add(nombre.toLowerCase());
   return nombre;
@@ -67,8 +76,8 @@ function escribirDatos(hoja: ExcelJS.Worksheet, s: SeccionDatos): void {
   hoja.addRow([]);
 }
 
-//la fila de titulos queda fija y con filtros cuando la tabla es lo unico de la hoja
-function escribirTabla(hoja: ExcelJS.Worksheet, s: SeccionTabla, fijar: boolean): void {
+//filtros en la fila de titulos cuando la tabla es lo unico de la hoja. sin fijarla: arriba esta el encabezado y quedaria fijo con ella
+function escribirTabla(hoja: ExcelJS.Worksheet, s: SeccionTabla, filtrar: boolean): void {
   escribirTitulo(hoja, s.titulo);
   if (!s.filas.length) {
     hoja.addRow([s.vacio]).font = { italic: true, color: { argb: GRIS_600 } };
@@ -87,8 +96,7 @@ function escribirTabla(hoja: ExcelJS.Worksheet, s: SeccionTabla, fijar: boolean)
       if (formato) agregada.getCell(i + 1).numFmt = formato;
     });
   }
-  if (fijar) {
-    hoja.views = [{ state: 'frozen', ySplit: titulos.number }];
+  if (filtrar) {
     hoja.autoFilter = { from: { row: titulos.number, column: 1 }, to: { row: titulos.number + s.filas.length, column: s.columnas.length } };
   }
   hoja.addRow([]);
@@ -120,7 +128,7 @@ function escribirSecciones(hoja: ExcelJS.Worksheet, secciones: SeccionReporte[])
 }
 
 //con una sola tabla, todo va en una hoja; con varias (ejecutivo e historial), una hoja por seccion
-export function libroReporte(r: Reporte, zonaHoraria: string): ExcelJS.Workbook {
+function libroReporte(r: Reporte, zonaHoraria: string): ExcelJS.Workbook {
   const libro = new ExcelJS.Workbook();
   libro.creator = r.encabezado.generadoPor;
   libro.created = r.encabezado.generadoEn;

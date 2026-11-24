@@ -3,7 +3,7 @@ import { ABooleano, Recortar } from '../../../common/utils/transformaciones.js';
 import type { FiltroSucursales } from '../../../common/utils/filtro-sucursales.js';
 import { DashboardFiltrosDto } from '../../dashboard/dto/dashboard.dto.js';
 
-export const TIPOS_REPORTE = [
+const TIPOS_REPORTE = [
   'ejecutivo',
   'avance-empleados',
   'avance-areas',

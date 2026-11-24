@@ -17,7 +17,7 @@ import type { CursoDelEmpleado, DatosEmpleado, FilaAvanceEmpleado, FilaCertifica
 const numero = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 });
 
 //porcentaje con un decimal; sin total no hay porcentaje
-export function porcentaje(p: Proporcion): number | null {
+function porcentaje(p: Proporcion): number | null {
   return p.total ? Math.round((p.parte * 1000) / p.total) / 10 : null;
 }
 

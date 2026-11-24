@@ -99,7 +99,7 @@ function datos(s: SeccionDatos): Content[] {
 
 const seccion = (s: SeccionReporte): Content[] => (s.tipo === 'tabla' ? tabla(s) : datos(s));
 
-export function plantillaReporte(r: Reporte, zonaHoraria: string): TDocumentDefinitions {
+function plantillaReporte(r: Reporte, zonaHoraria: string): TDocumentDefinitions {
   return {
     pageSize: 'A4',
     pageOrientation: 'landscape',

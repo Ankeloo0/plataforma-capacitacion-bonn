@@ -34,7 +34,7 @@ describe('ReportesService', () => {
     expect(pendientes).toHaveBeenCalledWith({ formato: 'pdf' }, admin.alcance, expect.any(String), LIMITE_FILAS_PDF + 1);
   });
 
-  it('en excel el límite es de 100,000 filas y el pdf sugiere descargarlo en excel', async () => {
+  it('en excel el límite es de 20,000 filas y el pdf sugiere descargarlo en excel', async () => {
     const { servicio, pendientes } = crear(LIMITE_FILAS_PDF + 1);
     await expect(servicio.datos('pendientes', { formato: 'pdf' }, admin)).rejects.toMatchObject({
       response: { message: expect.stringContaining('Descárgalo en Excel') },

@@ -1,7 +1,7 @@
 import type { DefinicionReporte } from '../types/reportes.types';
 
 //los 9 reportes y los filtros que usa cada uno (los mismos que acepta la api)
-export const REPORTES: DefinicionReporte[] = [
+const REPORTES: DefinicionReporte[] = [
   {
     tipo: 'ejecutivo',
     titulo: 'Dashboard ejecutivo',

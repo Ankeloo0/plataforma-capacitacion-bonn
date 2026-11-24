@@ -33,7 +33,7 @@ export class ReportesController {
       'Se genera al pedirlo y no se guarda. Usa los filtros del dashboard; el administrador solo obtiene datos de sus sucursales. ' +
       'historial-empleado pide empleadoId (422 EMPLEADO_REQUERIDO; fuera del alcance, 404). comparativo, solo el superusuario (403), ' +
       'por empresa, marca o sucursal con nivel. incluirBajas aplica a evaluaciones y certificados. ' +
-      'Más de 2,000 filas en PDF o de 100,000 en Excel responde 422 REPORTE_DEMASIADO_GRANDE.',
+      'Más de 2,000 filas en PDF o de 20,000 en Excel responde 422 REPORTE_DEMASIADO_GRANDE.',
   })
   @ApiProduces('application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   @Get(':tipo')
