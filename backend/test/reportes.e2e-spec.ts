@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import request from 'supertest';
 import { PERMISOS } from '../src/common/constants/permisos.js';
 import { ROLES } from '../src/common/constants/roles.js';
@@ -19,7 +20,7 @@ import {
 } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
-describe('Reportes en PDF', () => {
+describe('Reportes en PDF y Excel', () => {
   let e2e: AppE2e;
   let superCookie: string;
   let superusuario: UsuarioSesion;
@@ -124,6 +125,39 @@ describe('Reportes en PDF', () => {
     }
     const historial = await descargar('historial-empleado', superCookie, { empleadoId: e1.empleadoId }).expect(200);
     expect((historial.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+  });
+
+  it('los mismos reportes salen en Excel; el ejecutivo, una hoja por sección', async () => {
+    const { e1 } = await escenario();
+    const tipos = ['ejecutivo', 'avance-empleados', 'avance-areas', 'evaluaciones', 'cursos-completados', 'pendientes', 'certificados', 'comparativo'];
+    const leer = async (tipo: string, query: Record<string, string> = {}) => {
+      const res = await descargar(tipo, superCookie, { formato: 'xlsx', ...query }).expect(200);
+      expect(res.headers['content-type']).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      expect(res.headers['content-disposition']).toMatch(new RegExp(`filename="reporte-${tipo}-\\d{4}-\\d{2}-\\d{2}\\.xlsx"$`));
+      const libro = new ExcelJS.Workbook();
+      //los tipos de exceljs son anteriores al Buffer actual de node
+      await libro.xlsx.load(res.body as ExcelJS.Buffer);
+      return libro;
+    };
+    for (const tipo of tipos) await leer(tipo);
+
+    expect((await leer('ejecutivo')).worksheets.map((h) => h.name)).toEqual([
+      'Indicadores',
+      'Por empresa',
+      'Certificados y horas por mes',
+      'Cursos por vencer en los próxim',
+      'Empleados rezagados',
+      'Cursos con menor finalización',
+      'Cursos con abandono (en proceso',
+      'Evaluaciones con más reprobació',
+      'Materiales más consultados',
+      'Empleados con mayor avance',
+    ]);
+    expect((await leer('historial-empleado', { empleadoId: e1.empleadoId })).worksheets).toHaveLength(5);
+
+    const hoja = (await leer('certificados')).worksheets[0];
+    const titulos = (hoja.views[0] as { ySplit: number }).ySplit;
+    expect(hoja.getRow(titulos + 1).getCell(7).value).toBe(2.5);
   });
 
   it('el encabezado lleva quién lo generó, los filtros y las empresas, marcas y sucursales incluidas', async () => {

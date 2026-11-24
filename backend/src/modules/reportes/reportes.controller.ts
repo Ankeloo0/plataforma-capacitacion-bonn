@@ -33,9 +33,9 @@ export class ReportesController {
       'Se genera al pedirlo y no se guarda. Usa los filtros del dashboard; el administrador solo obtiene datos de sus sucursales. ' +
       'historial-empleado pide empleadoId (422 EMPLEADO_REQUERIDO; fuera del alcance, 404). comparativo, solo el superusuario (403), ' +
       'por empresa, marca o sucursal con nivel. incluirBajas aplica a evaluaciones y certificados. ' +
-      'Un PDF de más de 2,000 filas responde 422 REPORTE_DEMASIADO_GRANDE.',
+      'Más de 2,000 filas en PDF o de 100,000 en Excel responde 422 REPORTE_DEMASIADO_GRANDE.',
   })
-  @ApiProduces('application/pdf')
+  @ApiProduces('application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
   @Get(':tipo')
   async descargar(
     @Param() { tipo }: ReporteParamDto,
@@ -43,8 +43,8 @@ export class ReportesController {
     @UsuarioActual() actor: UsuarioSesion,
     @Res() res: Response,
   ): Promise<void> {
-    const { nombreArchivo, contenido } = await this.reportesService.generar(tipo, filtros, actor);
-    res.setHeader('Content-Type', 'application/pdf');
+    const { nombreArchivo, contenido, tipoContenido } = await this.reportesService.generar(tipo, filtros, actor);
+    res.setHeader('Content-Type', tipoContenido);
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
     res.send(contenido);

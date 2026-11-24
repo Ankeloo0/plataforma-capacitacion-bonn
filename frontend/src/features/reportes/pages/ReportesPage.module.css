@@ -161,8 +161,10 @@
   font-size: var(--texto-sm);
 }
 
-.descargar {
-  align-self: flex-start;
+.descargas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
 }
 
 @media (max-width: 1023px) {
@@ -180,7 +182,7 @@
     grid-template-columns: 1fr;
   }
 
-  .descargar {
-    align-self: stretch;
+  .descargas > * {
+    flex: 1 1 100%;
   }
 }

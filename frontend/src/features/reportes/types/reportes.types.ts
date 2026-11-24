@@ -13,6 +13,8 @@ export type TipoReporte =
 
 export type FiltroReporte = 'periodo' | 'area' | 'puesto' | 'curso' | 'bajas' | 'empleado' | 'nivel';
 
+export type FormatoReporte = 'pdf' | 'xlsx';
+
 export type NivelComparativo = 'empresa' | 'marca' | 'sucursal';
 
 export interface DefinicionReporte {

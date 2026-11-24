@@ -1,7 +1,7 @@
 import { apiClient } from '../../../services/api/client';
 import type { Periodo } from '../../dashboard/types/dashboard.types';
 import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
-import type { EmpleadoEncontrado, NivelComparativo, TipoReporte } from '../types/reportes.types';
+import type { EmpleadoEncontrado, FormatoReporte, NivelComparativo, TipoReporte } from '../types/reportes.types';
 
 export interface ConsultaReporte extends FiltroSucursales {
   periodo?: Periodo;
@@ -30,9 +30,9 @@ function guardarArchivo(contenido: Blob, nombre: string): void {
 
 export const reportesService = {
   //se pide con axios y no con un enlace: asi un error (sucursal ajena, demasiadas filas) se muestra en la pagina
-  async descargar(tipo: TipoReporte, c: ConsultaReporte): Promise<void> {
+  async descargar(tipo: TipoReporte, c: ConsultaReporte, formato: FormatoReporte = 'pdf'): Promise<void> {
     const params = {
-      formato: 'pdf',
+      formato,
       empresaId: c.empresaId,
       marcaId: c.marcaId,
       sucursalId: c.sucursalId,
@@ -47,7 +47,7 @@ export const reportesService = {
     };
     const respuesta = await apiClient.get<Blob>(`/reportes/${tipo}`, { params, responseType: 'blob', timeout: ESPERA_REPORTE_MS });
     const disposicion = String(respuesta.headers['content-disposition'] ?? '');
-    const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? `reporte-${tipo}.pdf`;
+    const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? `reporte-${tipo}.${formato}`;
     guardarArchivo(respuesta.data, nombre);
   },
 

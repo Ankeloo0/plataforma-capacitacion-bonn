@@ -1,4 +1,4 @@
-import { Download, FileText } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
@@ -17,7 +17,7 @@ import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.st
 import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
 import { BuscadorEmpleado } from '../components/BuscadorEmpleado';
 import { reportesService } from '../services/reportes.service';
-import type { EmpleadoEncontrado, FiltroReporte, FiltrosReporte, NivelComparativo, TipoReporte } from '../types/reportes.types';
+import type { EmpleadoEncontrado, FiltroReporte, FiltrosReporte, FormatoReporte, NivelComparativo, TipoReporte } from '../types/reportes.types';
 import { reportesDisponibles } from '../utils/reportes';
 import styles from './ReportesPage.module.css';
 
@@ -38,7 +38,7 @@ const NIVELES: { valor: NivelComparativo; etiqueta: string }[] = [
   { valor: 'sucursal', etiqueta: 'Entre sucursales' },
 ];
 
-// Generador de reportes en PDF. Empresa, marca y sucursal vienen de la barra superior;
+// Generador de reportes en PDF y Excel. Empresa, marca y sucursal vienen de la barra superior;
 // cada reporte muestra solo los filtros que usa
 export function ReportesPage() {
   const usuario = useAuthStore((s) => s.usuario);
@@ -50,7 +50,8 @@ export function ReportesPage() {
   const [tipo, setTipo] = useState<TipoReporte>('ejecutivo');
   const [filtros, setFiltros] = useState<FiltrosReporte>(FILTROS_INICIALES);
   const [empleado, setEmpleado] = useState<EmpleadoEncontrado | null>(null);
-  const [descargando, setDescargando] = useState(false);
+  //el formato que se esta generando; mientras, ningun boton se puede volver a presionar
+  const [descargando, setDescargando] = useState<FormatoReporte | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reporte = reportes.find((r) => r.tipo === tipo) ?? reportes[0];
@@ -79,9 +80,9 @@ export function ReportesPage() {
 
   const faltaEmpleado = usa('empleado') && !empleado;
 
-  async function descargar() {
-    if (faltaEmpleado) return;
-    setDescargando(true);
+  async function descargar(formato: FormatoReporte) {
+    if (faltaEmpleado || descargando) return;
+    setDescargando(formato);
     setError(null);
     try {
       await reportesService.descargar(reporte.tipo, {
@@ -93,12 +94,12 @@ export function ReportesPage() {
         incluirBajas: usa('bajas') ? filtros.incluirBajas : undefined,
         empleadoId: usa('empleado') ? empleado?.id : undefined,
         nivel: usa('nivel') ? filtros.nivel : undefined,
-      });
+      }, formato);
       mostrarToast('Reporte descargado');
     } catch (e) {
       setError((e as ApiError).message);
     } finally {
-      setDescargando(false);
+      setDescargando(null);
     }
   }
 
@@ -225,17 +226,30 @@ export function ReportesPage() {
 
             {error && <Alerta>{error}</Alerta>}
 
-            <Button
-              icono={Download}
-              cargando={descargando}
-              textoCargando="Generando…"
-              disabled={faltaEmpleado}
-              motivoDeshabilitado="Primero elige un empleado."
-              onClick={descargar}
-              className={styles.descargar}
-            >
-              Descargar PDF
-            </Button>
+            <div className={styles.descargas}>
+              <Button
+                icono={Download}
+                cargando={descargando === 'pdf'}
+                textoCargando="Generando…"
+                disabled={faltaEmpleado || descargando === 'xlsx'}
+                motivoDeshabilitado={faltaEmpleado ? 'Primero elige un empleado.' : undefined}
+                onClick={() => descargar('pdf')}
+              >
+                Descargar PDF
+              </Button>
+              <Button
+                variante="secundario"
+                icono={FileSpreadsheet}
+                cargando={descargando === 'xlsx'}
+                textoCargando="Generando…"
+                disabled={faltaEmpleado || descargando === 'pdf'}
+                motivoDeshabilitado={faltaEmpleado ? 'Primero elige un empleado.' : undefined}
+                onClick={() => descargar('xlsx')}
+              >
+                Descargar Excel
+              </Button>
+            </div>
+            <p className={styles.ayuda}>El PDF es para leer o imprimir (hasta 2,000 filas); el Excel, para ordenar, filtrar y sumar.</p>
           </div>
         </Tarjeta>
       </div>

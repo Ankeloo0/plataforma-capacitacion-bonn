@@ -25,17 +25,25 @@ import type {
   BuscarEmpleadoDto,
   EmpleadoEncontradoDto,
   EncabezadoReporte,
+  FormatoReporte,
   NivelComparativo,
   Reporte,
   ReporteQueryDto,
   SeccionReporte,
   TipoReporte,
 } from './dto/reporte.dto.js';
+import { ReporteExcelService } from './reporte-excel.service.js';
 import { ReportePdfService } from './reporte-pdf.service.js';
 import { type DatosEmpleado, ReportesRepository, type SucursalIncluida } from './reportes.repository.js';
 
-//un pdf mas largo pesa y nadie lo lee: para eso esta el excel
-export const LIMITE_FILAS_PDF = 2000;
+//un pdf mas largo pesa y nadie lo lee: para eso esta el excel.
+//el excel tambien tiene tope, para no armar en memoria un libro sin fin
+export const LIMITE_FILAS: Record<FormatoReporte, number> = { pdf: 2000, xlsx: 100_000 };
+
+const TIPO_CONTENIDO: Record<FormatoReporte, string> = {
+  pdf: 'application/pdf',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
 
 const EMPLEADOS_ENCONTRADOS = 20;
 
@@ -82,7 +90,7 @@ interface Contexto {
   periodo: Periodo;
 }
 
-//arma los datos de cada reporte y los entrega al pdf. se genera al pedirlo y no se guarda
+//arma los datos de cada reporte y los entrega al pdf o al excel. se genera al pedirlo y no se guarda
 @Injectable()
 export class ReportesService {
   private readonly zonaHoraria: string;
@@ -92,6 +100,7 @@ export class ReportesService {
     private readonly reportesRepository: ReportesRepository,
     private readonly dashboardService: DashboardService,
     private readonly reportePdfService: ReportePdfService,
+    private readonly reporteExcelService: ReporteExcelService,
     config: ConfigService,
   ) {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
@@ -103,9 +112,14 @@ export class ReportesService {
     return this.reportesRepository.buscarEmpleados(buscar, sucursales, actor.alcance, EMPLEADOS_ENCONTRADOS);
   }
 
-  async generar(tipo: TipoReporte, f: ReporteQueryDto, actor: UsuarioSesion): Promise<{ nombreArchivo: string; contenido: Buffer }> {
+  async generar(
+    tipo: TipoReporte,
+    f: ReporteQueryDto,
+    actor: UsuarioSesion,
+  ): Promise<{ nombreArchivo: string; contenido: Buffer; tipoContenido: string }> {
     const reporte = await this.datos(tipo, f, actor);
-    return { nombreArchivo: `${reporte.nombreArchivo}.pdf`, contenido: await this.reportePdfService.generar(reporte) };
+    const contenido = f.formato === 'xlsx' ? await this.reporteExcelService.generar(reporte) : await this.reportePdfService.generar(reporte);
+    return { nombreArchivo: `${reporte.nombreArchivo}.${f.formato}`, contenido, tipoContenido: TIPO_CONTENIDO[f.formato] };
   }
 
   async datos(tipo: TipoReporte, f: ReporteQueryDto, actor: UsuarioSesion): Promise<Reporte> {
@@ -130,27 +144,27 @@ export class ReportesService {
     const z = this.zonaHoraria;
     const alcance = actor.alcance;
     //una fila de mas para saber si se pasa del limite
-    const limite = LIMITE_FILAS_PDF + 1;
+    const limite = LIMITE_FILAS[f.formato] + 1;
     const bajas = f.incluirBajas ?? false;
     switch (tipo) {
       case 'ejecutivo':
         return this.ejecutivo(f, actor);
       case 'avance-empleados':
-        return repo.avanceEmpleados(f, alcance, z, limite).then((filas) => ({ secciones: [tablaAvanceEmpleados(this.dentroDelLimite(filas))] }));
+        return repo.avanceEmpleados(f, alcance, z, limite).then((filas) => ({ secciones: [tablaAvanceEmpleados(this.dentroDelLimite(filas, f.formato))] }));
       case 'avance-areas':
         return this.dashboardService.desglose('area', f, actor).then((filas) => ({ secciones: [tablaDesglose('area', filas)] }));
       case 'evaluaciones':
         return repo
           .resultadosEvaluaciones(f, alcance, z, periodo, bajas, limite)
-          .then((filas) => ({ secciones: seccionesEvaluaciones(this.dentroDelLimite(filas)) }));
+          .then((filas) => ({ secciones: seccionesEvaluaciones(this.dentroDelLimite(filas, f.formato)) }));
       case 'cursos-completados':
         return repo.cursosCompletados(f, alcance, z, periodo).then((filas) => ({ secciones: [tablaCursos(filas)] }));
       case 'pendientes':
-        return repo.pendientes(f, alcance, z, limite).then((filas) => ({ secciones: [tablaPendientes(this.dentroDelLimite(filas))] }));
+        return repo.pendientes(f, alcance, z, limite).then((filas) => ({ secciones: [tablaPendientes(this.dentroDelLimite(filas, f.formato))] }));
       case 'certificados':
         return repo
           .certificados(f, alcance, z, periodo, bajas, limite)
-          .then((filas) => ({ secciones: seccionesCertificados(this.dentroDelLimite(filas)) }));
+          .then((filas) => ({ secciones: seccionesCertificados(this.dentroDelLimite(filas, f.formato)) }));
       case 'historial-empleado':
         return this.historial(f, actor);
       case 'comparativo': {
@@ -203,10 +217,12 @@ export class ReportesService {
     return { titulo: `Historial de ${empleado.nombre}`, secciones: seccionesHistorial(empleado, cursos, intentos, certificados), empleado };
   }
 
-  private dentroDelLimite<T>(filas: T[]): T[] {
-    if (filas.length > LIMITE_FILAS_PDF) {
+  private dentroDelLimite<T>(filas: T[], formato: FormatoReporte): T[] {
+    const limite = LIMITE_FILAS[formato];
+    if (filas.length > limite) {
+      const sugerencia = formato === 'pdf' ? 'Descárgalo en Excel o reduce' : 'Reduce';
       throw new UnprocessableEntityException({
-        message: `El reporte tiene más de ${LIMITE_FILAS_PDF.toLocaleString('es-MX')} filas. Reduce los filtros o el periodo.`,
+        message: `El reporte tiene más de ${limite.toLocaleString('es-MX')} filas. ${sugerencia} los filtros o el periodo.`,
         code: 'REPORTE_DEMASIADO_GRANDE',
       });
     }

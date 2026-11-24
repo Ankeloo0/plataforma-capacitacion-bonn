@@ -4,7 +4,10 @@ import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.inter
 import type { DashboardService } from '../dashboard/dashboard.service.js';
 import type { ReportePdfService } from './reporte-pdf.service.js';
 import type { ReportesRepository } from './reportes.repository.js';
-import { LIMITE_FILAS_PDF, nivelDelEjecutivo, ReportesService } from './reportes.service.js';
+import type { ReporteExcelService } from './reporte-excel.service.js';
+import { LIMITE_FILAS, nivelDelEjecutivo, ReportesService } from './reportes.service.js';
+
+const LIMITE_FILAS_PDF = LIMITE_FILAS.pdf;
 
 const config = { get: (_: string, porDefecto: unknown) => porDefecto } as unknown as ConfigService;
 const superusuario = { id: 'su', rol: ROLES.SUPERUSUARIO, alcance: { sinLimite: true, sucursalIds: [] } } as unknown as UsuarioSesion;
@@ -19,7 +22,7 @@ describe('ReportesService', () => {
       sucursalesIncluidas: vi.fn().mockResolvedValue([]),
     } as unknown as ReportesRepository;
     const dashboard = { exigirSucursalEnAlcance: vi.fn(), periodo: () => ({ desde: '2026-11-01', hasta: '2026-11-30' }) } as unknown as DashboardService;
-    return { servicio: new ReportesService(repo, dashboard, {} as ReportePdfService, config), pendientes };
+    return { servicio: new ReportesService(repo, dashboard, {} as ReportePdfService, {} as ReporteExcelService, config), pendientes };
   }
 
   it('un pdf de más de 2,000 filas se rechaza con 422 y pide una fila de más', async () => {
@@ -29,6 +32,15 @@ describe('ReportesService', () => {
       response: { code: 'REPORTE_DEMASIADO_GRANDE' },
     });
     expect(pendientes).toHaveBeenCalledWith({ formato: 'pdf' }, admin.alcance, expect.any(String), LIMITE_FILAS_PDF + 1);
+  });
+
+  it('en excel el límite es de 100,000 filas y el pdf sugiere descargarlo en excel', async () => {
+    const { servicio, pendientes } = crear(LIMITE_FILAS_PDF + 1);
+    await expect(servicio.datos('pendientes', { formato: 'pdf' }, admin)).rejects.toMatchObject({
+      response: { message: expect.stringContaining('Descárgalo en Excel') },
+    });
+    await servicio.datos('pendientes', { formato: 'xlsx' }, admin);
+    expect(pendientes).toHaveBeenLastCalledWith({ formato: 'xlsx' }, admin.alcance, expect.any(String), LIMITE_FILAS.xlsx + 1);
   });
 
   it('justo en el límite sí se genera', async () => {

@@ -16,7 +16,7 @@ export const TIPOS_REPORTE = [
 ] as const;
 export type TipoReporte = (typeof TIPOS_REPORTE)[number];
 
-const FORMATOS = ['pdf'] as const;
+const FORMATOS = ['pdf', 'xlsx'] as const;
 export type FormatoReporte = (typeof FORMATOS)[number];
 
 const NIVELES_COMPARATIVO = ['empresa', 'marca', 'sucursal'] as const;
@@ -29,7 +29,7 @@ export class ReporteParamDto {
 
 //los filtros del dashboard y lo propio de algunos reportes
 export class ReporteQueryDto extends DashboardFiltrosDto {
-  @IsIn(FORMATOS, { message: 'El formato debe ser pdf.' })
+  @IsIn(FORMATOS, { message: 'El formato debe ser pdf o xlsx.' })
   formato: FormatoReporte;
 
   //solo en resultados de evaluaciones y certificados: los demas son a hoy y una baja ya no tiene cursos
@@ -78,7 +78,7 @@ export class EmpleadoEncontradoDto {
   activo: boolean;
 }
 
-//lo que reciben el pdf y (despues) el excel: los mismos datos, cada uno los dibuja a su manera
+//lo que reciben el pdf y el excel: los mismos datos, cada uno los dibuja a su manera
 export type Celda = string | number | null;
 
 export interface Columna {

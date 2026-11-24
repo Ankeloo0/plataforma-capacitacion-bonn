@@ -41,6 +41,7 @@ describe('Reportes', () => {
       expect(descargar).toHaveBeenCalledWith(
         'ejecutivo',
         expect.objectContaining({ empresaId: 'e1', areaId: 'a1', periodo: expect.objectContaining({ desde: expect.any(String) }) }),
+        'pdf',
       ),
     );
   });
@@ -69,7 +70,16 @@ describe('Reportes', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Ana López/ }));
     expect(screen.getByText(/Dado de baja/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF' }));
-    await waitFor(() => expect(descargar).toHaveBeenCalledWith('historial-empleado', expect.objectContaining({ empleadoId: 'em1', periodo: undefined })));
+    await waitFor(() => expect(descargar).toHaveBeenCalledWith('historial-empleado', expect.objectContaining({ empleadoId: 'em1', periodo: undefined }), 'pdf'));
+  });
+
+  it('el mismo reporte se descarga en Excel', async () => {
+    conSesion({ rol: 'ADMIN', permisos: ['REPORTES_VER'] });
+    const descargar = vi.spyOn(reportesService, 'descargar').mockResolvedValue();
+    abrir();
+    fireEvent.click(await screen.findByRole('radio', { name: /Certificados emitidos/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar Excel' }));
+    await waitFor(() => expect(descargar).toHaveBeenCalledWith('certificados', expect.objectContaining({ incluirBajas: false }), 'xlsx'));
   });
 
   it('un error de la api se muestra en el panel', async () => {
