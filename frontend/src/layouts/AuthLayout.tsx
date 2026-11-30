@@ -1,4 +1,4 @@
-import { Award, GraduationCap, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
+import { Award, GraduationCap, ShieldCheck, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LogoPlataforma } from '../components/ui/LogoPlataforma';
 import styles from './AuthLayout.module.css';
@@ -18,13 +18,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <LogoPlataforma variante="completa" tono="blanco" alto={56} />
 
         <div className={styles.mensaje}>
-          <span className={styles.chip}>
-            <Sparkles size={16} strokeWidth={1.75} aria-hidden="true" />
-            Plataforma de capacitación
-          </span>
-          <p className={styles.titular}>
-            Plataforma que <em>impulsa</em> la capacitación.
-          </p>
+          <p className={styles.titular}>Plataforma de capacitación</p>
           <p className={styles.bajada}>Cursos, evaluaciones y certificados de todas las sucursales.</p>
 
           <ul className={styles.funciones}>
