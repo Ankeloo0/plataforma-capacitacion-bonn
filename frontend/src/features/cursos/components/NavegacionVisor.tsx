@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Button } from '../../../components/ui/Button';
 import type { Material } from '../types/contenido.types';
@@ -26,13 +26,8 @@ export function NavegacionVisor({ anterior, materialAnterior, siguiente, materia
     <footer className={styles.navegacion}>
       {anterior && materialAnterior && (
         <button type="button" className={styles.anterior} onClick={() => alIr(anterior)}>
-          <ChevronLeft size={22} strokeWidth={1.75} aria-hidden="true" />
-          <span className={styles.botonTextos}>
-            <span className={styles.botonEtiqueta}>Material anterior</span>
-            <span className={`${styles.botonTitulo} cifras-tabulares`}>
-              {anterior.tema + 1}.{anterior.material + 1} {materialAnterior.titulo}
-            </span>
-          </span>
+          <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+          <span className={styles.botonTitulo}>Anterior: {materialAnterior.titulo}</span>
         </button>
       )}
       <LoQueSigue
@@ -54,8 +49,7 @@ function LoQueSigue({ siguiente, materialSiguiente, evaluacionSiguiente, siguien
     return (
       <Button onClick={() => void navigate(`/evaluaciones/${evaluacionSiguiente.id}`)} className={styles.botonSiguiente}>
         <TextosSiguiente
-          etiqueta={evaluacionSiguiente.estado === 'EN_CURSO' ? 'Continuar evaluación' : 'Ir a la evaluación'}
-          titulo={evaluacionSiguiente.titulo}
+          texto={`${evaluacionSiguiente.estado === 'EN_CURSO' ? 'Continuar evaluación' : 'Ir a la evaluación'}: ${evaluacionSiguiente.titulo}`}
         />
       </Button>
     );
@@ -64,7 +58,7 @@ function LoQueSigue({ siguiente, materialSiguiente, evaluacionSiguiente, siguien
   if (siguiente && materialSiguiente) {
     return (
       <Button onClick={() => alIr(siguiente)} className={styles.botonSiguiente} disabled={siguienteBloqueado} motivoDeshabilitado={COMO_SE_COMPLETA_SIGUIENTE}>
-        <TextosSiguiente etiqueta="Siguiente material" titulo={`${siguiente.tema + 1}.${siguiente.material + 1} ${materialSiguiente.titulo}`} />
+        <TextosSiguiente texto={`Siguiente: ${materialSiguiente.titulo}`} />
       </Button>
     );
   }
@@ -78,15 +72,12 @@ function LoQueSigue({ siguiente, materialSiguiente, evaluacionSiguiente, siguien
   );
 }
 
-//la accion en versalitas y, debajo, a donde lleva
-function TextosSiguiente({ etiqueta, titulo }: { etiqueta: string; titulo: string }) {
+//la accion y a donde lleva, en una linea
+function TextosSiguiente({ texto }: { texto: string }) {
   return (
     <>
-      <span className={styles.botonTextos}>
-        <span className={styles.botonEtiqueta}>{etiqueta}</span>
-        <span className={`${styles.botonTitulo} cifras-tabulares`}>{titulo}</span>
-      </span>
-      <ChevronRight size={22} strokeWidth={1.75} aria-hidden="true" />
+      <span className={styles.botonTitulo}>{texto}</span>
+      <ArrowRight size={20} strokeWidth={1.75} aria-hidden="true" />
     </>
   );
 }

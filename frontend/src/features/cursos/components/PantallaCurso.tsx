@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Avatar } from '../../../components/ui/Avatar';
@@ -13,6 +13,8 @@ interface PantallaCursoProps {
   textoVolver: string;
   //el nombre del curso en la barra; undefined mientras carga
   titulo?: string;
+  //un paso mas en la ruta, despues del curso: "Evaluación"
+  seccion?: string;
   //a la derecha de la barra, por ejemplo "Vista previa"
   etiqueta?: ReactNode;
   //el avance del empleado, de 0 a 100; la vista previa no lo lleva
@@ -22,7 +24,7 @@ interface PantallaCursoProps {
 
 // Pantalla completa para ver un curso: sin el menu del panel ni el del empleado, solo una barra
 // para volver, y el gris de fondo deja ver los dos paneles blancos del visor
-export function PantallaCurso({ volverA, textoVolver, titulo, etiqueta, avance, children }: PantallaCursoProps) {
+export function PantallaCurso({ volverA, textoVolver, titulo, seccion, etiqueta, avance, children }: PantallaCursoProps) {
   const usuario = useAuthStore((s) => s.usuario);
   return (
     <div className={styles.pantalla}>
@@ -33,9 +35,18 @@ export function PantallaCurso({ volverA, textoVolver, titulo, etiqueta, avance, 
         </Link>
         <div className={styles.curso}>
           <LogoPlataforma variante="monograma" alto={40} />
-          <span className={styles.textosCurso}>
+          <span className={styles.ruta}>
             <span className={styles.plataforma}>Cursos</span>
-            <span className={styles.nombreCurso}>{titulo ?? '…'}</span>
+            <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" className={styles.separador} />
+            {seccion ? (
+              <>
+                <span className={styles.paso}>{titulo ?? '…'}</span>
+                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" className={styles.separador} />
+                <span className={styles.nombreCurso}>{seccion}</span>
+              </>
+            ) : (
+              <span className={styles.nombreCurso}>{titulo ?? '…'}</span>
+            )}
           </span>
         </div>
         {etiqueta && <span className={styles.etiqueta}>{etiqueta}</span>}

@@ -17,7 +17,6 @@ const COMO_SE_COMPLETA: Record<TipoMaterial, string> = {
 interface DetalleMaterialVisorProps {
   material: Material;
   numero: string;
-  posicionEnTema: string;
   //sin avance (vista previa) no se dice como se completa
   conAvance: boolean;
   completado: boolean;
@@ -25,42 +24,34 @@ interface DetalleMaterialVisorProps {
 }
 
 // Titulo, tipo, como se completa y descripcion del material abierto
-export function DetalleMaterialVisor({ material, numero, posicionEnTema, conAvance, completado, soloLectura }: DetalleMaterialVisorProps) {
+export function DetalleMaterialVisor({ material, numero, conAvance, completado, soloLectura }: DetalleMaterialVisorProps) {
   const Icono = TIPOS_MATERIAL[material.tipo].icono;
   return (
-    <>
+    <div className={styles.detalleMaterial}>
       <div className={styles.encabezadoMaterial}>
-        <h3 className={styles.tituloMaterial}>
-          <span className={`${styles.numeroTitulo} cifras-tabulares`}>{numero}</span> {material.titulo}
-        </h3>
-        <p className={styles.detalle}>
-          <Icono size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span className="cifras-tabulares">
-            {posicionEnTema} · {detalleMaterial(material)}
-          </span>
-        </p>
+        <div className={styles.textosMaterial}>
+          <h3 className={styles.tituloMaterial}>
+            <span className={`${styles.numeroTitulo} cifras-tabulares`}>{numero}</span> {material.titulo}
+          </h3>
+          <p className={styles.detalle}>
+            <Icono size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span className="cifras-tabulares">{detalleMaterial(material)}</span>
+          </p>
+        </div>
+        {conAvance && completado && (
+          <Chip tono="exito" icono={CircleCheck}>
+            Completado
+          </Chip>
+        )}
       </div>
 
-      {conAvance && (
-        <div className={styles.completar}>
-          {completado ? (
-            <Chip tono="exito" icono={CircleCheck}>
-              Completado
-            </Chip>
-          ) : (
-            <p className={styles.comoCompletar}>
-              {soloLectura ? 'Estás viendo la plataforma como este empleado: no se guarda nada en su nombre.' : COMO_SE_COMPLETA[material.tipo]}
-            </p>
-          )}
-        </div>
+      {conAvance && !completado && (
+        <p className={styles.comoCompletar}>
+          {soloLectura ? 'Estás viendo la plataforma como este empleado: no se guarda nada en su nombre.' : COMO_SE_COMPLETA[material.tipo]}
+        </p>
       )}
 
-      {material.descripcion && (
-        <div className={styles.acerca}>
-          <h4 className={styles.tituloAcerca}>Acerca de este material</h4>
-          <p className={styles.descripcion}>{material.descripcion}</p>
-        </div>
-      )}
-    </>
+      {material.descripcion && <p className={styles.descripcion}>{material.descripcion}</p>}
+    </div>
   );
 }

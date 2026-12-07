@@ -62,7 +62,7 @@ function abrir(modoEstricto = false) {
 }
 
 async function comenzar() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Comenzar' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Iniciar evaluación' }));
   await screen.findByRole('heading', { name: '¿Qué se revisa primero?' });
 }
 
@@ -79,22 +79,22 @@ describe('Presentar una evaluación', () => {
     vi.restoreAllMocks();
   });
 
-  it('abrir la página no inicia el intento, ni con StrictMode: empieza con "Comenzar"', async () => {
+  it('abrir la página no inicia el intento, ni con StrictMode: empieza con "Iniciar evaluación"', async () => {
     abrir(true);
     expect(await screen.findByRole('heading', { name: 'Repaso del tema' })).toBeInTheDocument();
     expect(screen.getByText('Lee con calma.')).toBeInTheDocument();
     expect(intentosService.iniciar).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Comenzar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar evaluación' }));
     await screen.findByRole('heading', { name: '¿Qué se revisa primero?' });
     expect(intentosService.iniciar).toHaveBeenCalledTimes(1);
   });
 
-  it('con un intento abierto dice "Continuar" y restaura lo que había marcado', async () => {
+  it('con un intento abierto dice "Continuar evaluación" y restaura lo que había marcado', async () => {
     vi.mocked(intentosService.miEvaluacion).mockResolvedValue(evaluacion({ estado: 'EN_CURSO' }));
     const base = intento();
     vi.mocked(intentosService.iniciar).mockResolvedValue({ ...base, preguntas: [{ ...base.preguntas[0], marcadas: ['o2'] }, base.preguntas[1]] });
     abrir();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar evaluación' }));
     expect(await screen.findByRole('radio', { name: 'Frenos' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Pregunta 1, respondida' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pregunta 2, sin responder' })).toBeInTheDocument();
@@ -212,7 +212,7 @@ describe('Presentar una evaluación', () => {
     const certificado = { id: 'ce1', folio: 'GB-2026-000123' };
     vi.mocked(intentosService.iniciar).mockResolvedValue(intento({ resultado: resultado({ aprobado: true, calificacion: 100, esFinal: true, certificado }) }));
     abrir();
-    fireEvent.click(await screen.findByRole('button', { name: 'Comenzar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar evaluación' }));
 
     expect(await screen.findByText('Curso completado. Certificado emitido · Folio GB-2026-000123')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Descargar certificado' })).toHaveAttribute('href', '/api/v1/certificados/ce1/pdf');
@@ -223,28 +223,28 @@ describe('Presentar una evaluación', () => {
     abrir();
     expect(await screen.findByText('Folio GB-2026-000123')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Descargar certificado' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Comenzar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Iniciar evaluación' })).not.toBeInTheDocument();
   });
 
   it('bloqueada explica por qué y no deja comenzar', async () => {
     vi.mocked(intentosService.miEvaluacion).mockResolvedValue(evaluacion({ estado: 'BLOQUEADA' }));
     abrir();
     expect(await screen.findByText('Completa los materiales de este tema para presentarla.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Comenzar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Iniciar evaluación' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('agotada pide intentos al administrador', async () => {
     vi.mocked(intentosService.miEvaluacion).mockResolvedValue(evaluacion({ estado: 'AGOTADA', intentosRestantes: 0, ultimaCalificacion: 40 }));
     abrir();
     expect(await screen.findByText(/Pide a tu administrador/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Comenzar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Iniciar evaluación' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('quien entra como el empleado ve los datos, pero no puede comenzar', async () => {
     conSesion({ rol: 'EMPLEADO', entradoPor: { id: 'u9', nombre: 'Ana Ruiz' } });
     abrir();
     expect(await screen.findByText(/no se guarda nada en su nombre/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Comenzar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Iniciar evaluación' })).not.toBeInTheDocument();
   });
 
   it('una evaluación que no existe lo explica', async () => {

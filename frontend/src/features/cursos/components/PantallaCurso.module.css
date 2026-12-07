@@ -40,38 +40,48 @@
   outline-offset: 2px;
 }
 
-/* monograma, la plataforma en versalitas y el curso en serif */
+/* monograma y la ruta: cursos, el curso y, si hay, la seccion */
 .curso {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--esp-3);
+  gap: var(--esp-4);
   min-width: 0;
-  padding-left: var(--esp-4);
+  padding-left: var(--esp-5);
   border-left: 1px solid var(--borde-suave);
 }
 
-.textosCurso {
+.ruta {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: var(--esp-2);
   min-width: 0;
+  font-size: var(--texto-lg);
 }
 
-.plataforma {
+.plataforma,
+.paso {
+  flex-shrink: 0;
+  color: var(--texto-secundario);
+}
+
+.paso {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.separador {
+  flex-shrink: 0;
   color: var(--texto-terciario);
-  font-size: var(--texto-xs);
-  font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas-amplio);
-  text-transform: uppercase;
 }
 
 .nombreCurso {
-  font-family: var(--fuente-marca);
-  font-size: var(--texto-xl);
-  font-weight: 500;
-  line-height: 1.2;
+  min-width: 0;
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -92,14 +102,14 @@
 
 .contenido {
   width: 100%;
-  max-width: calc(1440px + 2 * var(--esp-8));
+  max-width: 1920px;
   margin: 0 auto;
   padding: var(--esp-8) var(--esp-8) var(--esp-12);
 }
 
 .cargandoVisor {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: clamp(340px, 30%, 480px) minmax(0, 1fr);
   gap: var(--esp-6);
 }
 
@@ -137,8 +147,13 @@
     padding-left: var(--esp-2);
   }
 
+  .ruta {
+    font-size: var(--texto-base);
+  }
+
   .curso > :first-child,
   .plataforma,
+  .plataforma + .separador,
   .etiqueta,
   .avatar {
     display: none;

@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarX, CircleDot, Clock, Layers } from 'lucide-react';
+import { CalendarClock, CalendarX, Clock, Layers, ShieldCheck } from 'lucide-react';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { fechaDia } from '../../../utils/formato';
 import type { Tema } from '../types/contenido.types';
@@ -18,7 +18,7 @@ export interface AvanceCabecera {
   texto: string;
 }
 
-// El curso en la tarjeta azul noche de la columna de temas; mientras carga, la forma de sus datos
+// El curso en la tarjeta de arriba de la columna de temas; mientras carga, la forma de sus datos
 export function CabeceraCurso({ curso, temas, avance }: { curso: DatosCabecera | null | undefined; temas: Tema[]; avance?: AvanceCabecera }) {
   if (!curso) {
     return (
@@ -30,38 +30,36 @@ export function CabeceraCurso({ curso, temas, avance }: { curso: DatosCabecera |
   }
   const materiales = temas.reduce((total, t) => total + t.materiales.length, 0);
 
+  const fecha = curso.fechaLimite && (
+    <span className={`${styles.dato} ${curso.vencido ? styles.vencido : ''}`}>
+      {curso.vencido ? <CalendarX size={16} strokeWidth={1.75} aria-hidden="true" /> : <CalendarClock size={16} strokeWidth={1.75} aria-hidden="true" />}
+      <span>{curso.vencido ? `Venció el ${fechaDia(curso.fechaLimite)}` : `Vence ${fechaDia(curso.fechaLimite)}`}</span>
+    </span>
+  );
+
   return (
     <header className={styles.encabezado}>
-      {curso.esObligatorio && (
+      {(curso.esObligatorio || fecha) && (
         <div className={styles.chips}>
-          <span className={styles.obligatorio}>
-            <CircleDot size={14} strokeWidth={2} aria-hidden="true" />
-            Obligatorio
-          </span>
+          {curso.esObligatorio && (
+            <span className={styles.obligatorio}>
+              <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+              Obligatorio
+            </span>
+          )}
+          {fecha}
         </div>
       )}
       <h1 className={styles.titulo}>{curso.titulo}</h1>
       <p className={`${styles.resumen} cifras-tabulares`}>
         <span className={styles.dato}>
-          <Layers size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Layers size={18} strokeWidth={1.75} aria-hidden="true" />
           {temas.length === 1 ? '1 tema' : `${temas.length} temas`} · {materiales === 1 ? '1 material' : `${materiales} materiales`}
         </span>
         <span className={styles.dato}>
-          <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Clock size={18} strokeWidth={1.75} aria-hidden="true" />
           {curso.duracionHoras > 0 ? duracion(curso.duracionHoras) : 'Sin duración'}
         </span>
-        {curso.fechaLimite &&
-          (curso.vencido ? (
-            <span className={`${styles.dato} ${styles.vencido}`}>
-              <CalendarX size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Venció el {fechaDia(curso.fechaLimite)}</span>
-            </span>
-          ) : (
-            <span className={styles.dato}>
-              <CalendarClock size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Vence {fechaDia(curso.fechaLimite)}</span>
-            </span>
-          ))}
       </p>
       {curso.descripcion && <p className={styles.descripcion}>{curso.descripcion}</p>}
       {avance && <TuAvance avance={avance} />}
@@ -76,7 +74,7 @@ function TuAvance({ avance }: { avance: AvanceCabecera }) {
     <div className={styles.avance}>
       <p className={styles.avanceFila}>
         <span>Tu avance</span>
-        <span className={`${styles.avanceCifra} cifras-tabulares`}>{porcentaje} %</span>
+        <span className={`${styles.avanceCifra} cifras-tabulares`}>{porcentaje}%</span>
       </p>
       <div className={styles.avanceBarra} aria-hidden="true">
         <span style={{ width: `${porcentaje}%` }} />

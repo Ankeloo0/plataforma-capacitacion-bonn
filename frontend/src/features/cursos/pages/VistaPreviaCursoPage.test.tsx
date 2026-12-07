@@ -97,7 +97,7 @@ describe('Vista previa del curso', () => {
     expect(screen.getByText(/Aquí no se registra avance/)).toBeInTheDocument();
     expect(screen.getByText('Obligatorio')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Equipo' })).toBeInTheDocument();
-    expect(screen.getByText('Material 1 de 2 · Página · 4 min')).toBeInTheDocument();
+    expect(screen.getByText('Material 1 de 2')).toBeInTheDocument();
 
     const navegacion = screen.getByRole('navigation', { name: 'Temas del curso' });
     expect(within(navegacion).queryByText('Tema oculto')).not.toBeInTheDocument();
@@ -108,22 +108,22 @@ describe('Vista previa del curso', () => {
     expect(within(materiales).getAllByRole('button').map((b) => b.textContent)).toEqual(['1.1 Antes de empezar', '1.2 Manual de VW']);
   });
 
-  it('"Siguiente material" recorre el curso y pasa al tema siguiente', async () => {
+  it('"Siguiente" recorre el curso y pasa al tema siguiente', async () => {
     conSesion({ rol: 'SUPERUSUARIO' });
     vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso);
     vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
     abrir();
 
     await screen.findByRole('heading', { name: '1.1 Antes de empezar' });
-    expect(screen.queryByRole('button', { name: /^Material anterior/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Anterior:/ })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Siguiente material/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Siguiente:/ }));
     expect(screen.getByRole('heading', { name: '1.2 Manual de VW' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir enlace (se abre en otra pestaña)' })).toHaveAttribute('href', 'https://www.vw.com.mx/manual');
 
-    fireEvent.click(screen.getByRole('button', { name: /^Siguiente material/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Siguiente:/ }));
     expect(screen.getByRole('heading', { name: 'Tema 2 · Herramientas' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Siguiente material/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Siguiente:/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '1.1 Antes de empezar' }));
     expect(screen.getByRole('heading', { name: '1.1 Antes de empezar' })).toBeInTheDocument();

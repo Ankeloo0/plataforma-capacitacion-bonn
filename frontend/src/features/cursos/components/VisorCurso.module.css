@@ -1,7 +1,7 @@
-/* dos paneles blancos sobre el gris de la pantalla: temas en 360 px y el material al ancho disponible.
+/* dos paneles blancos sobre el gris de la pantalla: temas en casi un tercio y el material al ancho disponible.
    en el html el material va primero (asi se lee en celular); las areas ponen los temas a la izquierda */
 .visor {
-  --ancho-temas: 360px;
+  --ancho-temas: clamp(340px, 30%, 480px);
   --tope: calc(var(--alto-barra-superior) + var(--esp-6));
 
   display: grid;
@@ -28,24 +28,14 @@
   max-height: calc(100dvh - var(--tope) - var(--esp-6));
 }
 
-/* datos del curso en una tarjeta azul que aclara hacia la esquina inferior, con reticula de lineas
-   y brillo cielo arriba a la derecha; el texto secundario es blanco translucido, nunca gris */
+/* datos del curso, en una tarjeta blanca como la de los temas */
 .cabecera {
   flex-shrink: 0;
-  padding: var(--esp-6);
-  border-radius: var(--radio-xl);
-  background:
-    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
-    radial-gradient(70% 60% at 100% 0%, rgb(74 143 212 / 0.35), transparent 70%),
-    linear-gradient(140deg, var(--noche-800) 0%, var(--noche-700) 50%, var(--noche-600) 100%);
-  box-shadow: var(--sombra-hero);
-  color: var(--fondo);
-}
-
-.cabecera ::selection {
-  background: var(--dorado);
-  color: var(--noche-900);
+  padding: var(--esp-8);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .temas {
@@ -65,16 +55,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2);
-  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6);
+  padding: var(--esp-5) var(--esp-6) var(--esp-5) var(--esp-8);
   border-bottom: 1px solid var(--borde-suave);
 }
 
 .tituloLista {
-  font-size: var(--texto-xs);
-  font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas-amplio);
-  text-transform: uppercase;
-  color: var(--texto-terciario);
+  font-size: var(--texto-lg);
+  font-weight: 600;
+  color: var(--texto);
 }
 
 .iconoBoton {
@@ -127,7 +115,7 @@
   align-items: flex-start;
   gap: var(--esp-3);
   width: 100%;
-  padding: var(--esp-5) var(--esp-5) var(--esp-4) var(--esp-6);
+  padding: var(--esp-6) var(--esp-6) var(--esp-4) var(--esp-8);
   border: none;
   background: none;
   color: var(--texto);
@@ -156,18 +144,17 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: var(--radio-md);
   background: var(--gris-100);
   color: var(--texto-secundario);
-  font-family: var(--fuente-marca);
   font-size: var(--texto-lg);
-  font-weight: 500;
+  font-weight: 600;
   transition: background-color var(--dur-media) var(--curva-salida), color var(--dur-media) var(--curva-salida);
 }
 
 .tema[aria-current] .numeroTema {
   background: var(--noche-900);
-  color: var(--dorado);
+  color: var(--fondo);
 }
 
 .tema[aria-current] {
@@ -207,7 +194,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-1);
-  padding: 0 var(--esp-4) var(--esp-4);
+  padding: 0 var(--esp-4) var(--esp-5);
 }
 
 .materiales::before {
@@ -215,7 +202,7 @@
   position: absolute;
   top: var(--esp-4);
   bottom: var(--esp-8);
-  left: calc(var(--esp-4) + var(--esp-3) + 17px);
+  left: calc(var(--esp-4) + var(--esp-4) + 17px);
   width: 2px;
   background: var(--borde-suave);
 }
@@ -226,7 +213,7 @@
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  padding: var(--esp-3);
+  padding: var(--esp-4);
   border: 1px solid transparent;
   border-radius: var(--radio-md);
   transition: background-color var(--dur-rapida) var(--curva-salida);
@@ -236,10 +223,12 @@
   background: var(--gris-50);
 }
 
+/* el material abierto: fondo azul muy claro y una barra a la izquierda */
 .filaElegida,
 .filaElegida:hover {
   border-color: var(--color-marca-tinte);
   background: var(--color-marca-tinte);
+  box-shadow: inset 3px 0 0 var(--noche-900);
 }
 
 .filaTexto {
@@ -290,13 +279,11 @@
 .ahora {
   flex-shrink: 0;
   padding: var(--esp-1) var(--esp-3);
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-sm);
   background: var(--noche-900);
   color: var(--fondo);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   font-weight: 600;
-  letter-spacing: var(--espaciado-versalitas);
-  text-transform: uppercase;
 }
 
 .material {
@@ -308,7 +295,7 @@
   border: none;
   background: none;
   color: var(--texto);
-  font-size: var(--texto-base);
+  font-size: var(--texto-lg);
   font-weight: 500;
   line-height: 1.4;
   text-align: left;
@@ -348,7 +335,7 @@
 }
 
 .datoMaterial {
-  font-size: var(--texto-sm);
+  font-size: var(--texto-base);
   color: var(--texto-terciario);
 }
 
@@ -363,7 +350,7 @@
   scroll-margin-top: var(--tope);
   display: flex;
   flex-direction: column;
-  gap: var(--esp-6);
+  gap: var(--esp-8);
   min-width: 0;
   padding: var(--esp-8) var(--esp-10) var(--esp-10);
   border: 1px solid var(--borde-tarjeta);
@@ -372,86 +359,89 @@
   box-shadow: var(--sombra-tarjeta);
 }
 
+/* tema y material en una linea, separados por una diagonal */
 .ubicacion {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--esp-3) var(--esp-4);
+  gap: var(--esp-2) var(--esp-3);
 }
 
 .tituloTema {
-  font-size: var(--texto-xs);
+  font-size: var(--texto-lg);
   font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas-amplio);
-  text-transform: uppercase;
-  color: var(--texto-terciario);
+  color: var(--texto-secundario);
   overflow-wrap: anywhere;
 }
 
-/* el tipo del material despues de un punto dorado */
-.tipoMaterial::before {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: var(--esp-3);
-  border-radius: 50%;
-  background: var(--dorado);
-  vertical-align: middle;
+.posicionMaterial {
+  font-size: var(--texto-lg);
+  color: var(--texto-secundario);
 }
 
-.encabezadoMaterial {
+.posicionMaterial::before {
+  content: '/';
+  margin-right: var(--esp-3);
+  color: var(--gris-300);
+}
+
+.detalleMaterial {
   display: flex;
   flex-direction: column;
+  gap: var(--esp-5);
+}
+
+/* titulo y tipo a la izquierda, completado a la derecha */
+.encabezadoMaterial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-3) var(--esp-6);
+}
+
+.textosMaterial {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
   gap: var(--esp-2);
+  min-width: 0;
 }
 
 .tituloMaterial {
-  font-family: var(--fuente-marca);
   font-size: var(--texto-3xl);
-  font-weight: 500;
+  font-weight: 650;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
 .numeroTitulo {
-  color: var(--color-marca);
+  color: var(--texto-terciario);
+  font-weight: 500;
 }
 
 .detalle {
   display: inline-flex;
   align-items: center;
   gap: var(--esp-2);
-  font-size: var(--texto-sm);
+  font-size: var(--texto-lg);
   color: var(--texto-secundario);
 }
 
 .detalle svg {
   flex-shrink: 0;
-  color: var(--color-marca);
 }
 
-.acerca {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-  padding: var(--esp-6);
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-md);
-  background: var(--gris-50);
-}
 
-.tituloAcerca {
-  font-size: var(--texto-base);
-  font-weight: 600;
-}
 
 .descripcion {
   max-width: var(--ancho-lectura);
   color: var(--texto-secundario);
-  line-height: 1.6;
+  font-size: var(--texto-lg);
+  line-height: 1.7;
+  white-space: pre-line;
 }
 
 .sinMateriales {
@@ -468,30 +458,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-4);
-  margin-top: var(--esp-2);
-  padding-top: var(--esp-6);
+  padding-top: var(--esp-8);
   border-top: 1px solid var(--borde-suave);
 }
 
-/* anterior y siguiente: la accion en versalitas y debajo a donde lleva */
-.botonTextos {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  text-align: left;
-}
-
-.botonEtiqueta {
-  font-size: var(--texto-xs);
-  font-weight: 600;
-  letter-spacing: var(--espaciado-versalitas-amplio);
-  text-transform: uppercase;
-}
-
+/* anterior y siguiente: la accion y a donde lleva en una linea */
 .botonTitulo {
+  min-width: 0;
   overflow: hidden;
-  font-size: var(--texto-base);
+  font-size: var(--texto-lg);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -504,10 +479,10 @@
   min-width: 0;
   max-width: 45%;
   min-height: 56px;
-  padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-2);
-  border: 0;
+  padding: 0 var(--esp-6) 0 var(--esp-5);
+  border: 1px solid var(--borde);
   border-radius: var(--radio-pildora);
-  background: none;
+  background: var(--fondo);
   color: var(--texto);
   cursor: pointer;
   transition: background-color var(--dur-rapida) var(--curva-salida);
@@ -522,33 +497,25 @@
   outline-offset: 2px;
 }
 
-.anterior .botonEtiqueta {
-  color: var(--texto-terciario);
-}
-
 .anterior svg {
   flex-shrink: 0;
   color: var(--texto-secundario);
 }
 
-/* siguiente: boton primario alto, con dos lineas */
+/* siguiente: boton primario alto */
 .botonSiguiente {
   height: auto;
-  min-height: 64px;
+  min-height: 56px;
   max-width: 100%;
   margin-left: auto;
-  padding: var(--esp-2) var(--esp-5) var(--esp-2) var(--esp-8);
+  padding: 0 var(--esp-6) 0 var(--esp-8);
 }
 
 .botonSiguiente > span {
   display: flex;
   align-items: center;
-  gap: var(--esp-6);
+  gap: var(--esp-3);
   min-width: 0;
-}
-
-.botonSiguiente .botonEtiqueta {
-  opacity: 0.85;
 }
 
 .final {
@@ -585,6 +552,11 @@
     padding: var(--esp-5);
   }
 
+  .encabezadoLista,
+  .tema {
+    padding-left: var(--esp-5);
+  }
+
   .contenido {
     gap: var(--esp-5);
     padding: var(--esp-4);
@@ -594,8 +566,11 @@
     font-size: var(--texto-2xl);
   }
 
-  .acerca {
-    padding: var(--esp-4);
+  .descripcion,
+  .detalle,
+  .tituloTema,
+  .posicionMaterial {
+    font-size: var(--texto-base);
   }
 
   .anterior {
@@ -645,15 +620,8 @@
 }
 
 .comoCompletar {
-  font-size: var(--texto-sm);
+  font-size: var(--texto-base);
   color: var(--texto-secundario);
-}
-
-.completar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3);
 }
 
 /* evaluaciones en la lista de temas */

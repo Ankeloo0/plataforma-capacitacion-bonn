@@ -157,7 +157,7 @@ function FilaMaterial({ icono: Icono, titulo, numero, detalle, elegido, completa
       </span>
       {elegido && (
         <span className={styles.ahora} aria-hidden="true">
-          Ahora
+          Actual
         </span>
       )}
     </li>

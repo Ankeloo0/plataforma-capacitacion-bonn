@@ -1,4 +1,4 @@
-import { BookX, CircleCheck, CircleX, Lock, RotateCw } from 'lucide-react';
+import { BookX, CircleCheck, CircleHelp, CircleX, Clock, Lock, RefreshCw, RotateCw, Target, type LucideIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
@@ -18,7 +18,7 @@ import { calificacion, textoIntentos } from '../utils/evaluacion';
 import { DescargarCertificado } from '../../certificados/components/DescargarCertificado';
 import styles from './PresentarEvaluacionPage.module.css';
 
-// El intento solo empieza con "Comenzar": abrir la pagina no gasta intentos ni pone a correr el tiempo
+// El intento solo empieza con "Iniciar evaluación": abrir la pagina no gasta intentos ni pone a correr el tiempo
 export function PresentarEvaluacionPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -67,7 +67,12 @@ export function PresentarEvaluacionPage() {
   const volverA = datos ? `/mis-cursos/${datos.cursoId}` : '/';
 
   return (
-    <PantallaCurso volverA={volverA} textoVolver={datos ? 'Volver al curso' : 'Mis cursos'} titulo={datos?.tituloCurso ?? (evaluacion.estado === 'error' ? '' : undefined)}>
+    <PantallaCurso
+      volverA={volverA}
+      textoVolver={datos ? 'Volver al curso' : 'Mis cursos'}
+      titulo={datos?.tituloCurso ?? (evaluacion.estado === 'error' ? '' : undefined)}
+      seccion="Evaluación"
+    >
       {evaluacion.estado === 'error' && !datos && evaluacion.error.statusCode === 404 && (
         <EstadoVacio
           icono={BookX}
@@ -129,76 +134,106 @@ function Presentacion({
   alComenzar: () => void;
   volverA: string;
 }) {
-  const { estado, tiempoLimiteMinutos: tiempo } = evaluacion;
+  const { estado, tiempoLimiteMinutos: tiempo, intentosRestantes } = evaluacion;
   const puede = estado === 'DISPONIBLE' || estado === 'EN_CURSO';
+  const cerrada = estado === 'BLOQUEADA' || estado === 'AGOTADA';
+  const motivoBloqueo = evaluacion.temaId ? 'Completa los materiales de este tema para presentarla.' : 'Completa todos los temas para presentar la evaluación final.';
 
   return (
-    <section className={styles.panel}>
-      <h1 className={styles.titulo}>{evaluacion.titulo}</h1>
-      {evaluacion.instrucciones && <p className={styles.instrucciones}>{evaluacion.instrucciones}</p>}
+    <section className={`${styles.panel} ${styles.presentacion}`} aria-labelledby="titulo-evaluacion">
+      <header className={styles.cabecera}>
+        <p className={styles.tipo}>{evaluacion.temaId ? 'Evaluación de tema' : 'Evaluación final'}</p>
+        <h1 id="titulo-evaluacion" className={styles.titulo}>
+          {evaluacion.titulo}
+        </h1>
+        {evaluacion.instrucciones && <p className={styles.instrucciones}>{evaluacion.instrucciones}</p>}
+      </header>
 
       <dl className={styles.datos}>
-        <div>
-          <dt>Preguntas</dt>
-          <dd className="cifras-tabulares">{evaluacion.preguntas}</dd>
-        </div>
-        <div>
-          <dt>Tiempo</dt>
-          <dd className="cifras-tabulares">{tiempo ? `${tiempo} min` : 'Sin límite'}</dd>
-        </div>
-        <div>
-          <dt>Para aprobar</dt>
-          <dd className="cifras-tabulares">{calificacion(evaluacion.calificacionMinima)}</dd>
-        </div>
-        <div>
-          <dt>Intentos</dt>
-          <dd className="cifras-tabulares">{evaluacion.intentosRestantes === null ? 'Ilimitados' : `${evaluacion.intentosRestantes} disponibles`}</dd>
-        </div>
+        <Dato icono={CircleHelp} etiqueta="Preguntas" valor={String(evaluacion.preguntas)} />
+        <Dato icono={Clock} etiqueta="Tiempo límite" valor={tiempo ? `${tiempo} min` : 'Sin límite'} />
+        <Dato icono={Target} etiqueta="Para aprobar" valor={`${calificacion(evaluacion.calificacionMinima)} / 100`} />
+        <Dato
+          icono={RefreshCw}
+          etiqueta="Intentos"
+          valor={intentosRestantes === null ? 'Ilimitados' : `${intentosRestantes} ${intentosRestantes === 1 ? 'disponible' : 'disponibles'}`}
+          critico={intentosRestantes === 0}
+        />
       </dl>
 
-      {evaluacion.ultimaCalificacion !== null && estado !== 'APROBADA' && (
-        <p className={`${styles.nota} cifras-tabulares`}>Tu última calificación: {calificacion(evaluacion.ultimaCalificacion)}</p>
-      )}
-
-      {error && <Alerta>{error}</Alerta>}
-
-      {soloLectura && <Alerta tono="info">Estás viendo la plataforma como este empleado: no se guarda nada en su nombre.</Alerta>}
-
-      {!soloLectura && estado === 'BLOQUEADA' && (
-        <p className={styles.motivo}>
-          <Lock size={20} strokeWidth={1.75} aria-hidden="true" />
-          {evaluacion.temaId ? 'Completa los materiales de este tema para presentarla.' : 'Completa todos los temas para presentar la evaluación final.'}
-        </p>
-      )}
-
-      {estado === 'APROBADA' && (
-        <div className={styles.aprobada}>
-          <Chip tono="exito" icono={CircleCheck}>
-            Aprobada
-          </Chip>
-          {evaluacion.ultimaCalificacion !== null && <span className="cifras-tabulares">Calificación: {calificacion(evaluacion.ultimaCalificacion)}</span>}
-          {evaluacion.certificado && <span className="cifras-tabulares">Folio {evaluacion.certificado.folio}</span>}
-        </div>
-      )}
-
-      {!soloLectura && estado === 'AGOTADA' && <Alerta>Ya usaste todos tus intentos. Pide a tu administrador que te otorgue más.</Alerta>}
-
-      {!soloLectura && puede && tiempo !== null && estado === 'DISPONIBLE' && (
-        <p className={styles.nota}>Al comenzar empieza a correr el tiempo y se usa un intento, aunque salgas de la evaluación.</p>
-      )}
-
-      <div className={styles.acciones}>
-        <Link to={volverA} className={styles.enlace}>
-          Volver al curso
-        </Link>
-        {evaluacion.certificado && <DescargarCertificado id={evaluacion.certificado.id} />}
-        {!soloLectura && puede && (
-          <Button onClick={alComenzar} cargando={iniciando} textoCargando={estado === 'EN_CURSO' ? 'Abriendo…' : 'Comenzando…'}>
-            {estado === 'EN_CURSO' ? 'Continuar' : 'Comenzar'}
-          </Button>
+      <div className={styles.cuerpo}>
+        {evaluacion.ultimaCalificacion !== null && estado !== 'APROBADA' && (
+          <p className={styles.ultima}>
+            <span>Tu última calificación</span>
+            <strong className="cifras-tabulares">{calificacion(evaluacion.ultimaCalificacion)} / 100</strong>
+          </p>
         )}
+
+        {estado === 'APROBADA' && (
+          <div className={styles.aprobada}>
+            <Chip tono="exito" icono={CircleCheck}>
+              Aprobada
+            </Chip>
+            {evaluacion.ultimaCalificacion !== null && <span className="cifras-tabulares">Calificación: {calificacion(evaluacion.ultimaCalificacion)} / 100</span>}
+            {evaluacion.certificado && <span className="cifras-tabulares">Folio {evaluacion.certificado.folio}</span>}
+          </div>
+        )}
+
+        {error && <Alerta>{error}</Alerta>}
+
+        {soloLectura && <Alerta tono="info">Estás viendo la plataforma como este empleado: no se guarda nada en su nombre.</Alerta>}
+
+        {!soloLectura && estado === 'BLOQUEADA' && (
+          <Alerta tono="info" icono={Lock}>
+            <strong className={styles.tituloAlerta}>Evaluación bloqueada</strong>
+            {motivoBloqueo}
+          </Alerta>
+        )}
+
+        {!soloLectura && estado === 'AGOTADA' && (
+          <Alerta>
+            <strong className={styles.tituloAlerta}>Sin intentos disponibles</strong>
+            Ya usaste todos tus intentos. Pide a tu administrador que te otorgue más.
+          </Alerta>
+        )}
+
+        {!soloLectura && tiempo !== null && estado === 'DISPONIBLE' && (
+          <p className={styles.nota}>Al iniciar empieza a correr el tiempo y se usa un intento, aunque salgas de la evaluación.</p>
+        )}
+
+        <div className={styles.acciones}>
+          <Link to={volverA} className={styles.enlaceSecundario}>
+            Volver al curso
+          </Link>
+          {evaluacion.certificado && <DescargarCertificado id={evaluacion.certificado.id} />}
+          {!soloLectura && (puede || cerrada) && (
+            <Button
+              tamano="grande"
+              onClick={alComenzar}
+              cargando={iniciando}
+              textoCargando={estado === 'EN_CURSO' ? 'Abriendo…' : 'Iniciando…'}
+              disabled={cerrada}
+              motivoDeshabilitado={estado === 'BLOQUEADA' ? motivoBloqueo : 'Ya no tienes intentos disponibles.'}
+            >
+              {estado === 'EN_CURSO' ? 'Continuar evaluación' : 'Iniciar evaluación'}
+            </Button>
+          )}
+        </div>
       </div>
     </section>
+  );
+}
+
+//un dato de la franja: icono y etiqueta arriba, el valor grande debajo
+function Dato({ icono: Icono, etiqueta, valor, critico = false }: { icono: LucideIcon; etiqueta: string; valor: string; critico?: boolean }) {
+  return (
+    <div className={styles.dato}>
+      <dt>
+        <Icono size={18} strokeWidth={1.75} aria-hidden="true" />
+        {etiqueta}
+      </dt>
+      <dd className={`cifras-tabulares ${critico ? styles.critico : ''}`}>{valor}</dd>
+    </div>
   );
 }
 
@@ -214,7 +249,10 @@ function Resultado({ resultado, titulo, volverA, alRepetir }: { resultado: Resul
         {titulo}
       </h1>
       <div className={styles.calificacion}>
-        <strong className="cifras-tabulares">{calificacion(resultado.calificacion)}</strong>
+        <strong className="cifras-tabulares">
+          {calificacion(resultado.calificacion)}
+          <span className={styles.deCien}> / 100</span>
+        </strong>
         <Chip tono={aprobado ? 'exito' : 'critico'} icono={aprobado ? CircleCheck : CircleX}>
           {aprobado ? 'Aprobado' : 'Reprobado'}
         </Chip>
@@ -229,11 +267,15 @@ function Resultado({ resultado, titulo, volverA, alRepetir }: { resultado: Resul
           : `Necesitas ${calificacion(resultado.calificacionMinima)} para aprobar. ${textoIntentos(intentosRestantes)}`}
       </p>
       <div className={styles.acciones}>
-        <Link to={volverA} className={puedeRepetir || certificado ? styles.enlace : styles.enlaceFuerte}>
+        <Link to={volverA} className={puedeRepetir || certificado ? styles.enlaceSecundario : styles.enlaceFuerte}>
           Volver al curso
         </Link>
         {certificado && <DescargarCertificado id={certificado.id} />}
-        {puedeRepetir && <Button onClick={alRepetir}>Presentar otra vez</Button>}
+        {puedeRepetir && (
+          <Button tamano="grande" onClick={alRepetir}>
+            Presentar otra vez
+          </Button>
+        )}
       </div>
     </section>
   );

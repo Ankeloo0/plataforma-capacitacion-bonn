@@ -4,12 +4,11 @@
   gap: var(--esp-3);
 }
 
-/* titulo en serif blanca sobre el azul noche */
 .titulo {
-  font-family: var(--fuente-marca);
-  font-size: clamp(var(--texto-xl), 2vw, var(--texto-3xl));
-  font-weight: 500;
-  line-height: 1.1;
+  font-size: var(--texto-2xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -17,50 +16,56 @@
 .resumen {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-1) var(--esp-4);
+  gap: var(--esp-1) var(--esp-5);
 }
 
 .dato {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-1);
-  font-size: var(--texto-sm);
-  color: var(--sobre-noche-texto);
+  gap: var(--esp-2);
+  font-size: var(--texto-base);
+  color: var(--texto-secundario);
 }
 
+.dato svg {
+  flex-shrink: 0;
+}
+
+/* obligatorio a la izquierda y la fecha limite a la derecha */
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-4);
+  margin-bottom: var(--esp-2);
 }
 
-/* ya vencido: el dato se marca en dorado, el rojo no se lee sobre el azul */
 .vencido {
-  color: var(--dorado-claro);
-  font-weight: 600;
+  color: var(--color-critico);
+  font-weight: 500;
 }
 
-/* obligatorio: pildora dorada con texto noche en versalitas */
 .obligatorio {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-1);
-  height: 28px;
+  gap: var(--esp-2);
+  height: 36px;
   padding: 0 var(--esp-3);
-  border-radius: var(--radio-pildora);
-  background: var(--dorado-degradado);
-  color: var(--noche-900);
-  font-size: var(--texto-xs);
-  font-weight: 700;
-  letter-spacing: var(--espaciado-versalitas);
-  text-transform: uppercase;
+  border-radius: var(--radio-sm);
+  background: var(--crema);
+  color: var(--dorado-texto);
+  font-size: var(--texto-base);
+  font-weight: 600;
 }
 
 .avance {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-2);
-  margin-top: var(--esp-2);
+  gap: var(--esp-3);
+  margin-top: var(--esp-3);
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--borde-suave);
 }
 
 .avanceFila {
@@ -68,37 +73,33 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--esp-3);
-  color: var(--sobre-noche-texto);
-  font-size: var(--texto-sm);
+  font-size: var(--texto-lg);
   font-weight: 500;
 }
 
 .avanceCifra {
-  color: var(--dorado-claro);
-  font-family: var(--fuente-marca);
-  font-size: var(--texto-2xl);
-  font-weight: 500;
-  line-height: 1;
+  color: var(--color-marca);
+  font-size: var(--texto-lg);
+  font-weight: 600;
 }
 
 .avanceBarra {
   height: 8px;
   overflow: hidden;
   border-radius: var(--radio-pildora);
-  background: rgb(255 255 255 / 0.18);
+  background: var(--gris-100);
 }
 
 .avanceBarra span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--dorado-degradado);
+  background: var(--dorado-600);
 }
 
-/* blanco translucido: el gris azulado no pasa 4.5:1 sobre el extremo claro de la tarjeta */
 .avanceTexto {
-  color: rgb(255 255 255 / 0.85);
-  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+  font-size: var(--texto-base);
 }
 
 .descripcion {
@@ -108,12 +109,11 @@
   -webkit-line-clamp: 3;
   font-size: var(--texto-sm);
   line-height: 1.55;
-  color: rgb(255 255 255 / 0.85);
+  color: var(--texto-secundario);
 }
 
 .cargando {
   display: flex;
   flex-direction: column;
   gap: var(--esp-3);
-  opacity: 0.4;
 }

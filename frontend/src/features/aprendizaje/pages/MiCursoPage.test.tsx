@@ -128,7 +128,7 @@ describe('Curso del empleado', () => {
     expect(screen.getByText('Completado')).toBeInTheDocument();
   });
 
-  it('un tema bloqueado no se abre y lo explica; tampoco se llega a él con "Siguiente material"', async () => {
+  it('un tema bloqueado no se abre y lo explica; tampoco se llega a él con "Siguiente"', async () => {
     vi.spyOn(aprendizajeService, 'obtener').mockResolvedValue(enProceso());
     abrir();
 
@@ -138,7 +138,7 @@ describe('Curso del empleado', () => {
     expect(within(bloqueado).getByText('Bloqueado')).toBeInTheDocument();
     fireEvent.click(bloqueado);
     expect(screen.queryByRole('list', { name: 'Materiales del tema 2' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Siguiente material/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: /^Siguiente:/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('un enlace se completa solo al abrirlo y se vuelve a pedir el curso para desbloquear el siguiente tema', async () => {
@@ -153,7 +153,7 @@ describe('Curso del empleado', () => {
     await waitFor(() => expect(obtener).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Completado')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Diagnóstico/ })).not.toHaveAttribute('aria-disabled');
-    expect(screen.getByRole('button', { name: /Siguiente material/ })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: /^Siguiente:/ })).not.toHaveAttribute('aria-disabled');
   });
 
   it('si completar falla, abrir el material otra vez lo vuelve a intentar', async () => {
@@ -201,7 +201,7 @@ describe('Curso del empleado', () => {
     expect(cerrado).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(cerrado);
     expect(screen.getByRole('heading', { name: '1.1 Antes de empezar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Siguiente material/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: /^Siguiente:/ })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('0 de 2 materiales · vas en el 1.1')).toBeInTheDocument();
   });
   describe('Continuar un video donde se quedó', () => {
