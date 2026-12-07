@@ -24,14 +24,14 @@
   top: var(--tope);
   display: flex;
   flex-direction: column;
-  gap: var(--esp-5);
+  gap: var(--esp-4);
   max-height: calc(100dvh - var(--tope) - var(--esp-6));
 }
 
 /* datos del curso, en una tarjeta blanca como la de los temas */
 .cabecera {
   flex-shrink: 0;
-  padding: var(--esp-8);
+  padding: var(--esp-5) var(--esp-6);
   border: 1px solid var(--borde-tarjeta);
   border-radius: var(--radio-lg);
   background: var(--fondo);
@@ -55,12 +55,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-2);
-  padding: var(--esp-5) var(--esp-6) var(--esp-5) var(--esp-8);
+  padding: var(--esp-3) var(--esp-4) var(--esp-3) var(--esp-6);
   border-bottom: 1px solid var(--borde-suave);
 }
 
 .tituloLista {
-  font-size: var(--texto-lg);
+  font-size: var(--texto-base);
   font-weight: 600;
   color: var(--texto);
 }
@@ -115,11 +115,11 @@
   align-items: flex-start;
   gap: var(--esp-3);
   width: 100%;
-  padding: var(--esp-6) var(--esp-6) var(--esp-4) var(--esp-8);
+  padding: var(--esp-4) var(--esp-4) var(--esp-3) var(--esp-6);
   border: none;
   background: none;
   color: var(--texto);
-  font-size: var(--texto-lg);
+  font-size: var(--texto-base);
   font-weight: 600;
   line-height: 1.35;
   text-align: left;
@@ -142,12 +142,12 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radio-md);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-sm);
   background: var(--gris-100);
   color: var(--texto-secundario);
-  font-size: var(--texto-lg);
+  font-size: var(--texto-base);
   font-weight: 600;
   transition: background-color var(--dur-media) var(--curva-salida), color var(--dur-media) var(--curva-salida);
 }
@@ -167,7 +167,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding-top: 6px;
+  padding-top: 5px;
   overflow-wrap: anywhere;
 }
 
@@ -179,7 +179,7 @@
 
 .flecha {
   flex-shrink: 0;
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--texto-secundario);
   transition: transform var(--dur-media) var(--curva-salida);
 }
@@ -193,8 +193,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--esp-1);
-  padding: 0 var(--esp-4) var(--esp-5);
+  gap: 2px;
+  padding: 0 var(--esp-3) var(--esp-3);
 }
 
 .materiales::before {
@@ -202,7 +202,7 @@
   position: absolute;
   top: var(--esp-4);
   bottom: var(--esp-8);
-  left: calc(var(--esp-4) + var(--esp-4) + 17px);
+  left: calc(var(--esp-3) + var(--esp-3) + 15px);
   width: 2px;
   background: var(--borde-suave);
 }
@@ -212,8 +212,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--esp-4);
-  padding: var(--esp-4);
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-3);
   border: 1px solid transparent;
   border-radius: var(--radio-md);
   transition: background-color var(--dur-rapida) var(--curva-salida);
@@ -247,8 +247,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border: 1.5px solid var(--borde);
   border-radius: 50%;
   background: var(--fondo);
@@ -278,11 +278,11 @@
 
 .ahora {
   flex-shrink: 0;
-  padding: var(--esp-1) var(--esp-3);
+  padding: 2px var(--esp-2);
   border-radius: var(--radio-sm);
   background: var(--noche-900);
   color: var(--fondo);
-  font-size: var(--texto-sm);
+  font-size: var(--texto-xs);
   font-weight: 600;
 }
 
@@ -295,9 +295,9 @@
   border: none;
   background: none;
   color: var(--texto);
-  font-size: var(--texto-lg);
+  font-size: var(--texto-base);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -335,7 +335,7 @@
 }
 
 .datoMaterial {
-  font-size: var(--texto-base);
+  font-size: var(--texto-sm);
   color: var(--texto-terciario);
 }
 
@@ -554,7 +554,7 @@
 
   .encabezadoLista,
   .tema {
-    padding-left: var(--esp-5);
+    padding-left: var(--esp-4);
   }
 
   .contenido {
