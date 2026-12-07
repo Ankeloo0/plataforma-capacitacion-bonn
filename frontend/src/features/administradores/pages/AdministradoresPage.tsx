@@ -179,7 +179,6 @@ export function AdministradoresPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Cuenta"
         titulo="Administradores"
         descripcion="Quién opera cada sucursal y qué puede hacer en ella."
         acciones={

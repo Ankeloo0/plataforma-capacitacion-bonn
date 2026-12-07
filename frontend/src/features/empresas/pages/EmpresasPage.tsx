@@ -75,7 +75,6 @@ export function EmpresasPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Organización"
         titulo="Empresas"
         descripcion="Las empresas que usan la plataforma, con sus sucursales y los datos de sus certificados."
         acciones={

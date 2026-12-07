@@ -113,7 +113,6 @@ export function ReportesPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="General"
         titulo="Reportes"
         descripcion="Se generan al momento con los datos de tus sucursales y no se guardan. Cada uno indica quién lo generó, cuándo y con qué filtros."
       />

@@ -96,7 +96,6 @@ export function CursosPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Formación"
         titulo="Cursos"
         descripcion={
           gestionar

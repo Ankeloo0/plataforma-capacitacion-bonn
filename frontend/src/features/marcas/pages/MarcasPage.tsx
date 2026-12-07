@@ -101,7 +101,6 @@ export function MarcasPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Organización"
         titulo="Marcas"
         descripcion="Cada sucursal vende una marca, y los cursos se comparten por marca."
         acciones={

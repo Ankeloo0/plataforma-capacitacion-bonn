@@ -88,7 +88,6 @@ export function AvisosPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Cuenta"
         titulo="Avisos"
         descripcion="Cursos que recibes, los que están por vencer y los certificados que obtienes."
         acciones={

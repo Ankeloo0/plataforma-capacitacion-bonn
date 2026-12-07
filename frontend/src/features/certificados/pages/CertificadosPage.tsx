@@ -52,7 +52,6 @@ export function CertificadosPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Formación"
         titulo="Certificados"
         descripcion="Los que obtuvieron los empleados al aprobar la evaluación final de un curso."
       />

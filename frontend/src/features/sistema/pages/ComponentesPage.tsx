@@ -46,7 +46,6 @@ export function ComponentesPage() {
     <main className={styles.pagina}>
       <LogoPlataforma alto={52} variante="completa" className={styles.logo} />
       <EncabezadoPagina
-        etiqueta="Sistema"
         titulo="Componentes base"
         descripcion="Las piezas del rediseño con todos sus estados. Pasa el cursor, usa el teclado (Tab) y prueba cada estado. Los datos son de ejemplo."
         acciones={<Button icono={Plus}>Acción primaria</Button>}

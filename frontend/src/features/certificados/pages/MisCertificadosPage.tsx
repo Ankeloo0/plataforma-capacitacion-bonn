@@ -20,7 +20,6 @@ export function MisCertificadosPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Mi formación"
         titulo="Mis certificados"
         descripcion="Los certificados de los cursos que aprobaste. Puedes descargarlos cuando quieras."
       />

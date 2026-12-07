@@ -14,7 +14,6 @@ export function InicioAdminPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Panel de capacitación"
         titulo={
           <>
             Hola, <em>{usuario.nombres}</em>

@@ -135,7 +135,6 @@ export function CatalogoPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Organización"
         titulo="Áreas y puestos"
         descripcion="Un solo catálogo para todas las empresas y marcas. El puesto es el tipo de empleado: define qué cursos recibe."
         acciones={

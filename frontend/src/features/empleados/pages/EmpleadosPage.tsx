@@ -89,7 +89,6 @@ export function EmpleadosPage() {
   return (
     <>
       <EncabezadoPagina
-        etiqueta="Organización"
         titulo="Empleados"
         descripcion="Los empleados de cada sucursal, con su puesto y los cursos que les llegan."
         acciones={
