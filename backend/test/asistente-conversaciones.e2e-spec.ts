@@ -2,7 +2,7 @@ import request from 'supertest';
 import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, type EmpleadoCreado } from './e2e/fabricas.js';
+import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, crearSucursal, obtenerSuperusuario, type EmpleadoCreado } from './e2e/fabricas.js';
 import { crearProveedorLlm } from './e2e/proveedor-llm.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
@@ -155,6 +155,32 @@ describe('Conversaciones con el asistente', () => {
     expect(enviado()).toMatch(/Hoy es \d{4}-\d{2}-\d{2}\./);
     expect(enviado()).not.toContain('Ajeno');
     expect(enviado()).not.toContain(empleado.numeroEmpleado);
+  });
+
+  it('suma las instrucciones de la marca solo para sus empleados, antes de las reglas', async () => {
+    const otraMarca = await crearSucursal(e2e.dataSource, { empresaId: escenario.empresaA.id });
+    const deOtraMarca = await iniciarSesion(e2e.app, await crearEmpleado(e2e.dataSource, { sucursalId: otraMarca.id }));
+    const admin = await iniciarSesion(
+      e2e.app,
+      await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.ASISTENTE_USAR], sucursalIds: [escenario.sucursalA.id] }),
+    );
+    const guardarInstrucciones = (instruccionesAsistente: string) =>
+      http().patch(`/api/v1/marcas/${escenario.marca.id}`).set('Cookie', superCookie).send({ instruccionesAsistente }).expect(200);
+    const sistema = () => (proveedor.peticiones.at(-1)!.cuerpo.messages as { content: string }[])[0].content;
+
+    await guardarInstrucciones('Saluda con Das Auto.');
+    const { body } = await preguntar('hola').expect(201);
+    expect(sistema()).toMatch(/^Habla de tú\.\n\nSaluda con Das Auto\.\n\nReglas obligatorias/);
+
+    for (const sesion of [deOtraMarca, admin]) {
+      await preguntar('hola', sesion).expect(201);
+      expect(sistema()).toMatch(/^Habla de tú\.\n\nReglas obligatorias/);
+    }
+
+    //el cambio se nota en la siguiente pregunta, tambien en una conversacion empezada
+    await guardarInstrucciones('');
+    await preguntar('hola', cookie, body.id).expect(201);
+    expect(sistema()).not.toContain('Das Auto');
   });
 
   it('sigue una conversación con lo anterior, también para buscar', async () => {

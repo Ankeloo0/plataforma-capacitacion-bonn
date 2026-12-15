@@ -49,6 +49,14 @@ export class ContenidoRepository {
     );
   }
 
+  async instruccionesDeMarca(sucursalId: string): Promise<string | null> {
+    const [marca] = await this.dataSource.query(
+      `SELECT m.instrucciones_asistente AS instrucciones FROM sucursales s JOIN marcas m ON m.id = s.marca_id WHERE s.id = $1`,
+      [sucursalId],
+    );
+    return marca?.instrucciones ?? null;
+  }
+
   //basta con que coincida una palabra; entre mas coincidan, mas arriba queda. lo oculto no se busca
   buscar(pregunta: string, cursoIds: string[], limite: number): Promise<Fragmento[]> {
     if (cursoIds.length === 0) return Promise.resolve([]);

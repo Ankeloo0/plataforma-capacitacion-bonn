@@ -58,10 +58,12 @@ export class AsistenteService {
     const anterior = previos.findLast((m) => m.autor === 'USUARIO')?.contenido ?? '';
     const fragmentos = await this.contenidoRepository.buscar(`${pregunta} ${anterior}`, cursos.map((c) => c.id), MAX_FRAGMENTOS);
 
+    //un administrador no tiene sucursal propia y puede operar varias marcas: solo usa las generales
+    const instruccionesMarca = actor.sucursalId ? await this.contenidoRepository.instruccionesDeMarca(actor.sucursalId) : null;
     const lista = await this.cursosEnLista(cursos, actor);
     //en-CA escribe AAAA-MM-DD, como las fechas limite
     const hoy = preguntadoEn.toLocaleDateString('en-CA', { timeZone: this.config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA) });
-    const respuesta = await this.consultar(conexion, armarMensajes({ instrucciones, ...lista, hoy, fragmentos, previos, pregunta }));
+    const respuesta = await this.consultar(conexion, armarMensajes({ instrucciones, instruccionesMarca, ...lista, hoy, fragmentos, previos, pregunta }));
     const conversacionId = await this.conversacionesRepository.guardar(id, actor.id, pregunta.slice(0, LARGO_TITULO), {
       pregunta,
       preguntadoEn,

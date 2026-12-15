@@ -4,7 +4,7 @@ import type { Fragmento } from './contenido.repository.js';
 import type { MensajeLlm } from './llm.service.js';
 
 //el plan gratuito de groq permite 8,000 tokens por minuto, contando la pregunta y el limite de la respuesta.
-//con estos topes una pregunta ocupa a lo mas unos 6,000
+//con estos topes una pregunta ocupa a lo mas unos 6,000, mas las instrucciones generales y las de la marca
 export const MAX_FRAGMENTOS = 4;
 const LARGO_FRAGMENTO = 2400;
 const MENSAJES_PREVIOS = 4;
@@ -53,6 +53,8 @@ function listaDeCursos(cursos: CursoEnLista[], total: number): string {
 
 export function armarMensajes(datos: {
   instrucciones: string | null;
+  //se suman a las generales; solo las tienen los empleados
+  instruccionesMarca: string | null;
   cursos: CursoEnLista[];
   //puede haber mas que los de la lista
   totalCursos: number;
@@ -72,7 +74,7 @@ export function armarMensajes(datos: {
   ].join('\n\n');
 
   return [
-    { role: 'system', content: [datos.instrucciones, REGLAS].filter(Boolean).join('\n\n') },
+    { role: 'system', content: [datos.instrucciones, datos.instruccionesMarca, REGLAS].filter(Boolean).join('\n\n') },
     ...datos.previos.slice(-MENSAJES_PREVIOS).map(
       (m): MensajeLlm => ({ role: m.autor === 'USUARIO' ? 'user' : 'assistant', content: m.contenido.slice(0, LARGO_MENSAJE_PREVIO) }),
     ),
