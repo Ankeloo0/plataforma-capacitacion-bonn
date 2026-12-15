@@ -20,6 +20,9 @@ export default () => ({
     loginBloqueoMinutos: Number(process.env.LOGIN_BLOQUEO_MINUTOS ?? 15),
     loginLimitePorMinuto: Number(process.env.LOGIN_LIMITE_POR_MINUTO ?? 10),
   },
+  seguridad: {
+    encryptionKey: process.env.ENCRYPTION_KEY,
+  },
   cors: {
     origin: process.env.CORS_ORIGIN ?? '',
   },

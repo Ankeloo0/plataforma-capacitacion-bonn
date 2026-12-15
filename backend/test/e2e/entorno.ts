@@ -19,6 +19,8 @@ export function cargarEntornoE2e(): void {
   process.env.STORAGE_LOCAL_PATH = path.join(tmpdir(), 'bonn-e2e-storage');
   // Las pruebas inician muchas sesiones seguidas desde la misma IP
   process.env.LOGIN_LIMITE_POR_MINUTO = '1000';
+  //llave fija: las pruebas no dependen de la del .env
+  process.env.ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
   // La prueba de Swagger revisa que no se publique si no se pide, sin importar el .env local
   process.env.SWAGGER_ENABLED = 'false';
 }

@@ -34,7 +34,7 @@ describe('PanelLayout', () => {
     abrir('/empresas');
 
     const opciones = menuLateral().getAllByRole('link').map((o) => o.textContent);
-    expect(opciones).toEqual(['Dashboard', 'Reportes', 'Empresas', 'Empleados', 'Áreas y puestos', 'Marcas', 'Cursos', 'Certificados', 'Administradores', 'Mi perfil']);
+    expect(opciones).toEqual(['Dashboard', 'Reportes', 'Empresas', 'Empleados', 'Áreas y puestos', 'Marcas', 'Cursos', 'Certificados', 'Administradores', 'Asistente', 'Mi perfil']);
     expect(menuLateral().getByRole('link', { name: 'Empresas' })).toHaveAttribute('aria-current', 'page');
   });
 

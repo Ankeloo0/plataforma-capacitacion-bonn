@@ -698,4 +698,27 @@ describe('Migraciones 1 a 9: restricciones de la base', () => {
       expect(await codigoDeError(ds.query(`DELETE FROM materiales WHERE id = $1`, [material.id]))).toBe('23503');
     });
   });
+
+  it('el asistente tiene una sola configuración y no se enciende sin proveedor ni modelo', async () => {
+    const codigo = (sql: string) => codigoDeError(ds.query(sql));
+    expect(await codigo(`INSERT INTO configuracion_asistente (id) VALUES (2)`)).toBe('23514');
+    expect(await codigo(`UPDATE configuracion_asistente SET activo = true`)).toBe('23514');
+    expect(await codigo(`UPDATE configuracion_asistente SET proveedor = 'OTRO'`)).toBe('23514');
+    expect(await codigo(`UPDATE configuracion_asistente SET activo = true, proveedor = 'GROQ', modelo = 'm'`)).toBeUndefined();
+  });
+
+  it('borrar el curso conserva la conversación; borrar la conversación borra sus mensajes', async () => {
+    const { adminA } = await crearDosSucursales(ds);
+    const curso = await crearCurso(ds);
+    const [{ id }] = await ds.query(`INSERT INTO asistente_conversaciones (usuario_id, curso_id) VALUES ($1, $2) RETURNING id`, [adminA.id, curso.id]);
+    const mensaje = (autor: string) =>
+      codigoDeError(ds.query(`INSERT INTO asistente_mensajes (conversacion_id, autor, contenido) VALUES ($1, $2, 'Hola')`, [id, autor]));
+    expect(await mensaje('USUARIO')).toBeUndefined();
+    expect(await mensaje('OTRO')).toBe('23514');
+
+    await ds.query(`DELETE FROM cursos WHERE id = $1`, [curso.id]);
+    expect((await ds.query(`SELECT curso_id FROM asistente_conversaciones`))[0].curso_id).toBeNull();
+    await ds.query(`DELETE FROM asistente_conversaciones WHERE id = $1`, [id]);
+    expect(await ds.query(`SELECT 1 FROM asistente_mensajes`)).toHaveLength(0);
+  });
 });

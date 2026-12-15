@@ -1,4 +1,4 @@
-import { Award, BookOpen, Building2, ChartNoAxesColumn, FileText, House, Layers, ShieldCheck, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Award, BookOpen, Bot, Building2, ChartNoAxesColumn, FileText, House, Layers, ShieldCheck, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { Perfil, Permiso, Rol } from '../features/auth/types/auth.types';
 import { puede } from '../utils/permisos';
 
@@ -35,6 +35,7 @@ const OPCIONES: OpcionMenu[] = [
   },
   { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CERTIFICADOS_VER'] },
   { etiqueta: 'Administradores', grupo: 'Cuenta', ruta: '/administradores', icono: ShieldCheck, roles: ['SUPERUSUARIO'] },
+  { etiqueta: 'Asistente', grupo: 'Cuenta', ruta: '/configuracion/asistente', icono: Bot, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN'] },
 ];
 

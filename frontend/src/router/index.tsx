@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AdministradorPage } from '../features/administradores/pages/AdministradorPage';
+import { ConfiguracionAsistentePage } from '../features/asistente/pages/ConfiguracionAsistentePage';
 import { MiCursoPage } from '../features/aprendizaje/pages/MiCursoPage';
 import { AdministradoresPage } from '../features/administradores/pages/AdministradoresPage';
 import { CambiarPasswordPage } from '../features/auth/pages/CambiarPasswordPage';
@@ -55,6 +56,7 @@ const rutas: RouteObject[] = [
                   { path: '/empresas/:id', element: <EmpresaDetallePage /> },
                   { path: '/administradores', element: <AdministradoresPage /> },
                   { path: '/administradores/:id', element: <AdministradorPage /> },
+                  { path: '/configuracion/asistente', element: <ConfiguracionAsistentePage /> },
                 ],
               },
               {

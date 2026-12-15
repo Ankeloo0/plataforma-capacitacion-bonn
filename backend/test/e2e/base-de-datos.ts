@@ -48,6 +48,9 @@ export async function prepararBasePruebas(): Promise<void> {
 
 // Tablas que se vacian entre pruebas; roles y migrations se conservan
 const TABLAS_DE_DATOS = [
+  'asistente_mensajes',
+  'asistente_conversaciones',
+  'configuracion_asistente',
   'notificaciones',
   'accesos_como_empleado',
   'certificados',
@@ -79,4 +82,6 @@ const TABLAS_DE_DATOS = [
 
 export async function limpiarBase(ds: DataSource): Promise<void> {
   await ds.query(`TRUNCATE ${TABLAS_DE_DATOS.join(', ')} RESTART IDENTITY CASCADE`);
+  //la fila unica que crea la migracion
+  await ds.query(`INSERT INTO configuracion_asistente (id) VALUES (1)`);
 }

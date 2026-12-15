@@ -17,6 +17,11 @@ export const envValidationSchema = Joi.object({
   // Un secreto corto se puede adivinar por fuerza bruta: se exigen al menos 32 caracteres
   JWT_SECRET: Joi.string().min(32).required(),
   JWT_EXPIRES_IN: Joi.string().default('8h'),
+  //llave maestra de 32 bytes en base64 (openssl rand -base64 32): cifra la clave del asistente
+  ENCRYPTION_KEY: Joi.string()
+    .pattern(/^[A-Za-z0-9+/]{43}=$/)
+    .required()
+    .messages({ 'string.pattern.base': 'ENCRYPTION_KEY debe tener 32 bytes en base64 (openssl rand -base64 32)' }),
   COOKIE_SECURE: Joi.boolean().default(false),
   LOGIN_MAX_INTENTOS: Joi.number().integer().min(1).default(5),
   LOGIN_BLOQUEO_MINUTOS: Joi.number().integer().min(1).default(15),
