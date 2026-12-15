@@ -1,14 +1,19 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
+import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
+import { AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
+import { QueryMisCursosDto } from '../aprendizaje/dto/mis-cursos.dto.js';
 import { ConfiguracionAsistenteService } from './configuracion-asistente.service.js';
-import { ContenidoRepository } from './contenido.repository.js';
+import { ContenidoRepository, type CursoConsultable } from './contenido.repository.js';
 import { ConversacionesRepository } from './conversaciones.repository.js';
 import type { EstadoAsistenteDto } from './dto/configuracion-asistente-response.dto.js';
 import { ConversacionDetalleResponseDto, ConversacionResponseDto } from './dto/conversacion.dto.js';
 import { type ConexionLlm, ErrorLlm, LlmService, type MensajeLlm } from './llm.service.js';
-import { armarMensajes, MAX_FRAGMENTOS } from './prompt.js';
+import { armarMensajes, type CursoEnLista, CURSOS_EN_LISTA, MAX_FRAGMENTOS } from './prompt.js';
 
 const LIMITE_RESPUESTA_MS = 45_000;
 const LARGO_TITULO = 80;
@@ -21,7 +26,9 @@ export class AsistenteService {
     private readonly configuracionService: ConfiguracionAsistenteService,
     private readonly conversacionesRepository: ConversacionesRepository,
     private readonly contenidoRepository: ContenidoRepository,
+    private readonly aprendizajeService: AprendizajeService,
     private readonly llm: LlmService,
+    private readonly config: ConfigService,
   ) {}
 
   //quien entra como un empleado no ve sus conversaciones: son privadas
@@ -51,13 +58,24 @@ export class AsistenteService {
     const anterior = previos.findLast((m) => m.autor === 'USUARIO')?.contenido ?? '';
     const fragmentos = await this.contenidoRepository.buscar(`${pregunta} ${anterior}`, cursos.map((c) => c.id), MAX_FRAGMENTOS);
 
-    const respuesta = await this.consultar(conexion, armarMensajes({ instrucciones, cursos, fragmentos, previos, pregunta }));
+    const lista = await this.cursosEnLista(cursos, actor);
+    //en-CA escribe AAAA-MM-DD, como las fechas limite
+    const hoy = preguntadoEn.toLocaleDateString('en-CA', { timeZone: this.config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA) });
+    const respuesta = await this.consultar(conexion, armarMensajes({ instrucciones, ...lista, hoy, fragmentos, previos, pregunta }));
     const conversacionId = await this.conversacionesRepository.guardar(id, actor.id, pregunta.slice(0, LARGO_TITULO), {
       pregunta,
       preguntadoEn,
       respuesta,
     });
     return this.detalle(conversacionId, actor);
+  }
+
+  //el empleado, con el mismo avance que ve en su inicio y los pendientes primero
+  private async cursosEnLista(consultables: CursoConsultable[], actor: UsuarioSesion): Promise<{ cursos: CursoEnLista[]; totalCursos: number }> {
+    if (actor.rol !== ROLES.EMPLEADO) return { cursos: consultables.slice(0, CURSOS_EN_LISTA), totalCursos: consultables.length };
+    const filtros = Object.assign(new QueryMisCursosDto(), { limit: CURSOS_EN_LISTA });
+    const { data, meta } = await this.aprendizajeService.misCursos(filtros, actor);
+    return { cursos: data, totalCursos: meta.total };
   }
 
   private async consultar(conexion: ConexionLlm, mensajes: MensajeLlm[]): Promise<string> {

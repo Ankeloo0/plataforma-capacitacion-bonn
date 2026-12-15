@@ -133,6 +133,30 @@ describe('Conversaciones con el asistente', () => {
     await preguntar('hola', superCookie).expect(403);
   });
 
+  it('el empleado recibe cuántos cursos tiene y su avance en cada uno, sin sus datos personales', async () => {
+    await preguntar('¿cuántos cursos tengo?').expect(201);
+    expect(enviado()).toContain('La persona no tiene cursos.');
+
+    await crearCursoCon({ titulo: 'Frenos', sucursalId: escenario.sucursalA.id });
+    await crearCursoCon({ titulo: 'Motor', sucursalId: escenario.sucursalA.id });
+    await crearCursoCon({ titulo: 'Ajeno', sucursalId: escenario.sucursalB.id });
+    await sql(`UPDATE cursos SET es_obligatorio = false, fecha_limite = NULL`);
+    await sql(`UPDATE cursos SET es_obligatorio = true, fecha_limite = '2020-01-31' WHERE titulo = 'Frenos'`);
+    await sql(
+      `INSERT INTO progreso_materiales (empleado_id, material_id, primera_consulta_en, ultima_consulta_en, completado_en)
+       SELECT $1, m.id, now(), now(), now() FROM materiales m JOIN temas t ON t.id = m.tema_id JOIN cursos c ON c.id = t.curso_id
+       WHERE c.titulo = 'Motor'`,
+      [empleado.empleadoId],
+    );
+    await preguntar('¿cuáles tengo pendientes?').expect(201);
+    expect(enviado()).toContain('La persona tiene 2 cursos. Esta es la lista completa:');
+    expect(enviado()).toContain('- Frenos: vencido, sin terminar, 0 % de avance, obligatorio, fecha límite 2020-01-31');
+    expect(enviado()).toContain('- Motor: en proceso, 100 % de avance, opcional, sin fecha límite');
+    expect(enviado()).toMatch(/Hoy es \d{4}-\d{2}-\d{2}\./);
+    expect(enviado()).not.toContain('Ajeno');
+    expect(enviado()).not.toContain(empleado.numeroEmpleado);
+  });
+
   it('sigue una conversación con lo anterior, también para buscar', async () => {
     await crearCursoCon({ titulo: 'Frenos', sucursalId: escenario.sucursalA.id });
     const { body } = await preguntar('líquido de frenos').expect(201);
