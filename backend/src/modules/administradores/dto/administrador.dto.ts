@@ -1,11 +1,16 @@
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { TODOS_LOS_PERMISOS, type Permiso } from '../../../common/constants/permisos.js';
+import { ROLES, ROLES_CON_PERMISOS, type RolConPermisos } from '../../../common/constants/roles.js';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { ABooleano, Recortar } from '../../../common/utils/transformaciones.js';
 import { ActualizarCuentaDto, CrearCuentaDto } from '../../usuarios/dto/datos-cuenta.dto.js';
 
 //la empresa del numero de empleado; no limita las sucursales que administra
 export class CrearAdministradorDto extends CrearCuentaDto {
+  //no se cambia despues del alta
+  @IsIn(ROLES_CON_PERMISOS, { message: 'Elige administrador o instructor.' })
+  rol: RolConPermisos = ROLES.ADMIN;
+
   @IsUUID('all', { message: 'Elige la empresa.' })
   empresaId: string;
 }
@@ -17,6 +22,10 @@ export class ActualizarAdministradorDto extends ActualizarCuentaDto {
 }
 
 export class QueryAdministradoresDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsIn(ROLES_CON_PERMISOS, { message: 'rol debe ser ADMIN o INSTRUCTOR' })
+  rol?: RolConPermisos;
+
   @Recortar()
   @IsOptional()
   @IsString()

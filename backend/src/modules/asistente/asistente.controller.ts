@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } f
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
 import { PermisoNoRequerido, RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -18,7 +18,7 @@ const LIMITE = { default: { limit: PREGUNTAS_POR_MINUTO, ttl: 60_000 } };
 
 //el superusuario lo configura, no lo usa
 @ApiTags('Asistente')
-@Roles(ROLES.ADMIN, ROLES.EMPLEADO)
+@Roles(...ROLES_CON_PERMISOS, ROLES.EMPLEADO)
 @RequierePermiso(PERMISOS.ASISTENTE_USAR)
 @Controller('asistente')
 export class AsistenteController {

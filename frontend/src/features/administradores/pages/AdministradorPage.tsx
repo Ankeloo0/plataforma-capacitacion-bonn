@@ -9,6 +9,7 @@ import { Dialogo } from '../../../components/ui/Dialogo';
 import pagina from '../../../components/ui/Pagina.module.css';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
+import { NOMBRE_ROL } from '../../../config/menu.config';
 import { useConsulta, type Consulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import type { Permiso } from '../../auth/types/auth.types';
@@ -106,13 +107,15 @@ export function AdministradorPage() {
   if (detalle.estado === 'error' && !detalle.datos) {
     return (
       <div className={pagina.errorCarga}>
-        <Alerta>{detalle.error.statusCode === 404 ? 'Este administrador no existe.' : detalle.error.message}</Alerta>
+        <Alerta>{detalle.error.statusCode === 404 ? 'Esta cuenta no existe.' : detalle.error.message}</Alerta>
         <Link to="/administradores">Volver a administradores</Link>
       </div>
     );
   }
 
   const admin = detalle.datos;
+  const esInstructor = admin?.rol === 'INSTRUCTOR';
+  const permisosPosibles = catalogo.datos?.permisos.filter((p) => !esInstructor || catalogo.datos?.permisosInstructor.includes(p.permiso)) ?? [];
   const cargandoCatalogos = !catalogo.datos || !sucursales.datos;
 
   return (
@@ -159,29 +162,36 @@ export function AdministradorPage() {
               <h2 id="titulo-permisos" className={pagina.seccionTitulo}>
                 ¿Qué puede hacer?
               </h2>
-              <div className={styles.plantillas} role="group" aria-label="Plantillas de permisos">
-                <span className={styles.plantillasEtiqueta}>Plantillas:</span>
-                {catalogo.datos.plantillas.map((plantilla) => (
-                  <Button
-                    key={plantilla.clave}
-                    variante="secundario"
-                    tamano="compacto"
-                    onClick={() => cambiar((a) => ({ ...a, permisos: plantilla.permisos }))}
-                  >
-                    {plantilla.nombre}
-                  </Button>
-                ))}
-              </div>
+              {!esInstructor && (
+                <div className={styles.plantillas} role="group" aria-label="Plantillas de permisos">
+                  <span className={styles.plantillasEtiqueta}>Plantillas:</span>
+                  {catalogo.datos.plantillas.map((plantilla) => (
+                    <Button
+                      key={plantilla.clave}
+                      variante="secundario"
+                      tamano="compacto"
+                      onClick={() => cambiar((a) => ({ ...a, permisos: plantilla.permisos }))}
+                    >
+                      {plantilla.nombre}
+                    </Button>
+                  ))}
+                </div>
+              )}
             </div>
-            <p className={styles.ayuda}>Una plantilla marca varias casillas a la vez; después puedes ajustarlas una por una.</p>
+            <p className={styles.ayuda}>
+              {esInstructor
+                ? 'Un instructor da seguimiento: estos son los únicos permisos que puede tener.'
+                : 'Una plantilla marca varias casillas a la vez; después puedes ajustarlas una por una.'}
+            </p>
 
             {acceso.permisos.length === 0 && (
-              <Alerta tono="info">Este administrador no puede hacer nada todavía. Marca al menos un permiso.</Alerta>
+              <Alerta tono="info">Esta cuenta no puede hacer nada todavía. Marca al menos un permiso.</Alerta>
             )}
 
             <div className={styles.grupos}>
               {GRUPOS.map(({ grupo, titulo }) => {
-                const permisos = catalogo.datos!.permisos.filter((p) => p.grupo === grupo);
+                const permisos = permisosPosibles.filter((p) => p.grupo === grupo);
+                if (permisos.length === 0) return null;
                 return (
                   <fieldset key={grupo} className={styles.tarjeta}>
                     <legend className={styles.tarjetaTitulo}>{titulo}</legend>
@@ -283,7 +293,7 @@ export function AdministradorPage() {
         alConfirmar={() => bloqueo.proceed?.()}
         alCancelar={() => bloqueo.reset?.()}
       >
-        <p>Los cambios en los permisos y las sucursales de este administrador se perderán.</p>
+        <p>Los cambios en los permisos y las sucursales de esta cuenta se perderán.</p>
       </Dialogo>
     </>
   );
@@ -340,6 +350,7 @@ function EncabezadoAdministrador({ admin }: { admin: Administrador | null }) {
       <div className={styles.identidad}>
         <h1 className="titulo-pagina">{nombreAdministrador(admin)}</h1>
         <div className={styles.identidadDatos}>
+          <span>{NOMBRE_ROL[admin.rol]}</span>
           <span>
             {admin.numeroEmpleado ? (
               <>

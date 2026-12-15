@@ -8,7 +8,7 @@ import { NOMBRE_ROL } from '../config/menu.config';
 import { CampanaAvisos } from '../features/notificaciones/components/CampanaAvisos';
 import { SelectorSucursales } from '../features/selector-sucursales/components/SelectorSucursales';
 import { aplicaAlcance } from '../features/selector-sucursales/utils/seleccion';
-import { puede } from '../utils/permisos';
+import { puede, usaPermisos } from '../utils/permisos';
 import { rutaInicio } from '../utils/rutas';
 import { useAuthStore } from '../features/auth/stores/auth.store';
 import { MenuUsuario } from './MenuUsuario';
@@ -36,7 +36,7 @@ export function PanelLayout() {
           {usuario.nombres} {usuario.apellidoPaterno}
         </span>
         <span className={styles.pieRol}>{NOMBRE_ROL[usuario.rol]}</span>
-        {usuario.rol === 'ADMIN' && <span className={styles.pieAlcance}>{resumenSucursales(usuario.sucursales.length, usuario.sucursales[0]?.nombre)}</span>}
+        {usaPermisos(usuario.rol) && <span className={styles.pieAlcance}>{resumenSucursales(usuario.sucursales.length, usuario.sucursales[0]?.nombre)}</span>}
       </div>
     </div>
   );
@@ -90,7 +90,7 @@ export function PanelLayout() {
         {aplicaAlcance(ubicacion.pathname, puede(usuario, 'REPORTES_VER')) && <SelectorSucursales />}
         <div className={styles.cuenta}>
           {/* el superusuario no recibe avisos */}
-          {usuario.rol === 'ADMIN' && <CampanaAvisos />}
+          {usaPermisos(usuario.rol) && <CampanaAvisos />}
           <span className={styles.divisor} aria-hidden="true" />
           <MenuUsuario />
         </div>

@@ -5,11 +5,11 @@ import { authService } from '../../auth/services/auth.service';
 import { sucursalesService } from '../../empresas/services/sucursales.service';
 import type { Sucursal } from '../../empresas/types/empresas.types';
 import { administradoresService } from '../services/administradores.service';
-import type { AdministradorDetalle, AdministradorResumen, CatalogoPermisos } from '../types/administradores.types';
+import type { Administrador, AdministradorDetalle, AdministradorResumen, CatalogoPermisos } from '../types/administradores.types';
 import { AdministradorPage } from './AdministradorPage';
 import { AdministradoresPage } from './AdministradoresPage';
 
-const cuenta = {
+const cuenta: Administrador = {
   id: 'a1',
   rol: 'ADMIN',
   empresaId: 'e1',
@@ -49,6 +49,7 @@ const catalogo: CatalogoPermisos = {
     { permiso: 'REPORTES_VER', grupo: 'RESULTADOS', nombre: 'Ver reportes', descripcion: 'Dashboard y reportes.', alcance: 'SUS_SUCURSALES' },
   ],
   plantillas: [{ clave: 'SOLO_REPORTES', nombre: 'Solo reportes', permisos: ['REPORTES_VER'] }],
+  permisosInstructor: ['EMPLEADOS_VER', 'REPORTES_VER'],
 };
 
 const sucursal = (id: string, nombre: string, empresa: string): Sucursal => ({
@@ -112,7 +113,7 @@ describe('Administradores y permisos', () => {
     const crear = vi.spyOn(administradoresService, 'crear').mockResolvedValue({ ...cuenta, id: 'a9' });
     abrir('/administradores');
 
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Nuevo administrador' }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Nueva cuenta' }))[0]);
     fireEvent.change(await screen.findByLabelText(/^Nombres/), { target: { value: 'Luis' } });
     fireEvent.change(screen.getByLabelText(/^Apellido paterno/), { target: { value: 'Mora' } });
     fireEvent.change(screen.getByLabelText(/^Empresa/), { target: { value: 'e2' } });
@@ -121,7 +122,7 @@ describe('Administradores y permisos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear administrador' }));
 
     await screen.findByText(/no puede hacer nada todavía/);
-    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ empresaId: 'e2', numeroEmpleado: 'D-7', passwordTemporal: 'Temporal2026' }));
+    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ rol: 'ADMIN', empresaId: 'e2', numeroEmpleado: 'D-7', passwordTemporal: 'Temporal2026' }));
   });
 
   it('un administrador nuevo empieza sin permisos y la pantalla lo avisa', async () => {
@@ -156,6 +157,39 @@ describe('Administradores y permisos', () => {
 
     expect(await screen.findByText('2 permisos · 0 sucursales')).toBeInTheDocument();
     expect(guardar).toHaveBeenCalledWith('a1', ['REPORTES_VER', 'EMPLEADOS_VER'], ['s2']);
+  });
+
+  it('al crear un instructor envia su rol', async () => {
+    vi.spyOn(administradoresService, 'listar').mockResolvedValue({ data: [resumen()], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } });
+    vi.spyOn(authService, 'listarEmpresas').mockResolvedValue([{ id: 'e1', nombre: 'Grupo Bonn' }]);
+    vi.spyOn(administradoresService, 'obtener').mockResolvedValue(detalle({ id: 'a9', rol: 'INSTRUCTOR' }));
+    vi.spyOn(administradoresService, 'catalogo').mockResolvedValue(catalogo);
+    vi.spyOn(sucursalesService, 'listarEnAlcance').mockResolvedValue([]);
+    const crear = vi.spyOn(administradoresService, 'crear').mockResolvedValue({ ...cuenta, id: 'a9', rol: 'INSTRUCTOR' });
+    abrir('/administradores');
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Nueva cuenta' }))[0]);
+    fireEvent.change(await screen.findByRole('combobox', { name: /^Rol/ }), { target: { value: 'INSTRUCTOR' } });
+    fireEvent.change(screen.getByLabelText(/^Nombres/), { target: { value: 'Ines' } });
+    fireEvent.change(screen.getByLabelText(/^Apellido paterno/), { target: { value: 'Ruiz' } });
+    fireEvent.change(screen.getByLabelText(/^Número de empleado/), { target: { value: 'I-1' } });
+    fireEvent.change(screen.getByLabelText(/^Contraseña temporal/), { target: { value: 'Temporal2026' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear instructor' }));
+
+    await screen.findByText(/los únicos permisos que puede tener/);
+    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ rol: 'INSTRUCTOR', numeroEmpleado: 'I-1' }));
+  });
+
+  it('a un instructor solo le ofrece sus permisos, sin plantillas', async () => {
+    vi.spyOn(administradoresService, 'obtener').mockResolvedValue(detalle({ rol: 'INSTRUCTOR', permisos: ['EMPLEADOS_VER'] }));
+    vi.spyOn(administradoresService, 'catalogo').mockResolvedValue(catalogo);
+    vi.spyOn(sucursalesService, 'listarEnAlcance').mockResolvedValue([]);
+    abrir('/administradores/a1');
+
+    expect(await screen.findByRole('checkbox', { name: /Ver empleados/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Ver reportes/ })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Gestionar marcas/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Solo reportes' })).not.toBeInTheDocument();
   });
 
   it('busca sucursales por nombre, empresa o marca', async () => {

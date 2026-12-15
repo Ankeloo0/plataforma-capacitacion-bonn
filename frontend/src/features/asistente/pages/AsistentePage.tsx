@@ -4,7 +4,7 @@ import { Alerta } from '../../../components/ui/Alerta';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { useConsulta } from '../../../hooks/useConsulta';
-import { puede } from '../../../utils/permisos';
+import { puede, usaPermisos } from '../../../utils/permisos';
 import { rutaInicio } from '../../../utils/rutas';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { Chat } from '../components/Chat';
@@ -16,7 +16,7 @@ import styles from './AsistentePage.module.css';
 // preguntar sobre los cursos y volver a las conversaciones anteriores
 export function AsistentePage() {
   const usuario = useAuthStore((s) => s.usuario);
-  if (usuario?.rol === 'ADMIN' && !puede(usuario, 'ASISTENTE_USAR')) return <Navigate to={rutaInicio(usuario.rol)} replace />;
+  if (usuario && usaPermisos(usuario.rol) && !puede(usuario, 'ASISTENTE_USAR')) return <Navigate to={rutaInicio(usuario.rol)} replace />;
   return <Asistente />;
 }
 

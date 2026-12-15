@@ -8,6 +8,7 @@ import type {
   CatalogoPermisos,
   DatosAdministrador,
   FiltrosAdministradores,
+  RolAdministrador,
 } from '../types/administradores.types';
 
 // Activar, desactivar, desbloquear y restablecer usan /usuarios, igual que para los empleados
@@ -18,6 +19,7 @@ export const administradoresService = {
         page: filtros.page,
         limit: filtros.limit,
         search: filtros.search || undefined,
+        rol: filtros.rol === 'todos' ? undefined : filtros.rol,
         activo: filtros.activo === 'todos' ? undefined : filtros.activo,
       },
     });
@@ -34,7 +36,7 @@ export const administradoresService = {
     return data;
   },
 
-  async crear(datos: DatosAdministrador & { passwordTemporal: string }): Promise<Administrador> {
+  async crear(datos: DatosAdministrador & { rol: RolAdministrador; passwordTemporal: string }): Promise<Administrador> {
     const { data } = await apiClient.post<Administrador>('/administradores', datos);
     return data;
   },

@@ -20,11 +20,11 @@ export interface OpcionMenu {
 
 // Menu del panel. Solo lo que ya existe: cada iteracion agrega sus opciones.
 const OPCIONES: OpcionMenu[] = [
-  { etiqueta: 'Dashboard', grupo: 'General', ruta: '/panel', icono: ChartNoAxesColumn, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['REPORTES_VER'] },
-  { etiqueta: 'Inicio', grupo: 'General', ruta: '/panel', icono: House, roles: ['ADMIN'], sinPermiso: 'REPORTES_VER' },
-  { etiqueta: 'Reportes', grupo: 'General', ruta: '/reportes', icono: FileText, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['REPORTES_VER'] },
+  { etiqueta: 'Dashboard', grupo: 'General', ruta: '/panel', icono: ChartNoAxesColumn, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['REPORTES_VER'] },
+  { etiqueta: 'Inicio', grupo: 'General', ruta: '/panel', icono: House, roles: ['ADMIN', 'INSTRUCTOR'], sinPermiso: 'REPORTES_VER' },
+  { etiqueta: 'Reportes', grupo: 'General', ruta: '/reportes', icono: FileText, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['REPORTES_VER'] },
   { etiqueta: 'Empresas', grupo: 'Organización', ruta: '/empresas', icono: Building2, roles: ['SUPERUSUARIO'] },
-  { etiqueta: 'Empleados', grupo: 'Organización', ruta: '/empleados', icono: Users, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['EMPLEADOS_VER'] },
+  { etiqueta: 'Empleados', grupo: 'Organización', ruta: '/empleados', icono: Users, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['EMPLEADOS_VER'] },
   { etiqueta: 'Áreas y puestos', grupo: 'Organización', ruta: '/catalogo', icono: Layers, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CATALOGO_GESTIONAR'] },
   { etiqueta: 'Marcas', grupo: 'Organización', ruta: '/marcas', icono: Tag, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['MARCAS_GESTIONAR'] },
   {
@@ -35,11 +35,11 @@ const OPCIONES: OpcionMenu[] = [
     roles: ['SUPERUSUARIO', 'ADMIN'],
     permisos: ['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR'],
   },
-  { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CERTIFICADOS_VER'] },
-  { etiqueta: 'Asistente', grupo: 'Formación', ruta: '/asistente', icono: Bot, roles: ['ADMIN'], permisos: ['ASISTENTE_USAR'], requiereAsistente: true },
+  { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['CERTIFICADOS_VER'] },
+  { etiqueta: 'Asistente', grupo: 'Formación', ruta: '/asistente', icono: Bot, roles: ['ADMIN', 'INSTRUCTOR'], permisos: ['ASISTENTE_USAR'], requiereAsistente: true },
   { etiqueta: 'Administradores', grupo: 'Cuenta', ruta: '/administradores', icono: ShieldCheck, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Asistente', grupo: 'Cuenta', ruta: '/configuracion/asistente', icono: Bot, roles: ['SUPERUSUARIO'] },
-  { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN'] },
+  { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'] },
 ];
 
 function opcionesDeMenu(usuario: Perfil, asistenteDisponible: boolean): OpcionMenu[] {
@@ -66,5 +66,6 @@ export function gruposDeMenu(usuario: Perfil, asistenteDisponible: boolean): { g
 export const NOMBRE_ROL: Record<Rol, string> = {
   SUPERUSUARIO: 'Superusuario',
   ADMIN: 'Administrador',
+  INSTRUCTOR: 'Instructor',
   EMPLEADO: 'Empleado',
 };

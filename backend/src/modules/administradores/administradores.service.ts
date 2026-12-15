@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { PERMISOS_INSTRUCTOR } from '../../common/constants/permisos.js';
 import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
@@ -14,7 +15,7 @@ import type {
 } from './dto/administrador.dto.js';
 import { AdministradorDetalleDto, AdministradorResumenDto } from './dto/administrador-response.dto.js';
 
-//solo el superusuario crea administradores y decide sus permisos y sucursales
+//solo el superusuario crea administradores e instructores y decide sus permisos y sucursales
 @Injectable()
 export class AdministradoresService {
   constructor(
@@ -25,6 +26,7 @@ export class AdministradoresService {
 
   async listar(filtros: QueryAdministradoresDto): Promise<PaginatedResponseDto<AdministradorResumenDto>> {
     const { administradores, total } = await this.usuariosService.listarAdministradores({
+      rol: filtros.rol,
       search: filtros.search,
       activo: filtros.activo,
       offset: filtros.offset,
@@ -33,12 +35,12 @@ export class AdministradoresService {
     return PaginatedResponseDto.crear(administradores.map((a) => AdministradorResumenDto.resumen(a)), total, filtros);
   }
 
-  //nace sin permisos ni sucursales
+  //nace sin sucursales; el administrador tambien sin permisos y el instructor con todos los suyos
   async crear(datos: CrearAdministradorDto, actorId: string): Promise<UsuarioResponseDto> {
     await this.empresasService.exigirActiva(datos.empresaId);
     const administrador = await this.usuariosService.crear(
       {
-        rol: ROLES.ADMIN,
+        rol: datos.rol,
         nombres: datos.nombres,
         apellidoPaterno: datos.apellidoPaterno,
         apellidoMaterno: datos.apellidoMaterno,
@@ -48,6 +50,9 @@ export class AdministradoresService {
       },
       actorId,
     );
+    if (datos.rol === ROLES.INSTRUCTOR) {
+      await this.alcanceService.reemplazarAcceso(administrador.id, PERMISOS_INSTRUCTOR, [], actorId);
+    }
     return UsuarioResponseDto.desde(administrador);
   }
 
@@ -82,7 +87,13 @@ export class AdministradoresService {
 
   //tiene efecto en la siguiente peticion del administrador, sin cerrar su sesion
   async reemplazarAcceso(id: string, datos: AccesoAdministradorDto, actorId: string): Promise<AdministradorDetalleDto> {
-    await this.usuariosService.obtenerAdministrador(id);
+    const { rol } = await this.usuariosService.obtenerAdministrador(id);
+    if (rol === ROLES.INSTRUCTOR && datos.permisos.some((p) => !PERMISOS_INSTRUCTOR.includes(p))) {
+      throw new UnprocessableEntityException({
+        message: 'Un instructor no puede tener uno de los permisos elegidos.',
+        code: 'PERMISO_NO_DISPONIBLE',
+      });
+    }
     await this.alcanceService.reemplazarAcceso(id, datos.permisos, datos.sucursalIds, actorId);
     return this.obtener(id);
   }

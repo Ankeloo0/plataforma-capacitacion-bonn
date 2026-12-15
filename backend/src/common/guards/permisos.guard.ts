@@ -3,12 +3,12 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { ERROR_SIN_PERMISO } from '../constants/errores.js';
 import type { Permiso } from '../constants/permisos.js';
-import { ROLES } from '../constants/roles.js';
+import { usaPermisos } from '../constants/roles.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { PERMISO_NO_REQUERIDO_KEY, REQUIERE_PERMISO_KEY } from '../decorators/requiere-permiso.decorator.js';
 import type { UsuarioSesion } from '../interfaces/usuario-sesion.interface.js';
 
-//corre despues de RolesGuard y solo revisa administradores: el superusuario puede todo y al empleado
+//corre despues de RolesGuard y solo revisa administradores e instructores: el superusuario puede todo y al empleado
 //ya lo limito @Roles. Una ruta de administrador sin @RequierePermiso ni @PermisoNoRequerido se rechaza
 @Injectable()
 export class PermisosGuard implements CanActivate {
@@ -21,7 +21,7 @@ export class PermisosGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, destinos)) return true;
 
     const usuario = context.switchToHttp().getRequest<Request & { user?: UsuarioSesion }>().user;
-    if (!usuario || usuario.rol !== ROLES.ADMIN) return true;
+    if (!usuario || !usaPermisos(usuario.rol)) return true;
     if (this.reflector.getAllAndOverride<boolean>(PERMISO_NO_REQUERIDO_KEY, destinos)) return true;
 
     const requeridos = this.reflector.getAllAndOverride<Permiso[] | undefined>(REQUIERE_PERMISO_KEY, destinos);

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { PermisoNoRequerido, RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -19,6 +19,7 @@ export class CatalogoController {
 
   //lo usan los selectores de empleados y de destinos de cualquier administrador
   @ApiOperation({ summary: 'Listar áreas', description: 'Catálogo completo, sin paginar, con sus puestos y cuántos empleados, sucursales y empresas la usan.' })
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @PermisoNoRequerido()
   @Get('areas')
   listarAreas(@Query() query: QueryAreasDto): Promise<AreaResponseDto[]> {
@@ -62,6 +63,7 @@ export class CatalogoController {
   }
 
   @ApiOperation({ summary: 'Listar puestos', description: 'Catálogo completo, sin paginar, con filtro de área y cuántos empleados, sucursales y empresas lo usan.' })
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @PermisoNoRequerido()
   @Get('puestos')
   listarPuestos(@Query() query: QueryPuestosDto): Promise<PuestoResponseDto[]> {

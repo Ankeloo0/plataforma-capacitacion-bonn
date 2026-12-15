@@ -60,7 +60,7 @@ export class SucursalesRepository {
         `(SELECT coalesce(json_agg(json_build_object(
               'id', u.id, 'nombre', concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno))
               ORDER BY u.apellido_paterno, u.nombres), '[]'::json)
-            FROM administradores_sucursales a JOIN usuarios u ON u.id = a.usuario_id AND u.activo
+            FROM administradores_sucursales a JOIN usuarios u ON u.id = a.usuario_id AND u.rol = 'ADMIN' AND u.activo
            WHERE a.sucursal_id = s.id)`,
         'administradores',
       )

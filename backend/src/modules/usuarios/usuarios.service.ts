@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, UnauthorizedException, UnprocessableEnti
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
 import bcrypt from 'bcrypt';
-import { ROLES, type Rol } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS, usaPermisos, type Rol, type RolConPermisos } from '../../common/constants/roles.js';
 import { ERROR_SESION_REQUERIDA } from '../../common/constants/errores.js';
 import { BCRYPT_COSTO } from '../../common/constants/seguridad.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
@@ -22,7 +22,7 @@ import {
 
 //la empresa del empleado es la de su sucursal
 export type DatosNuevoUsuario = CrearCuentaDto & { empresaId: string } & (
-  | { rol: typeof ROLES.ADMIN; sucursalId?: undefined }
+  | { rol: RolConPermisos; sucursalId?: undefined }
   | { rol: typeof ROLES.EMPLEADO; sucursalId: string }
 );
 
@@ -78,7 +78,7 @@ export class UsuariosService {
     const encontrado = await this.usuariosRepository.buscarPorIdConSucursal(id);
     if (!encontrado) throw new NotFoundException(USUARIO_NO_ENCONTRADO);
     const { permisos } = await this.alcanceService.cargar(encontrado.usuario);
-    const sucursales = encontrado.usuario.rol === ROLES.ADMIN ? await this.alcanceService.sucursalesDe(id) : [];
+    const sucursales = usaPermisos(encontrado.usuario.rol) ? await this.alcanceService.sucursalesDe(id) : [];
     const laborales = encontrado.usuario.rol === ROLES.EMPLEADO ? await this.usuariosRepository.datosLaboralesDe(id) : null;
     return PerfilResponseDto.desde(encontrado, permisos, sucursales, laborales);
   }
@@ -113,13 +113,14 @@ export class UsuariosService {
     return this.usuariosRepository.listarAdministradores(filtros);
   }
 
+  //administradores e instructores
   async obtenerAdministrador(id: string): Promise<Usuario> {
     const usuario = await this.usuariosRepository.buscarPorId(id);
-    if (!usuario || usuario.rol !== ROLES.ADMIN) throw new NotFoundException(USUARIO_NO_ENCONTRADO);
+    if (!usuario || !usaPermisos(usuario.rol)) throw new NotFoundException(USUARIO_NO_ENCONTRADO);
     return usuario;
   }
 
-  //el superusuario gestiona administradores y empleados, el administrador solo empleados de sus sucursales.
+  //el superusuario gestiona administradores, instructores y empleados, el administrador solo empleados de sus sucursales.
   //cualquier otro caso da 404 para no revelar que el usuario existe
   async obtenerGestionable(id: string, actor: UsuarioSesion): Promise<Usuario> {
     const usuario = await this.usuariosRepository.buscarPorId(id);
@@ -232,7 +233,7 @@ export class UsuariosService {
 }
 
 function esGestionable(usuario: Usuario, actor: UsuarioSesion): boolean {
-  const roles: Rol[] = actor.rol === ROLES.SUPERUSUARIO ? [ROLES.ADMIN, ROLES.EMPLEADO] : [ROLES.EMPLEADO];
+  const roles: Rol[] = actor.rol === ROLES.SUPERUSUARIO ? [...ROLES_CON_PERMISOS, ROLES.EMPLEADO] : [ROLES.EMPLEADO];
   if (!roles.includes(usuario.rol)) return false;
-  return usuario.rol === ROLES.ADMIN || alcanceIncluye(actor.alcance, usuario.sucursalId);
+  return usaPermisos(usuario.rol) || alcanceIncluye(actor.alcance, usuario.sucursalId);
 }

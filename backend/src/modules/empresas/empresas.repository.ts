@@ -78,7 +78,7 @@ export class EmpresasRepository {
       .addSelect(
         `(SELECT count(DISTINCT a.usuario_id) FROM administradores_sucursales a
             JOIN sucursales s ON s.id = a.sucursal_id
-            JOIN usuarios u ON u.id = a.usuario_id AND u.activo
+            JOIN usuarios u ON u.id = a.usuario_id AND u.rol = 'ADMIN' AND u.activo
            WHERE s.empresa_id = e.id)::int`,
         'administradores',
       )

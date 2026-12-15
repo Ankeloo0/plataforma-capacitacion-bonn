@@ -18,7 +18,7 @@ import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { useConsulta } from '../../../hooks/useConsulta';
-import { puede } from '../../../utils/permisos';
+import { puede, usaPermisos } from '../../../utils/permisos';
 import { EstadoCuenta } from '../../administradores/components/EstadoCuenta';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { catalogoService } from '../../catalogo/services/catalogo.service';
@@ -150,7 +150,7 @@ export function EmpleadosPage() {
           }
         >
           <p>
-            {usuario?.rol === 'ADMIN' && usuario.sucursales.length === 0
+            {usuario && usaPermisos(usuario.rol) && usuario.sucursales.length === 0
               ? 'Todavía no tienes sucursales asignadas. Pídeselas al superusuario.'
               : 'Cada empleado entra con su empresa y su número de empleado, y recibe los cursos de su sucursal y su puesto.'}
           </p>

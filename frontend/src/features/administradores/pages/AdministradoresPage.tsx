@@ -18,6 +18,7 @@ import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { mostrarToast } from '../../../components/ui/toast.store';
+import { NOMBRE_ROL } from '../../../config/menu.config';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { fechaHora } from '../../../utils/formato';
@@ -34,15 +35,23 @@ const OPCIONES_ESTADO: { valor: FiltrosAdministradores['activo']; etiqueta: stri
   { valor: 'false', etiqueta: 'Inactivos' },
 ];
 
+const OPCIONES_ROL: { valor: FiltrosAdministradores['rol']; etiqueta: string }[] = [
+  { valor: 'todos', etiqueta: 'Todos los roles' },
+  { valor: 'ADMIN', etiqueta: 'Administradores' },
+  { valor: 'INSTRUCTOR', etiqueta: 'Instructores' },
+];
+
 type Panel = { tipo: 'nuevo' } | { tipo: 'editar'; admin: AdministradorResumen } | { tipo: 'restablecer'; admin: AdministradorResumen } | null;
 
 function leerFiltros(params: URLSearchParams): FiltrosAdministradores {
   const activo = params.get('activo');
+  const rol = params.get('rol');
   return {
     page: Number(params.get('page')) || 1,
     limit: Number(params.get('limit')) || 20,
     search: params.get('search') ?? '',
     activo: activo === 'true' || activo === 'false' ? activo : 'todos',
+    rol: rol === 'ADMIN' || rol === 'INSTRUCTOR' ? rol : 'todos',
   };
 }
 
@@ -57,7 +66,7 @@ export function AdministradoresPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const filtros = useMemo(() => leerFiltros(params), [params]);
-  const hayFiltros = filtros.search !== '' || filtros.activo !== 'todos';
+  const hayFiltros = filtros.search !== '' || filtros.activo !== 'todos' || filtros.rol !== 'todos';
   const [panel, setPanel] = useState<Panel>(null);
   const [desactivando, setDesactivando] = useState<AdministradorResumen | null>(null);
   const [procesando, setProcesando] = useState(false);
@@ -75,6 +84,7 @@ export function AdministradoresPage() {
       if (siguientes.limit !== 20) nuevos.set('limit', String(siguientes.limit));
       if (siguientes.search) nuevos.set('search', siguientes.search);
       if (siguientes.activo !== 'todos') nuevos.set('activo', siguientes.activo);
+      if (siguientes.rol !== 'todos') nuevos.set('rol', siguientes.rol);
       setParams(nuevos, { replace: true });
     },
     [filtros, setParams],
@@ -92,12 +102,12 @@ export function AdministradoresPage() {
     }
   }
 
-  // Nace sin permisos ni sucursales: se continua en su pantalla de permisos
-  async function crear({ datos, passwordTemporal, foto }: CambiosAdministrador) {
-    const creado = await administradoresService.crear({ ...datos, passwordTemporal: passwordTemporal ?? '' });
+  // Nace sin sucursales y el administrador sin permisos: se continua en su pantalla de permisos
+  async function crear({ datos, rol, passwordTemporal, foto }: CambiosAdministrador) {
+    const creado = await administradoresService.crear({ ...datos, rol, passwordTemporal: passwordTemporal ?? '' });
     await guardarFoto(creado.id, foto);
     cerrarPanel();
-    mostrarToast('Administrador creado. Ahora elige sus permisos y sus sucursales.');
+    mostrarToast(rol === 'INSTRUCTOR' ? 'Instructor creado. Ahora elige sus sucursales.' : 'Administrador creado. Ahora elige sus permisos y sus sucursales.');
     navigate(`/administradores/${creado.id}`);
   }
 
@@ -106,7 +116,7 @@ export function AdministradoresPage() {
     await guardarFoto(admin.id, foto);
     cerrarPanel();
     consulta.recargar();
-    mostrarToast('Administrador actualizado');
+    mostrarToast('Datos actualizados');
   }
 
   async function restablecer(admin: AdministradorResumen, passwordTemporal: string) {
@@ -133,7 +143,7 @@ export function AdministradoresPage() {
       await administradoresService.cambiarEstado(admin.id, false);
       setDesactivando(null);
       consulta.recargar();
-      mostrarToast('Administrador desactivado');
+      mostrarToast('Cuenta desactivada');
     } catch (error) {
       setErrorConfirmacion((error as ApiError).message);
     } finally {
@@ -168,7 +178,7 @@ export function AdministradoresPage() {
         : {
             etiqueta: 'Activar',
             icono: Power,
-            alElegir: () => accionDirecta(() => administradoresService.cambiarEstado(admin.id, true), 'Administrador activado'),
+            alElegir: () => accionDirecta(() => administradoresService.cambiarEstado(admin.id, true), 'Cuenta activada'),
           },
     );
     return acciones;
@@ -179,19 +189,24 @@ export function AdministradoresPage() {
   return (
     <>
       <EncabezadoPagina
-        titulo="Administradores"
+        titulo="Administradores e instructores"
         descripcion="Quién opera cada sucursal y qué puede hacer en ella."
         acciones={
           <>
             <Button icono={UserPlus} onClick={() => setPanel({ tipo: 'nuevo' })}>
-              Nuevo administrador
+              Nueva cuenta
             </Button>
           </>
         }
       />
 
-      <BarraFiltros estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={filtros.activo} alCambiar={(activo) => cambiarFiltros({ activo })} />} total={pagina?.meta.total}>
-        <CampoBusqueda etiqueta="Buscar administradores" placeholder="Buscar por nombre o usuario" valor={filtros.search} alBuscar={buscar} />
+      <BarraFiltros estado={
+          <>
+            <ChipsFiltro etiqueta="Rol" opciones={OPCIONES_ROL} valor={filtros.rol} alCambiar={(rol) => cambiarFiltros({ rol })} />
+            <ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={filtros.activo} alCambiar={(activo) => cambiarFiltros({ activo })} />
+          </>
+        } total={pagina?.meta.total}>
+        <CampoBusqueda etiqueta="Buscar cuentas" placeholder="Buscar por nombre o usuario" valor={filtros.search} alBuscar={buscar} />
       </BarraFiltros>
 
       {consulta.estado === 'error' && (
@@ -208,37 +223,38 @@ export function AdministradoresPage() {
       {pagina && pagina.meta.total === 0 && !hayFiltros && (
         <EstadoVacio
           icono={ShieldCheck}
-          titulo="Aún no hay administradores"
+          titulo="Aún no hay administradores ni instructores"
           accion={
             <Button icono={UserPlus} onClick={() => setPanel({ tipo: 'nuevo' })}>
-              Nuevo administrador
+              Nueva cuenta
             </Button>
           }
         >
-          <p>Cada administrador opera las sucursales que le asignes, con los permisos que le marques.</p>
+          <p>Cada uno opera las sucursales que le asignes, con los permisos que le marques.</p>
         </EstadoVacio>
       )}
 
       {pagina && pagina.meta.total === 0 && hayFiltros && (
         <EstadoVacio
           icono={SearchX}
-          titulo="Ningún administrador coincide con la búsqueda"
+          titulo="Ninguna cuenta coincide con la búsqueda"
           accion={
             <Button variante="secundario" onClick={() => setParams({}, { replace: true })}>
               Limpiar filtros
             </Button>
           }
         >
-          <p>Revisa el texto o cambia el filtro de estado.</p>
+          <p>Revisa el texto o cambia los filtros.</p>
         </EstadoVacio>
       )}
 
       {pagina && pagina.meta.total > 0 && (
         <div aria-busy={consulta.estado === 'cargando'}>
-          <Tabla titulo="Administradores de la plataforma">
+          <Tabla titulo="Administradores e instructores de la plataforma">
             <thead>
               <tr>
-                <th scope="col">Administrador</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Rol</th>
                 <th scope="col">Acceso</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Último acceso</th>
@@ -269,6 +285,7 @@ export function AdministradoresPage() {
                       </div>
                     </div>
                   </td>
+                  <td data-etiqueta="Rol">{NOMBRE_ROL[admin.rol]}</td>
                   <td data-etiqueta="Acceso" className="cifras-tabulares">
                     {admin.totalPermisos === 0 ? <span className={styles.sinDato}>Sin permisos</span> : resumenAcceso(admin)}
                   </td>
@@ -287,7 +304,7 @@ export function AdministradoresPage() {
           </Tabla>
           <Paginacion
             meta={pagina.meta}
-            nombre="administradores"
+            nombre="cuentas"
             alCambiarPagina={(page) => cambiarFiltros({ page })}
             alCambiarLimite={(limit) => cambiarFiltros({ limit })}
           />
@@ -296,14 +313,14 @@ export function AdministradoresPage() {
 
       <PanelLateral
         abierto={panel?.tipo === 'nuevo'}
-        titulo="Nuevo administrador"
-        descripcion="Empieza sin permisos ni sucursales; los eliges en el siguiente paso."
+        titulo="Nueva cuenta"
+        descripcion="Sus permisos y sus sucursales los eliges en el siguiente paso."
         alCerrar={cerrarPanel}
       >
         <FormularioAdministrador alGuardar={crear} alCancelar={cerrarPanel} />
       </PanelLateral>
 
-      <PanelLateral abierto={panel?.tipo === 'editar'} titulo="Editar administrador" alCerrar={cerrarPanel}>
+      <PanelLateral abierto={panel?.tipo === 'editar'} titulo="Editar datos" alCerrar={cerrarPanel}>
         {panel?.tipo === 'editar' && (
           <FormularioAdministrador key={panel.admin.id} administrador={panel.admin} alGuardar={(cambios) => editar(panel.admin, cambios)} alCancelar={cerrarPanel} />
         )}
@@ -325,7 +342,7 @@ export function AdministradoresPage() {
       <Dialogo
         abierto={desactivando !== null}
         titulo={desactivando ? `¿Desactivar a ${nombreAdministrador(desactivando)}?` : ''}
-        textoConfirmar="Desactivar administrador"
+        textoConfirmar="Desactivar cuenta"
         textoCargando="Desactivando…"
         peligro
         cargando={procesando}

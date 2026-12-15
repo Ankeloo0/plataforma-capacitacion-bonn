@@ -19,6 +19,15 @@ export type Permiso = (typeof PERMISOS)[keyof typeof PERMISOS];
 
 export const TODOS_LOS_PERMISOS: Permiso[] = Object.values(PERMISOS);
 
+//lo unico que puede tener un instructor: da seguimiento, no administra
+export const PERMISOS_INSTRUCTOR: Permiso[] = [
+  PERMISOS.EMPLEADOS_VER,
+  PERMISOS.INTENTOS_OTORGAR,
+  PERMISOS.CERTIFICADOS_VER,
+  PERMISOS.REPORTES_VER,
+  PERMISOS.ASISTENTE_USAR,
+];
+
 export type GrupoPermisos = 'CATALOGOS' | 'EMPLEADOS' | 'CURSOS' | 'RESULTADOS' | 'ASISTENTE';
 
 export interface DescripcionPermiso {

@@ -51,7 +51,7 @@ describe('Seed de la instalación', () => {
 
     const usuarios = await ds.query(`SELECT password_hash FROM usuarios WHERE rol = 'SUPERUSUARIO'`);
     expect(usuarios).toEqual([antes]);
-    expect((await ds.query('SELECT clave FROM roles')).length).toBe(3);
+    expect((await ds.query('SELECT clave FROM roles')).length).toBe(4);
     expect((await ds.query('SELECT id FROM empresas')).length).toBe(1);
   });
 

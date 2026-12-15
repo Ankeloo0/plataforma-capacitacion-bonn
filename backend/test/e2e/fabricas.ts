@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
 import { TODOS_LOS_PERMISOS, type Permiso } from '../../src/common/constants/permisos.js';
-import { ROLES, type Rol } from '../../src/common/constants/roles.js';
+import { ROLES, type Rol, type RolConPermisos } from '../../src/common/constants/roles.js';
 
 // Fabricas de datos de prueba con valores unicos, para que cada prueba solo indique lo que le importa.
 // Usan SQL directo para no depender de las reglas de los services que se estan probando.
@@ -135,10 +135,11 @@ export async function crearAdministrador(
     debeCambiarPassword?: boolean;
     permisos?: Permiso[];
     sucursalIds?: string[];
+    rol?: RolConPermisos;
   } = {},
 ): Promise<UsuarioCreado> {
   const empresaId = datos.empresaId ?? (await obtenerSuperusuario(ds)).empresaId;
-  const admin = await insertarUsuario(ds, { ...datos, empresaId, rol: ROLES.ADMIN, sucursalId: null });
+  const admin = await insertarUsuario(ds, { ...datos, empresaId, rol: datos.rol ?? ROLES.ADMIN, sucursalId: null });
   await darAcceso(ds, admin.id, datos.permisos ?? [], datos.sucursalIds ?? []);
   return admin;
 }

@@ -1,4 +1,4 @@
-export type Rol = 'SUPERUSUARIO' | 'ADMIN' | 'EMPLEADO';
+export type Rol = 'SUPERUSUARIO' | 'ADMIN' | 'INSTRUCTOR' | 'EMPLEADO';
 
 // Catalogo de permisos de un administrador
 export type Permiso =

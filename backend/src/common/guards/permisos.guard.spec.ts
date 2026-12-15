@@ -48,6 +48,11 @@ describe('PermisosGuard', () => {
     );
   });
 
+  it('al instructor tambien se le revisan los permisos', () => {
+    expect(() => requiereMarcas.canActivate(contexto(sesion(ROLES.INSTRUCTOR, [PERMISOS.REPORTES_VER])))).toThrow(ForbiddenException);
+    expect(() => guardCon({}).canActivate(contexto(sesion(ROLES.INSTRUCTOR, TODOS_LOS_PERMISOS)))).toThrow(ForbiddenException);
+  });
+
   it('basta con uno de los permisos indicados', () => {
     const guard = guardCon({ permisos: [PERMISOS.EMPLEADOS_VER, PERMISOS.EMPLEADOS_GESTIONAR] });
     expect(guard.canActivate(contexto(sesion(ROLES.ADMIN, [PERMISOS.EMPLEADOS_GESTIONAR])))).toBe(true);

@@ -2,7 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe, Query, Res } from '@nestjs/commo
 import { ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
 import { PermisoNoRequerido, RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -27,7 +27,7 @@ export class CertificadosController {
     summary: 'Buscar certificados',
     description: 'Por folio, empleado o curso. El administrador solo ve los de empleados de sus sucursales; el superusuario, todos.',
   })
-  @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @RequierePermiso(PERMISOS.CERTIFICADOS_VER)
   @Get('certificados')
   listar(@Query() query: QueryCertificadosDto, @UsuarioActual() actor: UsuarioSesion): Promise<PaginatedResponseDto<CertificadoResponseDto>> {

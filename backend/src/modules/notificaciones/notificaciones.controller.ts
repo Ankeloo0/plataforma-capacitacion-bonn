@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { PermisoNoRequerido } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -12,7 +12,7 @@ import { NotificacionesService } from './notificaciones.service.js';
 
 //cada quien ve solo sus avisos; el superusuario no recibe ninguno
 @ApiTags('Avisos')
-@Roles(ROLES.ADMIN, ROLES.EMPLEADO)
+@Roles(...ROLES_CON_PERMISOS, ROLES.EMPLEADO)
 @PermisoNoRequerido()
 @Controller('notificaciones')
 export class NotificacionesController {

@@ -17,4 +17,5 @@ export class PlantillaPermisosDto {
 export class CatalogoPermisosDto {
   permisos: DescripcionPermisoDto[];
   plantillas: PlantillaPermisosDto[];
+  permisosInstructor: Permiso[];
 }

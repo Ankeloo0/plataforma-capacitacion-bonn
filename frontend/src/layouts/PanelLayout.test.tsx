@@ -39,6 +39,15 @@ describe('PanelLayout', () => {
     expect(menuLateral().getByRole('link', { name: 'Empresas' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('el instructor ve solo seguimiento, aunque trajera permisos de administrador', () => {
+    conSesion({ rol: 'INSTRUCTOR', permisos: ['EMPLEADOS_VER', 'REPORTES_VER', 'CERTIFICADOS_VER', 'CURSOS_GESTIONAR', 'MARCAS_GESTIONAR'] });
+    abrir('/panel');
+
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Dashboard', 'Reportes', 'Empleados', 'Certificados', 'Mi perfil']);
+    expect(screen.getAllByText('Instructor')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Sucursal Centro')[0]).toBeInTheDocument();
+  });
+
   it('el administrador ve las opciones de sus permisos y su sucursal junto a su nombre', () => {
     conSesion({ rol: 'ADMIN' });
     abrir('/panel');

@@ -41,16 +41,16 @@ const rutas: RouteObject[] = [
       { element: <LayoutSegunRol />, children: [{ path: '/perfil', element: <PerfilPage /> }] },
       {
         //el superusuario lo configura, no lo usa; el permiso del administrador lo revisa la pagina
-        element: <RoleRoute roles={['ADMIN', 'EMPLEADO']} />,
+        element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
         children: [{ element: <LayoutSegunRol />, children: [{ path: '/asistente', element: <AsistentePage /> }] }],
       },
       {
         //el superusuario no recibe avisos
-        element: <RoleRoute roles={['ADMIN', 'EMPLEADO']} />,
+        element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
         children: [{ element: <LayoutSegunRol />, children: [{ path: '/avisos', element: <AvisosPage /> }] }],
       },
       {
-        element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} />,
+        element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} />,
         children: [
           {
             element: <PanelLayout />,
@@ -82,22 +82,22 @@ const rutas: RouteObject[] = [
                 ],
               },
               {
-                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['CERTIFICADOS_VER']} />,
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} permisos={['CERTIFICADOS_VER']} />,
                 children: [{ path: '/certificados', element: <CertificadosPage /> }],
               },
               {
-                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['EMPLEADOS_VER']} />,
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} permisos={['EMPLEADOS_VER']} />,
                 children: [
                   { path: '/empleados', element: <EmpleadosPage /> },
                   { path: '/empleados/:id', element: <EmpleadoPage /> },
                 ],
               },
               {
-                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['REPORTES_VER']} />,
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} permisos={['REPORTES_VER']} />,
                 children: [{ path: '/reportes', element: <ReportesPage /> }],
               },
               {
-                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} />,
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} />,
                 //el dashboard, o el inicio del administrador sin "Ver reportes"
                 children: [{ path: '/panel', element: <InicioPanel /> }],
               },

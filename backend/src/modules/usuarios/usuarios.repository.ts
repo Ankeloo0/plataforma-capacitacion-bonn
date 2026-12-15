@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES_CON_PERMISOS, type RolConPermisos } from '../../common/constants/roles.js';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
 import { Usuario } from './entities/usuario.entity.js';
 
@@ -35,6 +35,7 @@ export interface DatosLaborales {
 }
 
 export interface FiltrosAdministradores {
+  rol?: RolConPermisos;
   search?: string;
   activo?: boolean;
   offset: number;
@@ -71,7 +72,7 @@ export class UsuariosRepository {
   }
 
   async listarAdministradores(filtros: FiltrosAdministradores): Promise<{ administradores: AdministradorConResumen[]; total: number }> {
-    const consulta = this.repo.createQueryBuilder('u').where('u.rol = :rol', { rol: ROLES.ADMIN });
+    const consulta = this.repo.createQueryBuilder('u').where('u.rol IN (:...roles)', { roles: filtros.rol ? [filtros.rol] : ROLES_CON_PERMISOS });
     if (filtros.search) {
       consulta.andWhere(
         `(concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno) ILIKE :patron OR u.numero_empleado ILIKE :patron)`,

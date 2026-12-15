@@ -1,8 +1,11 @@
-import type { Permiso } from '../../auth/types/auth.types';
+import type { Permiso, Rol } from '../../auth/types/auth.types';
 
+export type RolAdministrador = Extract<Rol, 'ADMIN' | 'INSTRUCTOR'>;
+
+//tambien los instructores: misma cuenta, con menos permisos posibles
 export interface Administrador {
   id: string;
-  rol: string;
+  rol: RolAdministrador;
   // Con que entra; null si se creo antes de los numeros de empleado y aun no se le asignan
   empresaId: string | null;
   numeroEmpleado: string | null;
@@ -51,6 +54,7 @@ export interface FiltrosAdministradores {
   limit: number;
   search: string;
   activo: 'todos' | 'true' | 'false';
+  rol: 'todos' | RolAdministrador;
 }
 
 export type GrupoPermisos = 'CATALOGOS' | 'EMPLEADOS' | 'CURSOS' | 'RESULTADOS' | 'ASISTENTE';
@@ -72,4 +76,6 @@ export interface PlantillaPermisos {
 export interface CatalogoPermisos {
   permisos: DescripcionPermiso[];
   plantillas: PlantillaPermisos[];
+  //los unicos que admite un instructor
+  permisosInstructor: Permiso[];
 }

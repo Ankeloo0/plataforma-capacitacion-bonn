@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -19,7 +19,7 @@ import { ListaParamDto } from './dto/listas.dto.js';
 
 //el administrador ve solo sus sucursales; el superusuario, toda la plataforma o lo que elija
 @ApiTags('Dashboard')
-@Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
+@Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
 @RequierePermiso(PERMISOS.REPORTES_VER)
 @Controller('dashboard')
 export class DashboardController {

@@ -15,7 +15,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -38,6 +38,7 @@ export class EmpleadosController {
     summary: 'Listar empleados',
     description: 'Solo los de las sucursales del alcance. Búsqueda por nombre o número, filtros de sucursal, área, puesto y estado.',
   })
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @RequierePermiso(PERMISOS.EMPLEADOS_VER)
   @Get()
   listar(@Query() query: QueryEmpleadosDto, @UsuarioActual() actor: UsuarioSesion): Promise<PaginatedResponseDto<EmpleadoResponseDto>> {
@@ -58,6 +59,7 @@ export class EmpleadosController {
     summary: 'Resumen de capacitación de un empleado',
     description: 'Sus obligatorios, sus cursos por estado a hoy, y sus certificados y horas acumulados. Solo de las sucursales del alcance.',
   })
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @RequierePermiso(PERMISOS.EMPLEADOS_VER)
   @Get(':id/resumen')
   resumen(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
@@ -65,6 +67,7 @@ export class EmpleadosController {
   }
 
   @ApiOperation({ summary: 'Ver la ficha de un empleado', description: 'Incluye quién lo dio de alta y quién lo modificó.' })
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @RequierePermiso(PERMISOS.EMPLEADOS_VER)
   @Get(':id')
   obtener(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() actor: UsuarioSesion): Promise<EmpleadoResponseDto> {

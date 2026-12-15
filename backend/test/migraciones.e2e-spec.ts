@@ -48,9 +48,9 @@ describe('Migraciones 1 a 9: restricciones de la base', () => {
     await ds.destroy();
   });
 
-  it('carga los tres roles fijos', async () => {
+  it('carga los cuatro roles fijos', async () => {
     const roles = await ds.query('SELECT clave FROM roles ORDER BY clave');
-    expect(roles.map((r: { clave: string }) => r.clave)).toEqual(['ADMIN', 'EMPLEADO', 'SUPERUSUARIO']);
+    expect(roles.map((r: { clave: string }) => r.clave)).toEqual(['ADMIN', 'EMPLEADO', 'INSTRUCTOR', 'SUPERUSUARIO']);
   });
 
   it('solo permite un superusuario', async () => {

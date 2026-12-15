@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CATALOGO_PERMISOS, PLANTILLAS_PERMISOS } from '../../common/constants/permisos.js';
+import { CATALOGO_PERMISOS, PERMISOS_INSTRUCTOR, PLANTILLAS_PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES } from '../../common/constants/roles.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -42,16 +42,16 @@ export class AdministradoresController {
   @ApiOperation({ summary: 'Catálogo de permisos y plantillas', description: 'Lo que muestra la pantalla de permisos: cada permiso con su grupo, qué permite y dónde aplica.' })
   @Get('permisos/catalogo')
   catalogo(): CatalogoPermisosDto {
-    return { permisos: CATALOGO_PERMISOS, plantillas: PLANTILLAS_PERMISOS };
+    return { permisos: CATALOGO_PERMISOS, plantillas: PLANTILLAS_PERMISOS, permisosInstructor: PERMISOS_INSTRUCTOR };
   }
 
-  @ApiOperation({ summary: 'Listar administradores', description: 'Con búsqueda, estado y cuántos permisos y sucursales tiene cada uno.' })
+  @ApiOperation({ summary: 'Listar administradores e instructores', description: 'Con rol, búsqueda, estado y cuántos permisos y sucursales tiene cada uno.' })
   @Get('administradores')
   listar(@Query() query: QueryAdministradoresDto): Promise<PaginatedResponseDto<AdministradorResumenDto>> {
     return this.administradoresService.listar(query);
   }
 
-  @ApiOperation({ summary: 'Crear un administrador', description: 'Nace sin permisos ni sucursales, con contraseña temporal.' })
+  @ApiOperation({ summary: 'Crear un administrador o un instructor', description: 'Nace sin sucursales y con contraseña temporal. El administrador, sin permisos; el instructor, con todos los que puede tener.' })
   @Post('administradores')
   crear(@Body() dto: CrearAdministradorDto, @UsuarioActual('id') actorId: string): Promise<UsuarioResponseDto> {
     return this.administradoresService.crear(dto, actorId);
@@ -75,7 +75,7 @@ export class AdministradoresController {
 
   @ApiOperation({
     summary: 'Guardar permisos y sucursales',
-    description: 'Listas completas: lo que no venga se quita. Se guarda en una transacción y tiene efecto en la siguiente petición del administrador, sin cerrar su sesión.',
+    description: 'Listas completas: lo que no venga se quita. Se guarda en una transacción y tiene efecto en la siguiente petición del administrador, sin cerrar su sesión. Un instructor solo admite sus cinco permisos (422 PERMISO_NO_DISPONIBLE).',
   })
   @Put('administradores/:id/acceso')
   reemplazarAcceso(

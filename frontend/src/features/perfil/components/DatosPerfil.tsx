@@ -1,11 +1,13 @@
 import { KeyRound } from 'lucide-react';
 import { Link } from 'react-router';
 import { fechaDia, fechaHora } from '../../../utils/formato';
+import { usaPermisos } from '../../../utils/permisos';
 import type { Perfil } from '../../auth/types/auth.types';
 import styles from '../pages/PerfilPage.module.css';
 
 const NOTA: Partial<Record<Perfil['rol'], string>> = {
   ADMIN: 'Si un dato es incorrecto o necesitas otros permisos, pídeselo al superusuario.',
+  INSTRUCTOR: 'Si un dato es incorrecto o necesitas otros permisos, pídeselo al superusuario.',
   EMPLEADO: 'Si un dato es incorrecto, pide a tu administrador que lo corrija.',
 };
 
@@ -33,7 +35,7 @@ export function DatosPerfil({ datos }: { datos: Perfil }) {
   );
 }
 
-//lo que cambia segun el rol: puesto del empleado, alcance del superusuario o sucursales del administrador
+//lo que cambia segun el rol: puesto del empleado, alcance del superusuario o sucursales del administrador o instructor
 function DatosDelRol({ datos }: { datos: Perfil }) {
   return (
     <>
@@ -69,7 +71,7 @@ function DatosDelRol({ datos }: { datos: Perfil }) {
           </dd>
         </div>
       )}
-      {datos.rol === 'ADMIN' && (
+      {usaPermisos(datos.rol) && (
         <div>
           <dt>Sucursales a tu cargo</dt>
           <dd>

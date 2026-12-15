@@ -15,10 +15,21 @@ import { ListaPolitica } from '../../auth/components/ListaPolitica';
 import { authService } from '../../auth/services/auth.service';
 import type { EmpresaLogin } from '../../auth/types/auth.types';
 import { cumplePolitica } from '../../auth/utils/politica-password';
-import type { Administrador, DatosAdministrador } from '../types/administradores.types';
+import type { Administrador, DatosAdministrador, RolAdministrador } from '../types/administradores.types';
 import styles from '../../../components/ui/Formulario.module.css';
 
+const ROLES: { valor: RolAdministrador; etiqueta: string }[] = [
+  { valor: 'ADMIN', etiqueta: 'Administrador' },
+  { valor: 'INSTRUCTOR', etiqueta: 'Instructor' },
+];
+
+const AYUDA_ROL: Record<RolAdministrador, string> = {
+  ADMIN: 'Administra lo que le marques: cursos, empleados, catálogos y resultados.',
+  INSTRUCTOR: 'Da seguimiento: ve empleados, reportes y certificados, y otorga intentos. No crea cursos ni modifica empleados.',
+};
+
 const datosPersona = {
+  rol: z.enum(['ADMIN', 'INSTRUCTOR']),
   nombres: z.string().trim().min(1, 'Escribe los nombres.').max(80, 'Máximo 80 caracteres.'),
   apellidoPaterno: z.string().trim().min(1, 'Escribe el apellido paterno.').max(60, 'Máximo 60 caracteres.'),
   apellidoMaterno: z.string().trim().max(60, 'Máximo 60 caracteres.'),
@@ -50,6 +61,8 @@ type Datos = z.infer<ReturnType<typeof crearEsquema>>;
 
 export interface CambiosAdministrador {
   datos: DatosAdministrador;
+  //solo cuenta en el alta, despues no cambia
+  rol: RolAdministrador;
   passwordTemporal?: string;
   // undefined = sin cambios; File = foto nueva; null = quitar
   foto: File | null | undefined;
@@ -102,6 +115,7 @@ function Campos({ administrador, alGuardar, alCancelar, empresas }: Props & { em
     resolver: zodResolver(crearEsquema(esAlta)),
     mode: 'onBlur',
     defaultValues: {
+      rol: administrador?.rol ?? 'ADMIN',
       nombres: administrador?.nombres ?? '',
       apellidoPaterno: administrador?.apellidoPaterno ?? '',
       apellidoMaterno: administrador?.apellidoMaterno ?? '',
@@ -110,7 +124,7 @@ function Campos({ administrador, alGuardar, alCancelar, empresas }: Props & { em
       passwordTemporal: '',
     },
   });
-  const [nombres, apellidoPaterno, password] = useWatch({ control, name: ['nombres', 'apellidoPaterno', 'passwordTemporal'] });
+  const [rol, nombres, apellidoPaterno, password] = useWatch({ control, name: ['rol', 'nombres', 'apellidoPaterno', 'passwordTemporal'] });
 
   async function enviar(valores: Datos) {
     setErrorServidor(null);
@@ -123,6 +137,7 @@ function Campos({ administrador, alGuardar, alCancelar, empresas }: Props & { em
           empresaId: valores.empresaId,
           numeroEmpleado: valores.numeroEmpleado,
         },
+        rol: valores.rol,
         passwordTemporal: esAlta ? valores.passwordTemporal : undefined,
         foto,
       });
@@ -140,6 +155,7 @@ function Campos({ administrador, alGuardar, alCancelar, empresas }: Props & { em
       {administrador && !administrador.numeroEmpleado && (
         <Alerta tono="info">Todavía no tiene número de empleado. Elige su empresa y su número para que pueda iniciar sesión.</Alerta>
       )}
+      {esAlta && <Select etiqueta="Rol" required opciones={ROLES} ayuda={`${AYUDA_ROL[rol]} No se puede cambiar después.`} error={errors.rol?.message} {...register('rol')} />}
       <CampoFoto
         idPersona={administrador?.id ?? 'nuevo'}
         nombres={nombres}
@@ -156,7 +172,7 @@ function Campos({ administrador, alGuardar, alCancelar, empresas }: Props & { em
         required
         textoVacio="Elige la empresa"
         opciones={empresas.map((e) => ({ valor: e.id, etiqueta: e.nombre }))}
-        ayuda="La empresa en la que trabaja. No limita las sucursales que administra."
+        ayuda="La empresa en la que trabaja. No limita las sucursales a su cargo."
         error={errors.empresaId?.message}
         {...register('empresaId')}
       />
@@ -182,13 +198,13 @@ function Campos({ administrador, alGuardar, alCancelar, empresas }: Props & { em
             {...register('passwordTemporal')}
           />
           <ListaPolitica id="politica-admin" password={password} />
-          <p className={styles.aviso}>Entrégasela al administrador. Al entrar por primera vez deberá crear la suya.</p>
+          <p className={styles.aviso}>Entrégasela a esa persona. Al entrar por primera vez deberá crear la suya.</p>
         </div>
       )}
       {errorServidor && <Alerta>{errorServidor}</Alerta>}
       <div className={styles.acciones}>
         <Button type="submit" cargando={isSubmitting} textoCargando="Guardando…">
-          {esAlta ? 'Crear administrador' : 'Guardar cambios'}
+          {esAlta ? rol === 'INSTRUCTOR' ? 'Crear instructor' : 'Crear administrador' : 'Guardar cambios'}
         </Button>
         <Button variante="secundario" onClick={alCancelar}>
           Cancelar

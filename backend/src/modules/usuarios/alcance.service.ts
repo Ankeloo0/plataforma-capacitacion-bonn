@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { TODOS_LOS_PERMISOS, type Permiso } from '../../common/constants/permisos.js';
-import { ROLES, type Rol } from '../../common/constants/roles.js';
+import { PERMISOS_INSTRUCTOR, TODOS_LOS_PERMISOS, type Permiso } from '../../common/constants/permisos.js';
+import { ROLES, usaPermisos, type Rol } from '../../common/constants/roles.js';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AlcanceRepository, type SucursalDeAlcance } from './alcance.repository.js';
 
@@ -15,13 +15,15 @@ export class AlcanceService {
     if (usuario.rol === ROLES.SUPERUSUARIO) {
       return { permisos: TODOS_LOS_PERMISOS, alcance: { sinLimite: true, sucursalIds: [] } };
     }
-    if (usuario.rol !== ROLES.ADMIN) return { permisos: [], alcance: SIN_ALCANCE };
+    if (!usaPermisos(usuario.rol)) return { permisos: [], alcance: SIN_ALCANCE };
 
     const [permisos, sucursalIds] = await Promise.all([
       this.alcanceRepository.permisosDe(usuario.id),
       this.alcanceRepository.sucursalesOperablesDe(usuario.id),
     ]);
-    return { permisos, alcance: { sinLimite: false, sucursalIds } };
+    //aunque la base tuviera otro permiso, el instructor no pasa de los suyos
+    const propios = usuario.rol === ROLES.INSTRUCTOR ? permisos.filter((p) => PERMISOS_INSTRUCTOR.includes(p)) : permisos;
+    return { permisos: propios, alcance: { sinLimite: false, sucursalIds } };
   }
 
   permisosDe(usuarioId: string): Promise<Permiso[]> {

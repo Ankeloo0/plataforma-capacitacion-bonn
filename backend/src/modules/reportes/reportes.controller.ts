@@ -2,7 +2,7 @@ import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import { ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -11,7 +11,7 @@ import { BuscarEmpleadoDto, type EmpleadoEncontradoDto, ReporteParamDto, Reporte
 import { ReportesService } from './reportes.service.js';
 
 @ApiTags('Reportes')
-@Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
+@Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
 @RequierePermiso(PERMISOS.REPORTES_VER)
 @Controller('reportes')
 export class ReportesController {
