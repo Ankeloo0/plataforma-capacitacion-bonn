@@ -37,7 +37,7 @@ const OPCIONES: OpcionMenu[] = [
   },
   { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['CERTIFICADOS_VER'] },
   { etiqueta: 'Asistente', grupo: 'Formación', ruta: '/asistente', icono: Bot, roles: ['ADMIN', 'INSTRUCTOR'], permisos: ['ASISTENTE_USAR'], requiereAsistente: true },
-  { etiqueta: 'Administradores', grupo: 'Cuenta', ruta: '/administradores', icono: ShieldCheck, roles: ['SUPERUSUARIO'] },
+  { etiqueta: 'Administradores e instructores', grupo: 'Cuenta', ruta: '/administradores', icono: ShieldCheck, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Asistente', grupo: 'Cuenta', ruta: '/configuracion/asistente', icono: Bot, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'] },
 ];

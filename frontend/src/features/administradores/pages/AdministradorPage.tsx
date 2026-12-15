@@ -108,7 +108,7 @@ export function AdministradorPage() {
     return (
       <div className={pagina.errorCarga}>
         <Alerta>{detalle.error.statusCode === 404 ? 'Esta cuenta no existe.' : detalle.error.message}</Alerta>
-        <Link to="/administradores">Volver a administradores</Link>
+        <Link to="/administradores">Volver a administradores e instructores</Link>
       </div>
     );
   }
@@ -123,7 +123,7 @@ export function AdministradorPage() {
       <nav aria-label="Ruta" className={pagina.migas}>
         <ol>
           <li>
-            <Link to="/administradores">Administradores</Link>
+            <Link to="/administradores">Administradores e instructores</Link>
           </li>
           <li aria-current="page">{admin ? nombreAdministrador(admin) : '…'}</li>
         </ol>
