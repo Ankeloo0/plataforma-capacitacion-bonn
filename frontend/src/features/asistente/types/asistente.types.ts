@@ -33,3 +33,20 @@ export interface ResultadoPrueba {
   exito: boolean;
   mensaje: string;
 }
+
+export interface Conversacion {
+  id: string;
+  titulo: string;
+  actualizadoEn: string;
+}
+
+export interface Mensaje {
+  id: string;
+  autor: 'USUARIO' | 'ASISTENTE';
+  contenido: string;
+  creadoEn: string;
+}
+
+export interface ConversacionDetalle extends Conversacion {
+  mensajes: Mensaje[];
+}

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { sucursalesService } from '../features/empresas/services/sucursales.service';
 import { authService } from '../features/auth/services/auth.service';
+import { asistenteService } from '../features/asistente/services/asistente.service';
 import { conSesion } from '../test/sesion';
 import { PanelLayout } from './PanelLayout';
 
@@ -51,6 +52,17 @@ describe('PanelLayout', () => {
     conSesion({ rol: 'ADMIN', permisos: ['REPORTES_VER'] });
     abrir('/panel');
     expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Dashboard', 'Reportes', 'Mi perfil']);
+  });
+
+  it('con "Usar el asistente" la opción solo aparece mientras está encendido', async () => {
+    const disponible = vi.spyOn(asistenteService, 'disponible').mockResolvedValue(true);
+    conSesion({ rol: 'ADMIN', permisos: ['ASISTENTE_USAR', 'EMPLEADOS_VER'] });
+    abrir('/empleados');
+    expect((await screen.findAllByRole('link', { name: 'Asistente' }))[0]).toHaveAttribute('href', '/asistente');
+
+    disponible.mockResolvedValue(false);
+    fireEvent.click(menuLateral().getByRole('link', { name: 'Inicio' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Asistente' })).not.toBeInTheDocument());
   });
 
   it('con "Gestionar marcas" el administrador ve la opción Marcas', () => {

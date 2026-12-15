@@ -1,0 +1,13 @@
+/* el chat va primero en el documento: en celular queda arriba y las conversaciones anteriores, debajo */
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: var(--esp-8);
+}
+
+@media (max-width: 1023px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

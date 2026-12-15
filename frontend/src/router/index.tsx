@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AdministradorPage } from '../features/administradores/pages/AdministradorPage';
+import { AsistentePage } from '../features/asistente/pages/AsistentePage';
 import { ConfiguracionAsistentePage } from '../features/asistente/pages/ConfiguracionAsistentePage';
 import { MiCursoPage } from '../features/aprendizaje/pages/MiCursoPage';
 import { AdministradoresPage } from '../features/administradores/pages/AdministradoresPage';
@@ -38,6 +39,11 @@ const rutas: RouteObject[] = [
     children: [
       { path: '/cambiar-password', element: <CambiarPasswordPage /> },
       { element: <LayoutSegunRol />, children: [{ path: '/perfil', element: <PerfilPage /> }] },
+      {
+        //el superusuario lo configura, no lo usa; el permiso del administrador lo revisa la pagina
+        element: <RoleRoute roles={['ADMIN', 'EMPLEADO']} />,
+        children: [{ element: <LayoutSegunRol />, children: [{ path: '/asistente', element: <AsistentePage /> }] }],
+      },
       {
         //el superusuario no recibe avisos
         element: <RoleRoute roles={['ADMIN', 'EMPLEADO']} />,

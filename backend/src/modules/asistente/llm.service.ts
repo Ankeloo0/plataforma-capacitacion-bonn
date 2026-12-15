@@ -16,7 +16,15 @@ export interface MensajeLlm {
 }
 
 //el mensaje ya esta listo para mostrarse: sin la clave ni datos internos
-export class ErrorLlm extends Error {}
+export class ErrorLlm extends Error {
+  constructor(
+    mensaje: string,
+    //el proveedor rechazo la peticion por exceso de uso
+    readonly ocupado = false,
+  ) {
+    super(mensaje);
+  }
+}
 
 const LARGO_DETALLE = 300;
 
@@ -44,7 +52,7 @@ export class LlmService {
         redirect: 'error',
         signal: AbortSignal.timeout(limiteMs),
       });
-      if (!respuesta.ok) throw new ErrorLlm(await this.mensajeDeRechazo(respuesta));
+      if (!respuesta.ok) throw new ErrorLlm(await this.mensajeDeRechazo(respuesta), respuesta.status === 429);
       return await this.leerTexto(respuesta);
     } catch (error) {
       if (error instanceof ErrorLlm) throw error;

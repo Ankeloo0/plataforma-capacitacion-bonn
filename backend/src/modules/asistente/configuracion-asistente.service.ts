@@ -2,10 +2,10 @@ import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { DATOS_PROVEEDOR } from '../../common/constants/proveedores-llm.js';
 import { CryptoService } from '../../common/security/crypto.service.js';
 import { ConfiguracionAsistenteRepository } from './configuracion-asistente.repository.js';
-import type { ConfiguracionAsistenteResponseDto, EstadoAsistenteDto, ResultadoPruebaDto } from './dto/configuracion-asistente-response.dto.js';
+import type { ConfiguracionAsistenteResponseDto, ResultadoPruebaDto } from './dto/configuracion-asistente-response.dto.js';
 import type { GuardarConfiguracionDto, ProbarConexionDto } from './dto/configuracion-asistente.dto.js';
 import type { ConfiguracionAsistente } from './entities/configuracion-asistente.entity.js';
-import { direccionDelProveedor, ErrorLlm, LlmService } from './llm.service.js';
+import { type ConexionLlm, direccionDelProveedor, ErrorLlm, LlmService } from './llm.service.js';
 
 const LIMITE_PRUEBA_MS = 15_000;
 //los modelos que razonan gastan parte del limite antes de escribir
@@ -28,9 +28,23 @@ export class ConfiguracionAsistenteService {
     return this.aRespuesta(await this.repositorio.obtener());
   }
 
-  async estado(): Promise<EstadoAsistenteDto> {
-    const configuracion = await this.repositorio.obtener();
-    return { disponible: configuracion.activo && !this.faltaClave(configuracion) };
+  //null si esta apagado o le falta algo para poder llamar al proveedor
+  async conexion(): Promise<{ conexion: ConexionLlm; instrucciones: string | null } | null> {
+    const c = await this.repositorio.obtener();
+    if (!c.activo || !c.proveedor || !c.modelo) return null;
+    const apiKey = c.apiKeyCifrada && this.crypto.descifrar(c.apiKeyCifrada);
+    if (DATOS_PROVEEDOR[c.proveedor].usaClave && !apiKey) return null;
+    return {
+      conexion: {
+        proveedor: c.proveedor,
+        urlBase: c.urlBase,
+        modelo: c.modelo,
+        apiKey,
+        temperatura: c.temperatura,
+        maxTokens: c.maxTokensRespuesta,
+      },
+      instrucciones: c.instruccionesSistema,
+    };
   }
 
   async guardar(datos: GuardarConfiguracionDto, actorId: string): Promise<ConfiguracionAsistenteResponseDto> {
@@ -98,11 +112,6 @@ export class ConfiguracionAsistenteService {
 
   private claveIlegible({ apiKeyCifrada }: ConfiguracionAsistente): boolean {
     return apiKeyCifrada !== null && this.crypto.descifrar(apiKeyCifrada) === null;
-  }
-
-  private faltaClave(configuracion: ConfiguracionAsistente): boolean {
-    if (!configuracion.proveedor || !DATOS_PROVEEDOR[configuracion.proveedor].usaClave) return false;
-    return configuracion.apiKeyCifrada === null || this.claveIlegible(configuracion);
   }
 
   private aRespuesta(configuracion: ConfiguracionAsistente): ConfiguracionAsistenteResponseDto {

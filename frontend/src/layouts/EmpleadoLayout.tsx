@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { LogoPlataforma } from '../components/ui/LogoPlataforma';
 import { Toaster } from '../components/ui/Toaster';
+import { useAsistenteDisponible } from '../features/asistente/stores/asistente.store';
 import { CampanaAvisos } from '../features/notificaciones/components/CampanaAvisos';
 import styles from './EmpleadoLayout.module.css';
 import { MenuUsuario } from './MenuUsuario';
@@ -10,10 +11,14 @@ import { MenuUsuario } from './MenuUsuario';
 const OPCIONES = [
   { etiqueta: 'Inicio', ruta: '/' },
   { etiqueta: 'Mis certificados', ruta: '/mis-certificados' },
+  { etiqueta: 'Asistente', ruta: '/asistente' },
   { etiqueta: 'Mi perfil', ruta: '/perfil' },
 ];
 
 export function EmpleadoLayout() {
+  const asistenteDisponible = useAsistenteDisponible();
+  const opciones = OPCIONES.filter((opcion) => opcion.ruta !== '/asistente' || asistenteDisponible);
+
   return (
     <div className={styles.pagina}>
       <a href="#contenido" className={styles.saltar}>
@@ -26,7 +31,7 @@ export function EmpleadoLayout() {
           </NavLink>
           <nav aria-label="Principal">
             <ul className={styles.menu}>
-              {OPCIONES.map((opcion) => (
+              {opciones.map((opcion) => (
                 <li key={opcion.ruta}>
                   <NavLink to={opcion.ruta} end className={({ isActive }) => (isActive ? `${styles.opcion} ${styles.activa}` : styles.opcion)}>
                     {opcion.etiqueta}

@@ -2,13 +2,15 @@ import { useId } from 'react';
 import { NavLink } from 'react-router';
 import { gruposDeMenu } from '../config/menu.config';
 import type { Perfil } from '../features/auth/types/auth.types';
+import { useAsistenteDisponible } from '../features/asistente/stores/asistente.store';
 import styles from './PanelLayout.module.css';
 
 export function NavegacionPanel({ usuario, alNavegar }: { usuario: Perfil; alNavegar?: () => void }) {
   const base = useId();
+  const asistenteDisponible = useAsistenteDisponible();
   return (
     <nav aria-label="Menú principal" className={styles.navegacion}>
-      {gruposDeMenu(usuario).map(({ grupo, opciones }, indice) => {
+      {gruposDeMenu(usuario, asistenteDisponible).map(({ grupo, opciones }, indice) => {
         const idGrupo = `${base}-${indice}`;
         return (
           <div key={grupo} className={styles.grupo}>

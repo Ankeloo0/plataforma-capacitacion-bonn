@@ -14,6 +14,8 @@ export interface OpcionMenu {
   permisos?: Permiso[];
   // Se oculta si el administrador tiene este permiso (Inicio cede su lugar al dashboard)
   sinPermiso?: Permiso;
+  // Se oculta mientras el asistente esta apagado
+  requiereAsistente?: boolean;
 }
 
 // Menu del panel. Solo lo que ya existe: cada iteracion agrega sus opciones.
@@ -34,24 +36,26 @@ const OPCIONES: OpcionMenu[] = [
     permisos: ['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR'],
   },
   { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CERTIFICADOS_VER'] },
+  { etiqueta: 'Asistente', grupo: 'Formación', ruta: '/asistente', icono: Bot, roles: ['ADMIN'], permisos: ['ASISTENTE_USAR'], requiereAsistente: true },
   { etiqueta: 'Administradores', grupo: 'Cuenta', ruta: '/administradores', icono: ShieldCheck, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Asistente', grupo: 'Cuenta', ruta: '/configuracion/asistente', icono: Bot, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN'] },
 ];
 
-function opcionesDeMenu(usuario: Perfil): OpcionMenu[] {
+function opcionesDeMenu(usuario: Perfil, asistenteDisponible: boolean): OpcionMenu[] {
   return OPCIONES.filter(
     (opcion) =>
       opcion.roles.includes(usuario.rol) &&
+      (!opcion.requiereAsistente || asistenteDisponible) &&
       (!opcion.permisos || puede(usuario, ...opcion.permisos)) &&
       (!opcion.sinPermiso || !puede(usuario, opcion.sinPermiso)),
   );
 }
 
 // Opciones agrupadas en el orden del menu
-export function gruposDeMenu(usuario: Perfil): { grupo: GrupoMenu; opciones: OpcionMenu[] }[] {
+export function gruposDeMenu(usuario: Perfil, asistenteDisponible: boolean): { grupo: GrupoMenu; opciones: OpcionMenu[] }[] {
   const grupos: { grupo: GrupoMenu; opciones: OpcionMenu[] }[] = [];
-  for (const opcion of opcionesDeMenu(usuario)) {
+  for (const opcion of opcionesDeMenu(usuario, asistenteDisponible)) {
     const ultimo = grupos.at(-1);
     if (ultimo && ultimo.grupo === opcion.grupo) ultimo.opciones.push(opcion);
     else grupos.push({ grupo: opcion.grupo, opciones: [opcion] });
