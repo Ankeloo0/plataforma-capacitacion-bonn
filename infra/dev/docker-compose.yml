@@ -20,6 +20,26 @@ services:
       timeout: 5s
       retries: 10
 
+  sab:
+    image: mysql:8.4
+    container_name: bonn-dev-sab
+    environment:
+      MYSQL_DATABASE: sab
+      MYSQL_ROOT_PASSWORD: ${SAB_ROOT_PASSWORD}
+      SAB_DB_USER: ${SAB_DB_USER}
+      SAB_DB_PASSWORD: ${SAB_DB_PASSWORD}
+      TZ: America/Mexico_City
+    ports:
+      - "127.0.0.1:${SAB_PORT_HOST:-3350}:3306"
+    volumes:
+      - sabdata:/var/lib/mysql
+      - ./sab:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
   api:
     build:
       context: ../../backend
@@ -58,4 +78,5 @@ services:
 
 volumes:
   pgdata:     
+  sabdata:
   storage:   
