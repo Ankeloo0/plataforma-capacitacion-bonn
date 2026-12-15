@@ -73,36 +73,38 @@
   color: var(--texto-secundario);
 }
 
-.grupos,
-.empresas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--esp-5);
-  align-items: start;
-}
-
-.tarjeta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin: 0;
-  padding: var(--esp-3) var(--esp-2);
+/* Una sola tarjeta: cada grupo es una fila, con su nombre a la izquierda y sus casillas en columnas */
+.grupos {
   border: 1px solid var(--borde-tarjeta);
   border-radius: var(--radio-lg);
   background: var(--fondo);
   box-shadow: var(--sombra-tarjeta);
 }
 
-/* La leyenda de un fieldset no participa del flex: se separa con float para que quede dentro de la tarjeta */
-.tarjetaTitulo {
-  float: left;
-  width: 100%;
-  padding: var(--esp-3) var(--esp-4) var(--esp-2);
-  font-size: var(--texto-xs);
-  font-weight: 500;
-  letter-spacing: var(--espaciado-versalitas);
-  text-transform: uppercase;
-  color: var(--texto-terciario);
+.grupo {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--esp-4);
+  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6);
+}
+
+.grupo + .grupo {
+  border-top: 1px solid var(--borde-suave);
+}
+
+/* alineado con el nombre de la primera casilla */
+.grupoTitulo {
+  padding-top: var(--esp-3);
+  font-size: var(--texto-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--texto);
+}
+
+.casillas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: var(--esp-2);
 }
 
 .casilla {
@@ -236,6 +238,18 @@
   .barra {
     left: 0;
     padding: var(--esp-3) var(--esp-4);
+  }
+}
+
+@media (max-width: 767px) {
+  .grupo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-2);
+    padding: var(--esp-3) var(--esp-2);
+  }
+
+  .grupoTitulo {
+    padding: var(--esp-2) var(--esp-4) 0;
   }
 }
 

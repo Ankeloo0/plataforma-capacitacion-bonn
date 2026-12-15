@@ -1,5 +1,5 @@
 import { CircleMinus, Info, RotateCw, Search } from 'lucide-react';
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Avatar } from '../../../components/ui/Avatar';
@@ -193,12 +193,11 @@ export function AdministradorPage() {
                 const permisos = permisosPosibles.filter((p) => p.grupo === grupo);
                 if (permisos.length === 0) return null;
                 return (
-                  <fieldset key={grupo} className={styles.tarjeta}>
-                    <legend className={styles.tarjetaTitulo}>{titulo}</legend>
+                  <GrupoCasillas key={grupo} titulo={titulo}>
                     {permisos.map((p) => (
                       <CasillaPermiso key={p.permiso} permiso={p} marcado={acceso.permisos.includes(p.permiso)} alCambiar={() => alternarPermiso(p.permiso)} />
                     ))}
-                  </fieldset>
+                  </GrupoCasillas>
                 );
               })}
             </div>
@@ -224,7 +223,10 @@ export function AdministradorPage() {
               </div>
             </div>
             <p className={styles.ayuda}>
-              Los permisos de empleados, cursos y resultados aplican en estas sucursales. Una sucursal nueva no se agrega sola.
+              {esInstructor
+                ? 'Sus permisos aplican solo en estas sucursales.'
+                : 'Sus permisos aplican solo en estas sucursales, salvo los que dicen “En toda la plataforma”.'}{' '}
+              Una sucursal nueva no se agrega sola.
             </p>
 
             {sucursales.datos.length === 0 && (
@@ -234,30 +236,31 @@ export function AdministradorPage() {
             )}
             {sucursales.datos.length > 0 && grupos.length === 0 && <p className={styles.ayuda}>Ninguna sucursal coincide con “{busqueda}”.</p>}
 
-            <div className={styles.empresas}>
-              {grupos.map((g) => (
-                <fieldset key={g.empresaId} className={styles.tarjeta}>
-                  <legend className={styles.tarjetaTitulo}>{g.empresa}</legend>
-                  {g.sucursales.map((s) => (
-                    <label key={s.id} className={styles.casilla}>
-                      <input type="checkbox" checked={acceso.sucursalIds.includes(s.id)} onChange={() => alternarSucursal(s.id)} />
-                      <span className={styles.casillaTexto}>
-                        <span className={styles.casillaNombre}>
-                          {s.nombre}
-                          {(!s.activo || !s.empresa.activo) && (
-                            <Chip icono={CircleMinus}>{s.activo ? 'Empresa inactiva' : 'Inactiva'}</Chip>
-                          )}
+            {grupos.length > 0 && (
+              <div className={styles.grupos}>
+                {grupos.map((g) => (
+                  <GrupoCasillas key={g.empresaId} titulo={g.empresa}>
+                    {g.sucursales.map((s) => (
+                      <label key={s.id} className={styles.casilla}>
+                        <input type="checkbox" checked={acceso.sucursalIds.includes(s.id)} onChange={() => alternarSucursal(s.id)} />
+                        <span className={styles.casillaTexto}>
+                          <span className={styles.casillaNombre}>
+                            {s.nombre}
+                            {(!s.activo || !s.empresa.activo) && (
+                              <Chip icono={CircleMinus}>{s.activo ? 'Empresa inactiva' : 'Inactiva'}</Chip>
+                            )}
+                          </span>
+                          <span className={styles.casillaDescripcion}>
+                            {s.marca.nombre}
+                            {s.direccion ? ` · ${s.direccion}` : ''}
+                          </span>
                         </span>
-                        <span className={styles.casillaDescripcion}>
-                          {s.marca.nombre}
-                          {s.direccion ? ` · ${s.direccion}` : ''}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-              ))}
-            </div>
+                      </label>
+                    ))}
+                  </GrupoCasillas>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -299,6 +302,18 @@ export function AdministradorPage() {
   );
 }
 
+function GrupoCasillas({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className={styles.grupo}>
+      <h3 id={id} className={styles.grupoTitulo}>
+        {titulo}
+      </h3>
+      <div className={styles.casillas}>{children}</div>
+    </div>
+  );
+}
+
 function CasillaPermiso({ permiso, marcado, alCambiar }: { permiso: DescripcionPermiso; marcado: boolean; alCambiar: () => void }) {
   return (
     <label className={styles.casilla}>
@@ -306,10 +321,12 @@ function CasillaPermiso({ permiso, marcado, alCambiar }: { permiso: DescripcionP
       <span className={styles.casillaTexto}>
         <span className={styles.casillaNombre}>{permiso.nombre}</span>
         <span className={styles.casillaDescripcion}>{permiso.descripcion}</span>
-        <span className={styles.casillaAlcance}>
-          <Info size={14} strokeWidth={1.75} aria-hidden="true" />
-          {permiso.alcance === 'TODA_LA_PLATAFORMA' ? 'En toda la plataforma' : 'En sus sucursales'}
-        </span>
+        {permiso.alcance === 'TODA_LA_PLATAFORMA' && (
+          <span className={styles.casillaAlcance}>
+            <Info size={14} strokeWidth={1.75} aria-hidden="true" />
+            En toda la plataforma
+          </span>
+        )}
       </span>
     </label>
   );
