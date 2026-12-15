@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, usaPermisos } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
@@ -323,10 +323,10 @@ function exigirActivo(activo: boolean | null, entidad: 'EMPRESA' | 'MARCA' | 'SU
 }
 
 //el superusuario retira cualquiera; un administrador, solo destinos de sus sucursales o de sus
-//empleados que haya puesto un administrador. Los del superusuario los ve pero no los toca
+//empleados que haya puesto un administrador o instructor. Los del superusuario los ve pero no los toca
 function puedeRetirar(d: DestinoDetalle, actor: UsuarioSesion): boolean {
   if (actor.rol === ROLES.SUPERUSUARIO) return true;
-  if (d.creadoPorRol !== ROLES.ADMIN) return false;
+  if (!usaPermisos(d.creadoPorRol)) return false;
   if (d.tipo === TIPOS_DESTINO.SUCURSAL) return alcanceIncluye(actor.alcance, d.sucursal!.id);
   if (d.tipo === TIPOS_DESTINO.EMPLEADO) return alcanceIncluye(actor.alcance, d.empleado!.sucursalId);
   return false;

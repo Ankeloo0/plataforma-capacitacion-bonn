@@ -7,12 +7,20 @@ import { ROLES } from '../src/common/constants/roles.js';
 import { ROLES_KEY } from '../src/common/decorators/roles.decorator.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
+import { crearAdministrador, crearContenidoMinimo, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 //si una ruta nueva admite al instructor, tiene que agregarse aqui a proposito
 const RUTAS_DEL_INSTRUCTOR = [
+  'DELETE archivos/:id',
+  'DELETE cursos/:id',
+  'DELETE cursos/:id/portada',
+  'DELETE destinos/:id',
+  'DELETE evaluaciones/:id',
+  'DELETE materiales/:id',
   'DELETE perfil/foto',
+  'DELETE preguntas/:id',
+  'DELETE temas/:id',
   'GET archivos/:id/contenido',
   'GET areas',
   'GET asistente/conversaciones',
@@ -21,6 +29,13 @@ const RUTAS_DEL_INSTRUCTOR = [
   'GET auth/me',
   'GET certificados',
   'GET certificados/:id/pdf',
+  'GET cursos',
+  'GET cursos/:cursoId/evaluaciones',
+  'GET cursos/:cursoId/temas',
+  'GET cursos/:id',
+  'GET cursos/:id/asignados',
+  'GET cursos/:id/destinos',
+  'GET cursos/:id/destinos/repetidos',
   'GET dashboard/desglose',
   'GET dashboard/listas/:tipo',
   'GET dashboard/opciones',
@@ -30,7 +45,9 @@ const RUTAS_DEL_INSTRUCTOR = [
   'GET empleados',
   'GET empleados/:empleadoId/evaluaciones-agotadas',
   'GET empleados/:id',
+  'GET empleados/:id/cursos-asignables',
   'GET empleados/:id/resumen',
+  'GET evaluaciones/:id',
   'GET notificaciones',
   'GET notificaciones/no-leidas/total',
   'GET perfil',
@@ -38,13 +55,39 @@ const RUTAS_DEL_INSTRUCTOR = [
   'GET reportes/:tipo',
   'GET reportes/empleados',
   'GET sucursales',
+  'PATCH cursos/:id',
+  'PATCH evaluaciones/:id',
+  'PATCH materiales/:id',
+  'PATCH preguntas/:id',
+  'PATCH temas/:id',
+  'POST archivos',
   'POST asistente/conversaciones',
   'POST asistente/conversaciones/:id/mensajes',
   'POST auth/cambiar-password',
+  'POST cursos',
+  'POST cursos/:cursoId/evaluacion-final',
+  'POST cursos/:cursoId/temas',
+  'POST cursos/:id/archivar',
+  'POST cursos/:id/destinos',
+  'POST cursos/:id/publicar',
+  'POST cursos/:id/reactivar',
+  'POST empleados/:id/cursos',
+  'POST evaluaciones/:evaluacionId/preguntas',
   'POST evaluaciones/:id/intentos-adicionales',
+  'POST materiales/:id/mostrar',
+  'POST materiales/:id/ocultar',
   'POST notificaciones/:id/leer',
   'POST notificaciones/leer-todas',
+  'POST preguntas/:id/activar',
+  'POST preguntas/:id/desactivar',
+  'POST temas/:id/mostrar',
+  'POST temas/:id/ocultar',
+  'POST temas/:temaId/evaluacion',
+  'POST temas/:temaId/materiales',
+  'PUT cursos/:cursoId/temas/orden',
+  'PUT cursos/:id/portada',
   'PUT perfil/foto',
+  'PUT temas/:temaId/materiales/orden',
 ];
 
 describe('Rol instructor', () => {
@@ -79,7 +122,7 @@ describe('Rol instructor', () => {
     expect(rutasCon(e2e.app.get(ModulesContainer), ROLES.INSTRUCTOR)).toEqual(RUTAS_DEL_INSTRUCTOR);
   });
 
-  it('nace con sus cinco permisos y sin sucursales, y el superusuario puede quitarselos', async () => {
+  it('nace con todos sus permisos y sin sucursales, y el superusuario puede quitarselos', async () => {
     const creado = await http().post('/api/v1/administradores').set('Cookie', superCookie).send(await nuevo('INSTRUCTOR')).expect(201);
     expect(creado.body.rol).toBe('INSTRUCTOR');
 
@@ -147,6 +190,50 @@ describe('Rol instructor', () => {
     }
   });
 
+  it('crea y dirige un curso en sus sucursales, y no toca los ajenos', async () => {
+    const { sucursalA, sucursalB, adminA } = await crearDosSucursales(e2e.dataSource);
+    const ajeno = await crearCurso(e2e.dataSource);
+    const instructor = await crearAdministrador(e2e.dataSource, {
+      rol: ROLES.INSTRUCTOR,
+      permisos: PERMISOS_INSTRUCTOR,
+      sucursalIds: [sucursalA.id],
+    });
+    const cookie = await iniciarSesion(e2e.app, instructor);
+    const adminCookie = await iniciarSesion(e2e.app, adminA);
+
+    const curso = await http().post('/api/v1/cursos').set('Cookie', cookie).send({ titulo: 'Entrega de unidades', esObligatorio: false, calificacionMinima: 80 }).expect(201);
+    const cursoId = curso.body.id as string;
+    await http().post(`/api/v1/cursos/${cursoId}/temas`).set('Cookie', cookie).send({ titulo: 'Tema 1' }).expect(201);
+
+    const dirigir = (datos: object) => http().post(`/api/v1/cursos/${cursoId}/destinos`).set('Cookie', cookie).send(datos);
+    await dirigir({ tipo: 'TODOS' }).expect(403);
+    await dirigir({ tipo: 'SUCURSAL', sucursalId: sucursalB.id }).expect(404);
+    const destino = await dirigir({ tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201);
+    //un administrador de la misma sucursal puede retirar lo que puso el instructor
+    await http().delete(`/api/v1/destinos/${destino.body.id}`).set('Cookie', adminCookie).expect(204);
+
+    await http().get(`/api/v1/cursos/${ajeno.id}`).set('Cookie', cookie).expect(404);
+    await http().delete(`/api/v1/cursos/${ajeno.id}`).set('Cookie', cookie).expect(404);
+  });
+
+  it('publica el curso que creo', async () => {
+    const { sucursalA } = await crearDosSucursales(e2e.dataSource);
+    const instructor = await crearAdministrador(e2e.dataSource, {
+      rol: ROLES.INSTRUCTOR,
+      permisos: PERMISOS_INSTRUCTOR,
+      sucursalIds: [sucursalA.id],
+    });
+    const curso = await crearCurso(e2e.dataSource, { creadoPor: instructor.id });
+    await crearContenidoMinimo(e2e.dataSource, curso.id);
+    const cookie = await iniciarSesion(e2e.app, instructor);
+    await http()
+      .post(`/api/v1/cursos/${curso.id}/destinos`)
+      .set('Cookie', cookie)
+      .send({ tipo: 'SUCURSAL', sucursalId: sucursalA.id })
+      .expect(201);
+    await http().post(`/api/v1/cursos/${curso.id}/publicar`).set('Cookie', cookie).expect(200);
+  });
+
   it('aunque la base tenga todos los permisos, no administra nada ni entra como empleado', async () => {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
     const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
@@ -159,12 +246,11 @@ describe('Rol instructor', () => {
 
     const me = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
     expect(me.body.permisos.sort()).toEqual([...PERMISOS_INSTRUCTOR].sort());
-    for (const ruta of ['cursos', 'marcas', 'administradores', 'empresas', 'permisos/catalogo', 'configuracion/asistente']) {
+    for (const ruta of ['marcas', 'administradores', 'empresas', 'permisos/catalogo', 'configuracion/asistente']) {
       await http().get(`/api/v1/${ruta}`).set('Cookie', cookie).expect(403);
     }
     for (const ruta of [
       'empleados',
-      'cursos',
       'areas',
       'administradores',
       `auth/entrar-como/${empleado.empleadoId}`,

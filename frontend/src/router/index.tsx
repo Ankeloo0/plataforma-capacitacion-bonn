@@ -74,7 +74,7 @@ const rutas: RouteObject[] = [
                 children: [{ path: '/catalogo', element: <CatalogoPage /> }],
               },
               {
-                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR']} />,
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} permisos={['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR']} />,
                 children: [
                   { path: '/cursos', element: <CursosPage /> },
                   { path: '/cursos/:id/editar', element: <EditorCursoPage /> },
@@ -105,7 +105,7 @@ const rutas: RouteObject[] = [
           },
           {
             //fuera del panel: el curso ocupa toda la pantalla, sin barra lateral
-            element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR']} />,
+            element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} permisos={['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR']} />,
             children: [{ path: '/cursos/:id/vista-previa', element: <VistaPreviaCursoPage /> }],
           },
         ],

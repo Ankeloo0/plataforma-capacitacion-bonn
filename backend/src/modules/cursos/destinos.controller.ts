@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -12,7 +12,7 @@ import { AsignarCursosDto, CrearDestinoDto, QueryAsignadosDto, QueryCursosAsigna
 import type { AsignadoResponseDto, CursoAsignableDto, DestinoResponseDto, RepetidosDto } from './dto/destino-response.dto.js';
 
 @ApiTags('Destinos')
-@Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
+@Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
 @RequierePermiso(PERMISOS.CURSOS_ASIGNAR)
 @Controller()
 export class DestinosController {

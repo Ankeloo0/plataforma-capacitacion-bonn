@@ -17,7 +17,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -30,7 +30,7 @@ import type { CursoResponseDto } from './dto/curso-response.dto.js';
 
 //temas y materiales estan en sus controladores
 @ApiTags('Cursos')
-@Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
+@Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
 @Controller('cursos')
 export class CursosController {
   constructor(private readonly cursosService: CursosService) {}

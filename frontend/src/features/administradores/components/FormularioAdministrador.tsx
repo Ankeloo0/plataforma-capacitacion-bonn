@@ -25,7 +25,7 @@ const ROLES: { valor: RolAdministrador; etiqueta: string }[] = [
 
 const AYUDA_ROL: Record<RolAdministrador, string> = {
   ADMIN: 'Administra lo que le marques: cursos, empleados, catálogos y resultados.',
-  INSTRUCTOR: 'Da seguimiento: ve empleados, reportes y certificados, y otorga intentos. No crea cursos ni modifica empleados.',
+  INSTRUCTOR: 'Crea cursos y da seguimiento: ve empleados, reportes y certificados, y otorga intentos. No modifica empleados ni catálogos.',
 };
 
 const datosPersona = {

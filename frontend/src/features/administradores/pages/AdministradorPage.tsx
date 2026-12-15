@@ -180,7 +180,7 @@ export function AdministradorPage() {
             </div>
             <p className={styles.ayuda}>
               {esInstructor
-                ? 'Un instructor da seguimiento: estos son los únicos permisos que puede tener.'
+                ? 'Un instructor crea cursos y da seguimiento: estos son los únicos permisos que puede tener.'
                 : 'Una plantilla marca varias casillas a la vez; después puedes ajustarlas una por una.'}
             </p>
 

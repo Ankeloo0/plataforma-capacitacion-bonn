@@ -75,7 +75,7 @@ export class AdministradoresController {
 
   @ApiOperation({
     summary: 'Guardar permisos y sucursales',
-    description: 'Listas completas: lo que no venga se quita. Se guarda en una transacción y tiene efecto en la siguiente petición del administrador, sin cerrar su sesión. Un instructor solo admite sus cinco permisos (422 PERMISO_NO_DISPONIBLE).',
+    description: 'Listas completas: lo que no venga se quita. Se guarda en una transacción y tiene efecto en la siguiente petición del administrador, sin cerrar su sesión. Un instructor solo admite los permisos de permisosInstructor (422 PERMISO_NO_DISPONIBLE).',
   })
   @Put('administradores/:id/acceso')
   reemplazarAcceso(

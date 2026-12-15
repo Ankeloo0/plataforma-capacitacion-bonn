@@ -32,7 +32,7 @@ const OPCIONES: OpcionMenu[] = [
     grupo: 'Formación',
     ruta: '/cursos',
     icono: BookOpen,
-    roles: ['SUPERUSUARIO', 'ADMIN'],
+    roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'],
     permisos: ['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR'],
   },
   { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['CERTIFICADOS_VER'] },

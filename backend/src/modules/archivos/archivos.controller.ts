@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
 import { PermisoNoRequerido, RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -24,7 +24,7 @@ export class ArchivosController {
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', properties: { archivo: { type: 'string', format: 'binary' } } } })
-  @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @RequierePermiso(PERMISOS.CURSOS_GESTIONAR)
   @Post()
   //en disco (MulterModule de este modulo) y no en memoria: un video de 500 MB no cabe en la memoria de la API
@@ -34,7 +34,7 @@ export class ArchivosController {
   }
 
   @ApiOperation({ summary: 'Cancelar una subida', description: 'Solo quien lo subió y si ningún material lo usa.' })
-  @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
+  @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @RequierePermiso(PERMISOS.CURSOS_GESTIONAR)
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
