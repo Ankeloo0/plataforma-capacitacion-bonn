@@ -82,6 +82,8 @@ const TABLAS_DE_DATOS = [
 
 export async function limpiarBase(ds: DataSource): Promise<void> {
   await ds.query(`TRUNCATE ${TABLAS_DE_DATOS.join(', ')} RESTART IDENTITY CASCADE`);
+  //restart identity no la alcanza, porque no es de ninguna columna
+  await ds.query(`ALTER SEQUENCE seq_folio_certificado RESTART`);
   //la fila unica que crea la migracion
   await ds.query(`INSERT INTO configuracion_asistente (id) VALUES (1)`);
 }
