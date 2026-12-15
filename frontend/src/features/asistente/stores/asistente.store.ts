@@ -8,7 +8,7 @@ interface AsistenteState {
   actualizar: () => Promise<void>;
 }
 
-export const useAsistenteStore = create<AsistenteState>((set) => ({
+const useAsistenteStore = create<AsistenteState>((set) => ({
   disponible: false,
 
   //si falla se queda como estaba: el menu no debe interrumpir la pantalla

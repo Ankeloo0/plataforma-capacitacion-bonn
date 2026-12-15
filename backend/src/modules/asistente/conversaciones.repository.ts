@@ -23,7 +23,8 @@ export interface Intercambio {
 
 const COLUMNAS = `id, coalesce(titulo, 'Conversación') AS titulo, actualizado_en AS "actualizadoEn"`;
 
-//toda consulta lleva el usuario: cada quien ve solo sus conversaciones
+//listar y buscar llevan el usuario: cada quien ve solo sus conversaciones.
+//mensajes y guardar reciben un id que ya paso por buscar
 @Injectable()
 export class ConversacionesRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
