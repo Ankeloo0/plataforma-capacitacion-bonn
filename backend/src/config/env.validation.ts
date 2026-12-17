@@ -14,6 +14,13 @@ export const envValidationSchema = Joi.object({
   DB_USER: Joi.string().required(),
   DB_PASSWORD: Joi.string().required(),
 
+  SAB_DB_HOST: Joi.string().required(),
+  SAB_DB_PORT: Joi.number().port().default(3306),
+  SAB_DB_NAME: Joi.string().required(),
+  SAB_DB_USER: Joi.string().required(),
+  SAB_DB_PASSWORD: Joi.string().required(),
+  SAB_DB_SSL: Joi.boolean().default(true),
+
   // Un secreto corto se puede adivinar por fuerza bruta: se exigen al menos 32 caracteres
   JWT_SECRET: Joi.string().min(32).required(),
   JWT_EXPIRES_IN: Joi.string().default('8h'),

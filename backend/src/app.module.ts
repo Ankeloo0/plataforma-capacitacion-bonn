@@ -25,6 +25,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { MarcasModule } from './modules/marcas/marcas.module.js';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module.js';
 import { ReportesModule } from './modules/reportes/reportes.module.js';
+import { SabModule } from './modules/sab/sab.module.js';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { ReportesModule } from './modules/reportes/reportes.module.js';
     }),
     //tareas programadas dentro de la api
     ScheduleModule.forRoot(),
+    SabModule,
     HealthModule,
     AuthModule,
     EmpresasModule,

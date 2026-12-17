@@ -59,6 +59,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      sab:
+        condition: service_healthy
 
   web:
     build:

@@ -12,6 +12,14 @@ export default () => ({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
   },
+  sab: {
+    host: process.env.SAB_DB_HOST,
+    port: Number(process.env.SAB_DB_PORT ?? 3306),
+    name: process.env.SAB_DB_NAME,
+    user: process.env.SAB_DB_USER,
+    password: process.env.SAB_DB_PASSWORD,
+    ssl: process.env.SAB_DB_SSL !== 'false',
+  },
   auth: {
     jwtSecret: process.env.JWT_SECRET,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '8h',
