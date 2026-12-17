@@ -1,11 +1,12 @@
 SET NAMES utf8mb4;
 SET SESSION cte_max_recursion_depth = 5000;
 
-INSERT INTO tbl_empresas (idEmpresa, nombre, alias) VALUES
-  (1, 'Automotriz Bonn', 'Bonn'),
-  (2, 'Bonn Dorada', 'Dorada'),
-  (3, 'Empresa Kia de Prueba', 'Kia'),
-  (4, 'Sumafin', 'Sumafin');
+INSERT INTO tbl_empresas (idEmpresa, nombre, alias, estatus) VALUES
+  (1, 'Automotriz Bonn', 'Bonn', 'A'),
+  (2, 'Bonn Dorada', 'Dorada', 'A'),
+  (3, 'Empresa Kia de Prueba', 'Kia', 'A'),
+  (4, 'Sumafin', 'Sumafin', 'A'),
+  (5, 'Empresa Cerrada de Prueba', 'Cerrada', 'I');
 
 INSERT INTO tbl_marca (idMarca, nombreMarca) VALUES
   (1, 'Volkswagen'),
@@ -22,7 +23,8 @@ INSERT INTO cat_sucursal (ID_sucSIIB, Sucursal, idEmpresa, idMarca, Direccion, e
   (6, 'Kia Oaxaca', 3, 2, 'Calle Inventada 301, Oaxaca', 'A'),
   (7, 'Kia Huatulco', 3, 2, NULL, 'A'),
   (8, 'Sumafin Centro', 4, 4, NULL, 'A'),
-  (9, 'Kia Cerrada', 3, 2, NULL, 'I');
+  (9, 'Kia Cerrada', 3, 2, NULL, 'I'),
+  (10, 'Sucursal de empresa cerrada', 5, 4, NULL, 'A');
 
 INSERT INTO cat_departamentos (idDepartamentos, departamento) VALUES
   (1, 'Servicio'),
@@ -153,7 +155,8 @@ INSERT INTO tbl_usuario_puesto (idUsuarioPuesto, idPuesto, idSucursal, fechaInic
   (9011, 17, 6, '2024-01-15', NULL, 'A'),
   (9012, 16, 6, '2024-01-15', NULL, 'A'),
   (9013, 5, 9, '2024-01-15', NULL, 'A'),
-  (9014, 5, 7, '2024-01-15', '2026-11-30', 'I');
+  (9014, 5, 7, '2024-01-15', '2026-11-30', 'I'),
+  (9015, 5, 10, '2024-01-15', NULL, 'A');
 
 INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngresoLaboral,
                      idUsuarioPuesto, idRol, fechaBaja, estatus, passUsuario) VALUES
@@ -170,4 +173,5 @@ INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngre
   (9011, 9011, 'Persona', 'Sin subdepartamento', '2024-01-15', 9011, 11, NULL, 'A', MD5('Prueba2026')),
   (9012, 9012, 'Persona', 'En dos departamentos', '2024-01-15', 9012, 8, NULL, 'A', MD5('Prueba2026')),
   (9013, 9013, 'Persona', 'Sucursal inactiva', '2024-01-15', 9013, 11, NULL, 'A', MD5('Prueba2026')),
-  (9014, 9014, 'Persona', 'Asignación vencida', '2024-01-15', 9014, 11, NULL, 'A', MD5('Prueba2026'));
+  (9014, 9014, 'Persona', 'Asignación vencida', '2024-01-15', 9014, 11, NULL, 'A', MD5('Prueba2026')),
+  (9015, 9015, 'Persona', 'Empresa inactiva', '2024-01-15', 9015, 11, NULL, 'A', MD5('Prueba2026'));

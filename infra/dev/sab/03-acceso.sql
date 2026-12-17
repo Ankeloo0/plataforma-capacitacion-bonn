@@ -14,12 +14,14 @@ BEGIN
   FROM tb_user u
   JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
   JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
+  JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
   WHERE s.idEmpresa = p_empresa
     AND u.noEmpleado = p_noEmpleado
     AND u.estatus = 'A'
     AND up.estatus = 'A'
     AND up.fechaFin IS NULL
-    AND s.estatus = 'A';
+    AND s.estatus = 'A'
+    AND e.estatus = 'A';
 
   RETURN COALESCE(v_personas = 1 AND v_hash = MD5(p_password), 0);
 END$$
