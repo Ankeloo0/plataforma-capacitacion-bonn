@@ -51,6 +51,32 @@ describe('Conexión con SAB', () => {
     expect(filas).toEqual([{ nombres: 'Número repetido', fechaIngresoLaboral: '2023-02-01' }]);
   });
 
+  it.each([
+    ['administrador', 9016, 'ADMINISTRADOR', '1,2'],
+    ['instructor', 9017, 'INSTRUCTOR', '1'],
+    ['los dos roles', 9018, 'ADMINISTRADOR,INSTRUCTOR', '4,5'],
+    ['sin sucursales', 9019, 'ADMINISTRADOR', null],
+    ['rol retirado', 9020, null, null],
+    ['rol vacío', 9021, null, null],
+    ['rol de otra aplicación', 9022, null, null],
+  ])('rol y sucursales de Capacitación: %s', async (_caso, idUsuario, roles, sucursales) => {
+    const [fila] = await sab.consultar(
+      `SELECT
+         (SELECT GROUP_CONCAT(r.rol ORDER BY r.rol)
+          FROM tbl_permisos_especiales p
+          JOIN cat_roles_aplicaciones r ON r.idRol = p.idRol AND r.estatus = 'A'
+          WHERE p.idUsuario = u.idUsuario AND p.idAplicacion = a.idAplicacion AND p.estatus = 'A') AS roles,
+         (SELECT GROUP_CONCAT(s.ID_sucSIIB ORDER BY s.ID_sucSIIB)
+          FROM tbl_permisos_sucursal s
+          WHERE s.idUsuario = u.idUsuario AND s.idAplicacion = a.idAplicacion AND s.estatus = 'A') AS sucursales
+       FROM tb_user u
+       JOIN cat_aplicaciones a ON a.aplicacion = 'Capacitacion' AND a.estatus = 'A'
+       WHERE u.idUsuario = ?`,
+      [idUsuario],
+    );
+    expect(fila).toEqual({ roles, sucursales });
+  });
+
   it('la conexión va cifrada', async () => {
     const [estado] = await sab.consultar<{ Value: string }>("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
     expect(estado.Value).not.toBe('');

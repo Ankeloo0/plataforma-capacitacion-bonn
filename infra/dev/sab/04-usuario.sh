@@ -13,6 +13,10 @@ GRANT SELECT ON sab.tbl_departamento_subdepartamento TO '${SAB_DB_USER}'@'%';
 GRANT SELECT ON sab.cat_puesto TO '${SAB_DB_USER}'@'%';
 GRANT SELECT ON sab.tb_rol TO '${SAB_DB_USER}'@'%';
 GRANT SELECT ON sab.tbl_usuario_puesto TO '${SAB_DB_USER}'@'%';
+GRANT SELECT ON sab.cat_aplicaciones TO '${SAB_DB_USER}'@'%';
+GRANT SELECT ON sab.cat_roles_aplicaciones TO '${SAB_DB_USER}'@'%';
+GRANT SELECT ON sab.tbl_permisos_especiales TO '${SAB_DB_USER}'@'%';
+GRANT SELECT ON sab.tbl_permisos_sucursal TO '${SAB_DB_USER}'@'%';
 GRANT SELECT (idUsuario, noEmpleado, nombres, apellidoPaterno, apellidoMaterno, fechaIngresoLaboral,
               idUsuarioPuesto, idRol, fechaBaja, estatus) ON sab.tb_user TO '${SAB_DB_USER}'@'%';
 GRANT EXECUTE ON FUNCTION sab.fn_validar_acceso TO '${SAB_DB_USER}'@'%';

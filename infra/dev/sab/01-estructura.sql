@@ -101,6 +101,7 @@ CREATE TABLE tbl_usuario_puesto (
   idUsuarioPuesto INT      NOT NULL AUTO_INCREMENT,
   idPuesto        INT      NULL     COMMENT '-> cat_puesto',
   idSucursal      INT      NOT NULL COMMENT '-> cat_sucursal',
+  idDepartamentoNomina INT NULL COMMENT 'Area del empleado',
   fechaInicio     DATETIME NULL,
   fechaFin        DATETIME NULL     COMMENT 'Vacia = asignacion vigente',
   estatus         CHAR(1)  NOT NULL DEFAULT 'A' COMMENT 'A/I',
@@ -108,9 +109,11 @@ CREATE TABLE tbl_usuario_puesto (
   KEY ix_up_puesto (idPuesto),
   KEY ix_up_sucursal (idSucursal),
   CONSTRAINT fk_up_puesto   FOREIGN KEY (idPuesto)   REFERENCES cat_puesto (idPuesto),
-  CONSTRAINT fk_up_sucursal FOREIGN KEY (idSucursal) REFERENCES cat_sucursal (ID_sucSIIB)
+  CONSTRAINT fk_up_sucursal FOREIGN KEY (idSucursal) REFERENCES cat_sucursal (ID_sucSIIB),
+  -- supuesto: falta que la empresa confirme a que catalogo apunta
+  CONSTRAINT fk_up_departamento FOREIGN KEY (idDepartamentoNomina) REFERENCES cat_departamentos (idDepartamentos)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  COMMENT='Puesto y sucursal vigentes del empleado';
+  COMMENT='Puesto, sucursal y area vigentes del empleado';
 
 DROP TABLE IF EXISTS tb_user;
 CREATE TABLE tb_user (
@@ -131,6 +134,56 @@ CREATE TABLE tb_user (
   CONSTRAINT fk_user_rol    FOREIGN KEY (idRol)           REFERENCES tb_rol (idRol)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   COMMENT='Empleados (version reducida, sin datos sensibles)';
+
+DROP TABLE IF EXISTS cat_aplicaciones;
+CREATE TABLE cat_aplicaciones (
+  idAplicacion            INT         NOT NULL AUTO_INCREMENT,
+  aplicacion              VARCHAR(45) NOT NULL,
+  nombreMostrarAplicacion VARCHAR(45) NOT NULL,
+  estatus                 CHAR(1)     NOT NULL DEFAULT 'A' COMMENT 'A/I',
+  appServer               INT         NOT NULL DEFAULT 0,
+  PRIMARY KEY (idAplicacion)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COMMENT='Aplicaciones de SAB';
+
+DROP TABLE IF EXISTS cat_roles_aplicaciones;
+CREATE TABLE cat_roles_aplicaciones (
+  idRol        INT          NOT NULL AUTO_INCREMENT COMMENT 'No es el idRol de tb_rol',
+  idAplicacion INT          NOT NULL,
+  rol          VARCHAR(45)  NOT NULL,
+  descripcion  VARCHAR(200) NULL,
+  estatus      CHAR(1)      NOT NULL DEFAULT 'A' COMMENT 'A/I',
+  PRIMARY KEY (idRol),
+  FOREIGN KEY (idAplicacion) REFERENCES cat_aplicaciones (idAplicacion)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COMMENT='Roles de cada aplicacion';
+
+DROP TABLE IF EXISTS tbl_permisos_especiales;
+CREATE TABLE tbl_permisos_especiales (
+  idPermiso    INT     NOT NULL AUTO_INCREMENT,
+  idUsuario    INT     NOT NULL COMMENT '-> tb_user',
+  idAplicacion INT     NOT NULL,
+  idRol        INT     NULL COMMENT '-> cat_roles_aplicaciones',
+  estatus      CHAR(1) NOT NULL DEFAULT 'A' COMMENT 'A/I',
+  PRIMARY KEY (idPermiso),
+  UNIQUE KEY (idUsuario, idAplicacion, idRol),
+  FOREIGN KEY (idAplicacion) REFERENCES cat_aplicaciones (idAplicacion),
+  FOREIGN KEY (idRol) REFERENCES cat_roles_aplicaciones (idRol)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COMMENT='Rol de cada persona en cada aplicacion';
+
+DROP TABLE IF EXISTS tbl_permisos_sucursal;
+CREATE TABLE tbl_permisos_sucursal (
+  idPermisosSucursal INT     NOT NULL AUTO_INCREMENT,
+  idUsuario          INT     NOT NULL COMMENT '-> tb_user',
+  ID_sucSIIB         INT     NOT NULL COMMENT '-> cat_sucursal',
+  idAplicacion       INT     NOT NULL,
+  estatus            CHAR(1) NOT NULL DEFAULT 'A' COMMENT 'A/I',
+  PRIMARY KEY (idPermisosSucursal),
+  UNIQUE KEY (idUsuario, ID_sucSIIB, idAplicacion),
+  FOREIGN KEY (idAplicacion) REFERENCES cat_aplicaciones (idAplicacion)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COMMENT='Sucursales autorizadas por persona y aplicacion';
 
 SET FOREIGN_KEY_CHECKS = 1;
 

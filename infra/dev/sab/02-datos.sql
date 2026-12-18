@@ -175,3 +175,65 @@ INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngre
   (9013, 9013, 'Persona', 'Sucursal inactiva', '2024-01-15', 9013, 11, NULL, 'A', MD5('Prueba2026')),
   (9014, 9014, 'Persona', 'Asignación vencida', '2024-01-15', 9014, 11, NULL, 'A', MD5('Prueba2026')),
   (9015, 9015, 'Persona', 'Empresa inactiva', '2024-01-15', 9015, 11, NULL, 'A', MD5('Prueba2026'));
+
+-- roles en capacitacion, numeros 9016 a 9023
+INSERT INTO tbl_usuario_puesto (idUsuarioPuesto, idPuesto, idSucursal, fechaInicio, fechaFin, estatus) VALUES
+  (9016, 13, 1, '2021-01-15', NULL, 'A'),
+  (9017, 13, 1, '2021-01-15', NULL, 'A'),
+  (9018, 13, 4, '2021-01-15', NULL, 'A'),
+  (9019, 13, 6, '2021-01-15', NULL, 'A'),
+  (9020, 13, 2, '2021-01-15', NULL, 'A'),
+  (9021, 13, 2, '2021-01-15', NULL, 'A'),
+  (9022, 13, 2, '2021-01-15', NULL, 'A'),
+  (9023, 13, 1, '2021-01-15', '2026-12-01', 'I');
+
+INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngresoLaboral,
+                     idUsuarioPuesto, idRol, fechaBaja, estatus, passUsuario) VALUES
+  (9016, 9016, 'Capacitación', 'Administrador', '2021-01-15', 9016, 13, NULL, 'A', MD5('Prueba2026')),
+  (9017, 9017, 'Capacitación', 'Instructor', '2021-01-15', 9017, 13, NULL, 'A', MD5('Prueba2026')),
+  (9018, 9018, 'Capacitación', 'Con los dos roles', '2021-01-15', 9018, 13, NULL, 'A', MD5('Prueba2026')),
+  (9019, 9019, 'Capacitación', 'Sin sucursales', '2021-01-15', 9019, 13, NULL, 'A', MD5('Prueba2026')),
+  (9020, 9020, 'Capacitación', 'Rol retirado', '2021-01-15', 9020, 13, NULL, 'A', MD5('Prueba2026')),
+  (9021, 9021, 'Capacitación', 'Rol vacío', '2021-01-15', 9021, 13, NULL, 'A', MD5('Prueba2026')),
+  (9022, 9022, 'Capacitación', 'Rol de otra aplicación', '2021-01-15', 9022, 13, NULL, 'A', MD5('Prueba2026')),
+  (9023, 9023, 'Capacitación', 'Administrador de baja', '2021-01-15', 9023, 13, '2026-12-01', 'I', MD5('Prueba2026'));
+
+INSERT INTO cat_aplicaciones (idAplicacion, aplicacion, nombreMostrarAplicacion) VALUES
+  (1, 'Nomina', 'Nómina'),
+  (2, 'Capacitacion', 'Capacitación');
+
+INSERT INTO cat_roles_aplicaciones (idRol, idAplicacion, rol) VALUES
+  (1, 1, 'ADMINISTRADOR'),
+  (2, 2, 'ADMINISTRADOR'),
+  (3, 2, 'INSTRUCTOR');
+
+INSERT INTO tbl_permisos_especiales (idUsuario, idAplicacion, idRol, estatus) VALUES
+  (9016, 2, 2, 'A'),
+  (9017, 2, 3, 'A'),
+  (9018, 2, 2, 'A'),
+  (9018, 2, 3, 'A'),
+  (9019, 2, 2, 'A'),
+  (9020, 2, 3, 'I'),
+  (9021, 2, NULL, 'A'),
+  (9022, 1, 1, 'A'),
+  (9023, 2, 2, 'A');
+
+INSERT INTO tbl_permisos_sucursal (idUsuario, ID_sucSIIB, idAplicacion, estatus) VALUES
+  (9016, 1, 2, 'A'),
+  (9016, 2, 2, 'A'),
+  (9016, 3, 2, 'I'),
+  (9017, 1, 2, 'A'),
+  (9018, 4, 2, 'A'),
+  (9018, 5, 2, 'A'),
+  (9020, 2, 2, 'I'),
+  (9022, 2, 1, 'A'),
+  (9023, 1, 2, 'A');
+
+-- 9010 queda sin area; 9011 tiene area aunque su puesto no la da
+UPDATE tbl_usuario_puesto up
+JOIN cat_puesto p ON p.idPuesto = up.idPuesto
+JOIN (SELECT idSubDepartamento, MIN(idDepartamento) AS idDepartamento
+      FROM tbl_departamento_subdepartamento GROUP BY idSubDepartamento) ds
+  ON ds.idSubDepartamento = p.idSubdepartamento
+SET up.idDepartamentoNomina = ds.idDepartamento;
+UPDATE tbl_usuario_puesto SET idDepartamentoNomina = 4 WHERE idUsuarioPuesto = 9011;
