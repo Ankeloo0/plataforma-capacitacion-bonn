@@ -1,0 +1,124 @@
+import { ROLES } from '../src/common/constants/roles.js';
+import { SabRepository } from '../src/modules/sab/sab.repository.js';
+import { SabService } from '../src/modules/sab/sab.service.js';
+import { crearAppE2e, type AppE2e } from './e2e/app.js';
+
+//contra la SAB simulada de infra/dev (servicio sab)
+describe('Lecturas de SAB', () => {
+  let e2e: AppE2e;
+  let sab: SabRepository;
+
+  beforeAll(async () => {
+    e2e = await crearAppE2e();
+    sab = e2e.app.get(SabRepository);
+  });
+
+  afterAll(async () => {
+    await e2e.app.close();
+  });
+
+  describe('buscarPersona', () => {
+    it('trae sus datos, puesto, área, sucursal, marca y empresa', async () => {
+      expect(await sab.buscarPersona(1, 9001)).toEqual({
+        idUsuario: 9001,
+        noEmpleado: 9001,
+        nombres: 'Gerente',
+        apellidoPaterno: 'Con rol Papeleta',
+        apellidoMaterno: null,
+        fechaIngreso: '2020-03-01',
+        idPuesto: 4,
+        puesto: 'Gerente de servicio',
+        idDepartamento: 1,
+        departamento: 'Servicio',
+        idSucursal: 1,
+        sucursal: 'Volkswagen Bonn Oaxaca',
+        idMarca: 1,
+        marca: 'Volkswagen',
+        idEmpresa: 1,
+        empresa: 'Automotriz Bonn',
+        activo: true,
+      });
+    });
+
+    it.each([
+      ['de baja', 1, 9003],
+      ['en una sucursal inactiva', 3, 9013],
+      ['con la asignación vencida', 3, 9014],
+      ['en una empresa inactiva', 5, 9015],
+    ])('%s: la encuentra, pero inactiva', async (_caso, empresa, numero) => {
+      expect(await sab.buscarPersona(empresa, numero)).toMatchObject({ noEmpleado: numero, activo: false });
+    });
+
+    it('el mismo número en dos empresas son dos personas', async () => {
+      expect(await sab.buscarPersona(1, 9005)).toMatchObject({ idUsuario: 9005, activo: true });
+      expect(await sab.buscarPersona(2, 9005)).toMatchObject({ idUsuario: 9006, activo: true });
+    });
+
+    it.each([
+      ['repetido en la misma empresa', 1, 9007],
+      ['de otra empresa', 2, 9001],
+      ['sin asignación', 1, 9009],
+      ['que no existe', 1, 999_999],
+    ])('número %s: no devuelve a nadie', async (_caso, empresa, numero) => {
+      expect(await sab.buscarPersona(empresa, numero)).toBeNull();
+    });
+
+    it('sin puesto ni área también la encuentra', async () => {
+      expect(await sab.buscarPersona(3, 9010)).toMatchObject({ idPuesto: null, puesto: null, idDepartamento: null, departamento: null, activo: true });
+    });
+
+    it('el área sale de la asignación, no del puesto', async () => {
+      expect(await sab.buscarPersona(3, 9011)).toMatchObject({ idPuesto: 17, idDepartamento: 4, departamento: 'Administración' });
+    });
+  });
+
+  it.each([
+    ['correcta', 1, 9001, 'Prueba2026', true],
+    ['incorrecta', 1, 9001, 'otra', false],
+    ['vacía', 1, 9001, '', false],
+    ['de una persona de baja', 1, 9003, 'Prueba2026', false],
+    ['de un número repetido', 1, 9007, 'Prueba2026', false],
+    ['de alguien que no existe', 1, 999_999, 'Prueba2026', false],
+  ])('validarPassword: %s', async (_caso, empresa, numero, password, esperado) => {
+    expect(await sab.validarPassword(empresa, numero, password)).toBe(esperado);
+  });
+
+  it.each([
+    ['administrador, sin la sucursal retirada', 9016, [ROLES.ADMIN], [1, 2]],
+    ['instructor', 9017, [ROLES.INSTRUCTOR], [1]],
+    ['los dos roles', 9018, [ROLES.ADMIN, ROLES.INSTRUCTOR], [4, 5]],
+    ['sin sucursales marcadas', 9019, [ROLES.ADMIN], []],
+    ['rol retirado', 9020, [], []],
+    ['rol vacío', 9021, [], []],
+    ['rol de otra aplicación', 9022, [], []],
+    ['administrador de baja', 9023, [], []],
+    ['empleado sin rol', 9001, [], []],
+  ])('leerAcceso: %s', async (_caso, idUsuario, roles, idsSucursales) => {
+    expect(await sab.leerAcceso(idUsuario)).toEqual({ roles, idsSucursales });
+  });
+
+  it('un rol que la plataforma no conoce no da acceso', async () => {
+    const consultar = vi.spyOn(e2e.app.get(SabService), 'consultar').mockResolvedValueOnce([{ rol: 'SUPERUSUARIO' }, { rol: 'Instructor' }]);
+    try {
+      expect((await sab.leerAcceso(9017)).roles).toEqual([ROLES.INSTRUCTOR]);
+    } finally {
+      consultar.mockRestore();
+    }
+  });
+
+  it('los catálogos traen también lo inactivo, marcado', async () => {
+    const [empresas, marcas, sucursales, departamentos, puestos] = [
+      await sab.listarEmpresas(),
+      await sab.listarMarcas(),
+      await sab.listarSucursales(),
+      await sab.listarDepartamentos(),
+      await sab.listarPuestos(),
+    ];
+    expect([empresas, marcas, sucursales, departamentos, puestos].map((lista) => lista.length)).toEqual([5, 4, 10, 7, 17]);
+    expect(empresas).toContainEqual({ id: 5, nombre: 'Empresa Cerrada de Prueba', activo: false });
+    expect(marcas).toContainEqual({ id: 3, nombre: 'BYD', activo: true });
+    expect(sucursales).toContainEqual({ id: 9, nombre: 'Kia Cerrada', idEmpresa: 3, idMarca: 2, activo: false });
+    expect(departamentos).toContainEqual({ id: 7, nombre: 'Hojalatería y Pintura', activo: true });
+    expect(puestos).toContainEqual({ id: 17, nombre: 'Puesto sin subdepartamento', activo: true });
+  });
+});

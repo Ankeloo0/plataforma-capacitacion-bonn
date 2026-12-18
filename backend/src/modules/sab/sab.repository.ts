@@ -1,0 +1,156 @@
+import { Injectable } from '@nestjs/common';
+import { ROLES, type RolConPermisos } from '../../common/constants/roles.js';
+import { SabService } from './sab.service.js';
+
+export interface PersonaSab {
+  idUsuario: number;
+  noEmpleado: number;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  fechaIngreso: string;
+  idPuesto: number | null;
+  puesto: string | null;
+  idDepartamento: number | null;
+  departamento: string | null;
+  idSucursal: number;
+  sucursal: string;
+  idMarca: number;
+  marca: string;
+  idEmpresa: number;
+  empresa: string;
+  activo: boolean;
+}
+
+export interface AccesoCapacitacion {
+  roles: RolConPermisos[];
+  //vacia = ninguna, aunque en SAB signifique todas
+  idsSucursales: number[];
+}
+
+export interface ElementoSab {
+  id: number;
+  nombre: string;
+  activo: boolean;
+}
+
+export interface SucursalSab extends ElementoSab {
+  idEmpresa: number;
+  idMarca: number;
+}
+
+//mysql devuelve las condiciones como 1 o 0
+type Fila<T> = Omit<T, 'activo'> & { activo: number };
+
+//nombres con los que capacitacion queda registrada en SAB
+const APLICACION = 'Capacitacion';
+const ROLES_SAB = new Map<string, RolConPermisos>([
+  ['ADMINISTRADOR', ROLES.ADMIN],
+  ['INSTRUCTOR', ROLES.INSTRUCTOR],
+]);
+
+@Injectable()
+export class SabRepository {
+  constructor(private readonly sab: SabService) {}
+
+  //activo exige lo mismo que fn_validar_acceso: persona, asignacion, sucursal y empresa vigentes
+  async buscarPersona(idEmpresa: number, noEmpleado: number): Promise<PersonaSab | null> {
+    const filas = await this.sab.consultar<Fila<PersonaSab>>(
+      `SELECT u.idUsuario, u.noEmpleado, u.nombres, u.apellidoPaterno, u.apellidoMaterno,
+              u.fechaIngresoLaboral AS fechaIngreso,
+              p.idPuesto, p.puesto, d.idDepartamentos AS idDepartamento, d.departamento,
+              s.ID_sucSIIB AS idSucursal, s.Sucursal AS sucursal,
+              m.idMarca, m.nombreMarca AS marca, e.idEmpresa, e.nombre AS empresa,
+              (u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL
+               AND s.estatus = 'A' AND e.estatus = 'A') AS activo
+       FROM tb_user u
+       JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
+       JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
+       JOIN tbl_marca m ON m.idMarca = s.idMarca
+       JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
+       LEFT JOIN cat_puesto p ON p.idPuesto = up.idPuesto
+       LEFT JOIN cat_departamentos d ON d.idDepartamentos = up.idDepartamentoNomina
+       WHERE s.idEmpresa = ? AND u.noEmpleado = ? AND u.noEmpleado > 0`,
+      [idEmpresa, noEmpleado],
+    );
+    const personas = filas.map(conActivo);
+    const activas = personas.filter((persona) => persona.activo);
+    const candidatas = activas.length > 0 ? activas : personas;
+    //un numero repetido en la misma empresa no se resuelve: no se sabe de quien es
+    return candidatas.length === 1 ? candidatas[0] : null;
+  }
+
+  //SAB solo responde si o no: la contraseña guardada nunca llega a la API
+  async validarPassword(idEmpresa: number, noEmpleado: number, password: string): Promise<boolean> {
+    const [fila] = await this.sab.consultar<{ acceso: number }>('SELECT fn_validar_acceso(?, ?, ?) AS acceso', [
+      idEmpresa,
+      noEmpleado,
+      password,
+    ]);
+    return fila.acceso === 1;
+  }
+
+  async leerAcceso(idUsuario: number): Promise<AccesoCapacitacion> {
+    const [roles, sucursales] = await Promise.all([
+      this.sab.consultar<{ rol: string }>(
+        `SELECT r.rol
+         FROM tbl_permisos_especiales pe
+         JOIN tb_user u ON u.idUsuario = pe.idUsuario AND u.estatus = 'A'
+         JOIN cat_aplicaciones a ON a.idAplicacion = pe.idAplicacion AND a.estatus = 'A'
+         JOIN cat_roles_aplicaciones r ON r.idRol = pe.idRol AND r.idAplicacion = a.idAplicacion AND r.estatus = 'A'
+         WHERE pe.idUsuario = ? AND a.aplicacion = ? AND pe.estatus = 'A'
+         ORDER BY r.rol`,
+        [idUsuario, APLICACION],
+      ),
+      this.sab.consultar<{ id: number }>(
+        `SELECT s.ID_sucSIIB AS id
+         FROM tbl_permisos_sucursal ps
+         JOIN tb_user u ON u.idUsuario = ps.idUsuario AND u.estatus = 'A'
+         JOIN cat_aplicaciones a ON a.idAplicacion = ps.idAplicacion AND a.estatus = 'A'
+         JOIN cat_sucursal s ON s.ID_sucSIIB = ps.ID_sucSIIB AND s.estatus = 'A'
+         JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa AND e.estatus = 'A'
+         WHERE ps.idUsuario = ? AND a.aplicacion = ? AND ps.estatus = 'A'
+         ORDER BY s.ID_sucSIIB`,
+        [idUsuario, APLICACION],
+      ),
+    ]);
+    return {
+      //un rol que la plataforma no conoce no da acceso a nada
+      roles: roles.map(({ rol }) => ROLES_SAB.get(rol.toUpperCase())).filter((rol) => rol !== undefined),
+      idsSucursales: sucursales.map(({ id }) => id),
+    };
+  }
+
+  //los catalogos incluyen lo inactivo: un curso puede seguir dirigido a algo que SAB ya desactivo
+  async listarEmpresas(): Promise<ElementoSab[]> {
+    return this.listar("SELECT idEmpresa AS id, nombre, estatus = 'A' AS activo FROM tbl_empresas ORDER BY nombre");
+  }
+
+  async listarMarcas(): Promise<ElementoSab[]> {
+    return this.listar("SELECT idMarca AS id, nombreMarca AS nombre, estatus = 'A' AS activo FROM tbl_marca ORDER BY nombreMarca");
+  }
+
+  async listarSucursales(): Promise<SucursalSab[]> {
+    return this.listar<SucursalSab>(
+      "SELECT ID_sucSIIB AS id, Sucursal AS nombre, idEmpresa, idMarca, estatus = 'A' AS activo FROM cat_sucursal ORDER BY Sucursal",
+    );
+  }
+
+  async listarDepartamentos(): Promise<ElementoSab[]> {
+    return this.listar(
+      "SELECT idDepartamentos AS id, departamento AS nombre, estatus = 'A' AS activo FROM cat_departamentos ORDER BY departamento",
+    );
+  }
+
+  async listarPuestos(): Promise<ElementoSab[]> {
+    return this.listar("SELECT idPuesto AS id, puesto AS nombre, estatus = 'A' AS activo FROM cat_puesto ORDER BY puesto");
+  }
+
+  private async listar<T extends ElementoSab = ElementoSab>(sql: string): Promise<T[]> {
+    return (await this.sab.consultar<Fila<T>>(sql)).map((fila) => conActivo<T>(fila));
+  }
+}
+
+function conActivo<T extends { activo: boolean }>(fila: Fila<T>): T {
+  return { ...fila, activo: fila.activo === 1 } as unknown as T;
+}
