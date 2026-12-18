@@ -25,7 +25,7 @@ export class CertificadosController {
 
   @ApiOperation({
     summary: 'Buscar certificados',
-    description: 'Por folio, empleado o curso. El administrador solo ve los de empleados de sus sucursales; el superusuario, todos.',
+    description: 'Por folio, empleado o curso, o los de un solo empleado para su ficha. El administrador solo ve los de empleados de sus sucursales; el superusuario, todos.',
   })
   @Roles(ROLES.SUPERUSUARIO, ...ROLES_CON_PERMISOS)
   @RequierePermiso(PERMISOS.CERTIFICADOS_VER)

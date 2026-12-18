@@ -12,7 +12,7 @@ export const certificadosService = {
   //sucursales: lo elegido en la barra superior
   async listar(filtros: FiltrosCertificados, sucursales: FiltroSucursales = {}): Promise<Paginado<Certificado>> {
     const { data } = await apiClient.get<Paginado<Certificado>>('/certificados', {
-      params: { ...sucursales, page: filtros.page, limit: filtros.limit, search: filtros.search || undefined },
+      params: { ...sucursales, page: filtros.page, limit: filtros.limit, search: filtros.search || undefined, empleadoId: filtros.empleadoId },
     });
     return data;
   },

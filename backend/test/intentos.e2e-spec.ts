@@ -376,6 +376,54 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
     });
   });
 
+  describe('Historial en la ficha del empleado', () => {
+    const historial = (cookie: string, empleadoId: string, consulta = '') =>
+      http().get(`/api/v1/empleados/${empleadoId}/intentos${consulta}`).set('Cookie', cookie);
+
+    it('trae todos sus intentos, del más reciente al más antiguo, sin preguntas ni respuestas', async () => {
+      const { cookie, m1, m2, evaluacionTema, final, empleado, cursoId } = await escenario();
+      expect((await historial(superCookie, empleado.empleadoId).expect(200)).body.meta.total).toBe(0);
+      await completar(cookie, m1);
+      await reprobar(cookie, evaluacionTema);
+      await aprobar(cookie, evaluacionTema);
+      await completar(cookie, m2);
+      await iniciar(cookie, final).expect(201);
+      //los conserva aunque ya no reciba el curso
+      await ds().query(`DELETE FROM cursos_destinos WHERE curso_id = $1`, [cursoId]);
+
+      const { data, meta } = (await historial(superCookie, empleado.empleadoId).expect(200)).body;
+      expect(meta.total).toBe(3);
+      expect(data[0]).toEqual({
+        id: expect.any(String),
+        evaluacion: 'Evaluación',
+        tema: null,
+        curso: 'Recepción',
+        numero: 1,
+        iniciadoEn: expect.any(String),
+        finalizadoEn: null,
+        calificacion: null,
+        aprobado: null,
+      });
+      expect(data[1]).toMatchObject({ tema: 'Bienvenida', numero: 2, calificacion: 100, aprobado: true, finalizadoEn: expect.any(String) });
+      expect(data[2]).toMatchObject({ tema: 'Bienvenida', numero: 1, calificacion: 0, aprobado: false });
+
+      const segunda = (await historial(superCookie, empleado.empleadoId, '?page=2&limit=2').expect(200)).body;
+      expect(segunda.data.map((i: { id: string }) => i.id)).toEqual([data[2].id]);
+    });
+
+    it('con "Ver empleados" y en su alcance; si no, 403 o 404', async () => {
+      const { cookie, empleado, adminA, adminB } = await escenario();
+      const [{ sucursal_id: sucursalId }] = await ds().query(`SELECT sucursal_id FROM administradores_sucursales WHERE usuario_id = $1`, [adminA.id]);
+      const con = async (permisos: ('EMPLEADOS_VER' | 'INTENTOS_OTORGAR')[]) =>
+        iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos, sucursalIds: [sucursalId] }));
+
+      await historial(await con(['EMPLEADOS_VER']), empleado.empleadoId).expect(200);
+      await historial(await con(['INTENTOS_OTORGAR']), empleado.empleadoId).expect(403);
+      await historial(await iniciarSesion(e2e.app, adminB), empleado.empleadoId).expect(404);
+      await historial(cookie, empleado.empleadoId).expect(403);
+    });
+  });
+
   describe('Intentos adicionales', () => {
     async function agotada() {
       const datos = await escenario({ max: 1 });

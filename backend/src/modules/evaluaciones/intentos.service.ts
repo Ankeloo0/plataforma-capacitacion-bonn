@@ -2,6 +2,8 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { InjectDataSource } from '@nestjs/typeorm';
 import { Cron } from '@nestjs/schedule';
 import { DataSource } from 'typeorm';
+import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
+import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { esErrorDePostgres, PG_UNICO_DUPLICADO } from '../../common/utils/postgres.js';
 import { AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
@@ -10,7 +12,7 @@ import { CertificadosService } from '../certificados/certificados.service.js';
 import { alcanceIncluye } from '../usuarios/alcance.service.js';
 import { barajar, calificar, ordenarOpciones } from './calificacion.js';
 import type { OtorgarIntentosDto } from './dto/intento.dto.js';
-import { EvaluacionAgotadaDto, IntentoResponseDto, MiEvaluacionResponseDto, ResultadoIntentoDto } from './dto/intento-response.dto.js';
+import { EvaluacionAgotadaDto, IntentoDelHistorialDto, IntentoResponseDto, MiEvaluacionResponseDto, ResultadoIntentoDto } from './dto/intento-response.dto.js';
 import { TIPOS_PREGUNTA } from './entities/pregunta.entity.js';
 import { EvaluacionesRepository } from './evaluaciones.repository.js';
 import { type Intento, IntentosRepository } from './intentos.repository.js';
@@ -117,6 +119,12 @@ export class IntentosService {
         this.logger.error(`No se pudo calificar el intento ${id}: ${(error as Error).message}`);
       }
     }
+  }
+
+  async historial(empleadoId: string, filtros: PaginationQueryDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<IntentoDelHistorialDto>> {
+    await this.exigirEmpleadoEnAlcance(empleadoId, actor);
+    const { intentos, total } = await this.intentosRepository.historial(empleadoId, filtros);
+    return PaginatedResponseDto.crear(intentos.map((i) => IntentoDelHistorialDto.desde(i)), total, filtros);
   }
 
   async agotadas(empleadoId: string, actor: UsuarioSesion): Promise<EvaluacionAgotadaDto[]> {

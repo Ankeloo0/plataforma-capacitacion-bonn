@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion, perfil } from '../../../test/sesion';
 import { authService } from '../../auth/services/auth.service';
@@ -152,6 +152,17 @@ describe('Empleados', () => {
     expect(screen.getByText('Número 1024 y su contraseña')).toBeInTheDocument();
     expect(screen.getByText('por Juan Pérez')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+  });
+
+  it('los certificados de la ficha solo aparecen con "Ver certificados"; el historial, siempre', async () => {
+    conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER'] });
+    vi.spyOn(empleadosService, 'obtener').mockResolvedValue(empleado());
+    abrir('/empleados/e1');
+    expect(await screen.findByRole('heading', { name: 'Historial de evaluaciones' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Certificados' })).not.toBeInTheDocument();
+
+    act(() => conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER', 'CERTIFICADOS_VER'] }));
+    expect(await screen.findByRole('heading', { name: 'Certificados' })).toBeInTheDocument();
   });
 
   it('una ficha fuera de sus sucursales se muestra como inexistente', async () => {

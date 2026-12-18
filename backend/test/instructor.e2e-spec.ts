@@ -44,6 +44,7 @@ const RUTAS_DEL_INSTRUCTOR = [
   'GET dashboard/tiempos',
   'GET empleados',
   'GET empleados/:empleadoId/evaluaciones-agotadas',
+  'GET empleados/:empleadoId/intentos',
   'GET empleados/:id',
   'GET empleados/:id/cursos-asignables',
   'GET empleados/:id/resumen',

@@ -23,6 +23,11 @@ export class QueryCertificadosDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID('all', { message: 'La sucursal no es válida.' })
   sucursalId?: string;
+
+  //los de una persona, en su ficha
+  @IsOptional()
+  @IsUUID('all', { message: 'El empleado no es válido.' })
+  empleadoId?: string;
 }
 
 export class CertificadoResponseDto {

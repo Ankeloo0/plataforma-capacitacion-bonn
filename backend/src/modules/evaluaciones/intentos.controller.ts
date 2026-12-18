@@ -1,12 +1,14 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
 import { RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
+import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
-import type { EvaluacionAgotadaDto, IntentoResponseDto, MiEvaluacionResponseDto, ResultadoIntentoDto } from './dto/intento-response.dto.js';
+import type { EvaluacionAgotadaDto, IntentoDelHistorialDto, IntentoResponseDto, MiEvaluacionResponseDto, ResultadoIntentoDto } from './dto/intento-response.dto.js';
 import { OtorgarIntentosDto, ResponderDto } from './dto/intento.dto.js';
 import { IntentosService } from './intentos.service.js';
 
@@ -83,6 +85,22 @@ export class IntentosController {
 @Controller()
 export class IntentosAdicionalesController {
   constructor(private readonly intentosService: IntentosService) {}
+
+  @ApiOperation({
+    summary: 'Historial de evaluaciones de un empleado',
+    description:
+      'Todos sus intentos, del más reciente al más antiguo, también de cursos que ya no recibe. Sin preguntas ni respuestas. ' +
+      'Con "Ver empleados"; 404 si el empleado está fuera del alcance.',
+  })
+  @RequierePermiso(PERMISOS.EMPLEADOS_VER)
+  @Get('empleados/:empleadoId/intentos')
+  historial(
+    @Param('empleadoId', ParseUUIDPipe) empleadoId: string,
+    @Query() query: PaginationQueryDto,
+    @UsuarioActual() actor: UsuarioSesion,
+  ): Promise<PaginatedResponseDto<IntentoDelHistorialDto>> {
+    return this.intentosService.historial(empleadoId, query, actor);
+  }
 
   @ApiOperation({
     summary: 'Evaluaciones con intentos agotados de un empleado',

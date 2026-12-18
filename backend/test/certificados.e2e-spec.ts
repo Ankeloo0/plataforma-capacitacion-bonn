@@ -214,6 +214,20 @@ describe('Certificados', () => {
     await http().get(`/api/v1/certificados/${certificado.id}/pdf`).expect(401);
   });
 
+  it('en la ficha trae solo los de ese empleado, y fuera del alcance ninguno', async () => {
+    const { finalId, cookie, empleado, adminA, adminB, sucursalA } = await escenario();
+    await aprobar(cookie, finalId);
+    const otro = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
+    const total = async (c: string, empleadoId: string) =>
+      (await http().get('/api/v1/certificados').query({ empleadoId }).set('Cookie', c).expect(200)).body.meta.total;
+
+    const cookieA = await iniciarSesion(e2e.app, adminA);
+    expect(await total(cookieA, empleado.empleadoId)).toBe(1);
+    expect(await total(cookieA, otro.empleadoId)).toBe(0);
+    expect(await total(await iniciarSesion(e2e.app, adminB), empleado.empleadoId)).toBe(0);
+    await http().get('/api/v1/certificados').query({ empleadoId: 'x' }).set('Cookie', cookieA).expect(400);
+  });
+
   it('tras un traslado lo ve quien administra la sucursal nueva', async () => {
     const { finalId, cookie, adminA, empresaA, marca, empleado } = await escenario();
     await aprobar(cookie, finalId);

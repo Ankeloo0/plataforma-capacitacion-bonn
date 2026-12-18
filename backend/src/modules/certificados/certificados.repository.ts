@@ -83,7 +83,7 @@ export class CertificadosRepository {
 
   //el alcance es por la sucursal actual del empleado: quien lo recibe en un traslado ve su historial
   async listar(
-    filtros: FiltroSucursales & { search?: string; offset: number; limit: number },
+    filtros: FiltroSucursales & { search?: string; empleadoId?: string; offset: number; limit: number },
     alcance: Alcance,
   ): Promise<{ certificados: Certificado[]; total: number }> {
     const params: unknown[] = [];
@@ -91,6 +91,10 @@ export class CertificadosRepository {
     if (filtros.search) {
       params.push(patronBusqueda(filtros.search));
       condiciones.push(`(c.folio ILIKE $${params.length} OR c.nombre_empleado ILIKE $${params.length} OR c.titulo_curso ILIKE $${params.length})`);
+    }
+    if (filtros.empleadoId) {
+      params.push(filtros.empleadoId);
+      condiciones.push(`c.empleado_id = $${params.length}`);
     }
     const desde = `FROM certificados c JOIN empleados e ON e.id = c.empleado_id JOIN usuarios u ON u.id = e.usuario_id
        ${condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''}`;

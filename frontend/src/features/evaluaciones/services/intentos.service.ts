@@ -1,5 +1,6 @@
 import { apiClient } from '../../../services/api/client';
-import type { EvaluacionAgotada, Intento, MiEvaluacion, ResultadoIntento } from '../types/intentos.types';
+import type { Paginado } from '../../../types/api.types';
+import type { EvaluacionAgotada, Intento, IntentoDelHistorial, MiEvaluacion, ResultadoIntento } from '../types/intentos.types';
 
 export const intentosService = {
   async miEvaluacion(evaluacionId: string): Promise<MiEvaluacion> {
@@ -19,6 +20,11 @@ export const intentosService = {
 
   async enviar(intentoId: string): Promise<ResultadoIntento> {
     const { data } = await apiClient.post<ResultadoIntento>(`/intentos/${intentoId}/enviar`);
+    return data;
+  },
+
+  async historial(empleadoId: string, page: number, limit: number): Promise<Paginado<IntentoDelHistorial>> {
+    const { data } = await apiClient.get<Paginado<IntentoDelHistorial>>(`/empleados/${empleadoId}/intentos`, { params: { page, limit } });
     return data;
   },
 

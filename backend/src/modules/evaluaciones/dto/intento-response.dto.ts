@@ -1,7 +1,7 @@
 import type { EstadoEvaluacion, EvaluacionConEstado } from '../../aprendizaje/avance.js';
 import type { ReferenciaCertificado } from '../../certificados/certificados.repository.js';
 import type { TipoPregunta } from '../entities/pregunta.entity.js';
-import type { DatosPresentacion, Intento, PreguntaDelIntento } from '../intentos.repository.js';
+import type { DatosPresentacion, Intento, IntentoDelHistorial, PreguntaDelIntento } from '../intentos.repository.js';
 
 //antes de empezar: lo que necesita saber y si puede presentarla
 export class MiEvaluacionResponseDto {
@@ -111,6 +111,24 @@ export class IntentoResponseDto {
       numero: intento.numero,
       segundosRestantes: intento.segundosRestantes,
     };
+  }
+}
+
+export class IntentoDelHistorialDto {
+  id: string;
+  evaluacion: string;
+  //null = la evaluacion final
+  tema: string | null;
+  curso: string;
+  numero: number;
+  iniciadoEn: string;
+  //null = sin enviar; tampoco tiene calificacion
+  finalizadoEn: string | null;
+  calificacion: number | null;
+  aprobado: boolean | null;
+
+  static desde(i: IntentoDelHistorial): IntentoDelHistorialDto {
+    return { ...i, iniciadoEn: i.iniciadoEn.toISOString(), finalizadoEn: i.finalizadoEn?.toISOString() ?? null };
   }
 }
 

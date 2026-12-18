@@ -14,6 +14,8 @@ import { EstadoCuenta } from '../../administradores/components/EstadoCuenta';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { catalogoService } from '../../catalogo/services/catalogo.service';
 import { sucursalesService } from '../../empresas/services/sucursales.service';
+import { CertificadosEmpleado } from '../../certificados/components/CertificadosEmpleado';
+import { HistorialEvaluaciones } from '../../evaluaciones/components/HistorialEvaluaciones';
 import { GestionEmpleado } from '../components/GestionEmpleado';
 import { accionesDeEmpleado, nombreEmpleado, puedeAsignarCursos, type AccionEmpleado } from '../utils/empleado';
 import { empleadosService } from '../services/empleados.service';
@@ -21,7 +23,7 @@ import { IntentosAgotados } from '../../evaluaciones/components/IntentosAgotados
 import { ResumenCapacitacion } from '../components/ResumenCapacitacion';
 import styles from './EmpleadoPage.module.css';
 
-// Ficha del empleado: sus datos y su avance de capacitacion
+// Ficha del empleado: sus datos, su avance, sus evaluaciones y sus certificados
 export function EmpleadoPage() {
   const { id = '' } = useParams();
   const usuario = useAuthStore((s) => s.usuario);
@@ -123,6 +125,10 @@ export function EmpleadoPage() {
           </section>
 
           {puede(usuario, 'INTENTOS_OTORGAR') && <IntentosAgotados empleadoId={empleado.id} activo={empleado.activo} />}
+
+          <HistorialEvaluaciones empleadoId={empleado.id} />
+
+          {puede(usuario, 'CERTIFICADOS_VER') && <CertificadosEmpleado empleadoId={empleado.id} />}
 
           <section aria-labelledby="titulo-cuenta">
             <h2 id="titulo-cuenta" className={`${pagina.seccionTitulo} ${styles.tituloSeccion}`}>

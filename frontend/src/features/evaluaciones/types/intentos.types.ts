@@ -56,6 +56,20 @@ export interface Intento {
   resultado: ResultadoIntento | null;
 }
 
+export interface IntentoDelHistorial {
+  id: string;
+  evaluacion: string;
+  //null = la evaluacion final
+  tema: string | null;
+  curso: string;
+  numero: number;
+  iniciadoEn: string;
+  //null = sin enviar; tampoco tiene calificacion
+  finalizadoEn: string | null;
+  calificacion: number | null;
+  aprobado: boolean | null;
+}
+
 export interface EvaluacionAgotada {
   evaluacionId: string;
   titulo: string;

@@ -45,6 +45,20 @@ export interface EvaluacionAgotada {
   ultimaCalificacion: number | null;
 }
 
+export interface IntentoDelHistorial {
+  id: string;
+  evaluacion: string;
+  //null = la evaluacion final
+  tema: string | null;
+  curso: string;
+  numero: number;
+  iniciadoEn: Date;
+  //null = sin enviar; tampoco tiene calificacion
+  finalizadoEn: Date | null;
+  calificacion: number | null;
+  aprobado: boolean | null;
+}
+
 @Injectable()
 export class IntentosRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -220,6 +234,24 @@ export class IntentosRepository {
       [id],
     );
     return fila ?? null;
+  }
+
+  //todos, tambien los de cursos que ya no recibe
+  async historial(empleadoId: string, filtros: { offset: number; limit: number }): Promise<{ intentos: IntentoDelHistorial[]; total: number }> {
+    const [{ total }]: { total: number }[] = await this.dataSource.query(`SELECT count(*)::int AS total FROM intentos WHERE empleado_id = $1`, [empleadoId]);
+    const intentos: IntentoDelHistorial[] = await this.dataSource.query(
+      `SELECT i.id, e.titulo AS evaluacion, t.titulo AS tema, c.titulo AS curso, i.numero,
+              i.iniciado_en AS "iniciadoEn", i.finalizado_en AS "finalizadoEn", i.calificacion::float AS calificacion, i.aprobado
+       FROM intentos i
+       JOIN evaluaciones e ON e.id = i.evaluacion_id
+       LEFT JOIN temas t ON t.id = e.tema_id
+       JOIN cursos c ON c.id = coalesce(e.curso_id, t.curso_id)
+       WHERE i.empleado_id = $1
+       ORDER BY i.iniciado_en DESC, i.id
+       OFFSET $2 LIMIT $3`,
+      [empleadoId, filtros.offset, filtros.limit],
+    );
+    return { intentos, total };
   }
 
   //de los cursos que recibe hoy: sin aprobar, sin intento abierto y sin intentos disponibles
