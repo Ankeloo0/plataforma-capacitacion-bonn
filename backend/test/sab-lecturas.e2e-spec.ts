@@ -77,6 +77,9 @@ describe('Lecturas de SAB', () => {
     ['incorrecta', 1, 9001, 'otra', false],
     ['vacía', 1, 9001, '', false],
     ['de una persona de baja', 1, 9003, 'Prueba2026', false],
+    ['en una sucursal inactiva', 3, 9013, 'Prueba2026', false],
+    ['en una empresa inactiva', 5, 9015, 'Prueba2026', false],
+    ['con la de otra persona con su mismo número', 2, 9005, 'Prueba2026', false],
     ['de un número repetido', 1, 9007, 'Prueba2026', false],
     ['de alguien que no existe', 1, 999_999, 'Prueba2026', false],
   ])('validarPassword: %s', async (_caso, empresa, numero, password, esperado) => {

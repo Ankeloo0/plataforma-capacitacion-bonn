@@ -110,7 +110,6 @@ CREATE TABLE tbl_usuario_puesto (
   KEY ix_up_sucursal (idSucursal),
   CONSTRAINT fk_up_puesto   FOREIGN KEY (idPuesto)   REFERENCES cat_puesto (idPuesto),
   CONSTRAINT fk_up_sucursal FOREIGN KEY (idSucursal) REFERENCES cat_sucursal (ID_sucSIIB),
-  -- supuesto: falta que la empresa confirme a que catalogo apunta
   CONSTRAINT fk_up_departamento FOREIGN KEY (idDepartamentoNomina) REFERENCES cat_departamentos (idDepartamentos)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   COMMENT='Puesto, sucursal y area vigentes del empleado';
@@ -187,5 +186,5 @@ CREATE TABLE tbl_permisos_sucursal (
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- existe en el tb_user real, la empresa no la comparte (md5 sin sal)
+-- existe en el tb_user real, con hash md5; falta comprobar el nombre de la columna
 ALTER TABLE tb_user ADD COLUMN passUsuario CHAR(32) NULL;

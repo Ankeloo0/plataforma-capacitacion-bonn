@@ -36,16 +36,6 @@ describe('Conexión con SAB', () => {
     expect(respuesta.body).toEqual({ sab: 'up' });
   });
 
-  it.each([
-    ['con todo activo', 1, 9001, 'Prueba2026', 1],
-    ['con otra contraseña', 1, 9001, 'otra', 0],
-    ['en una sucursal inactiva', 3, 9013, 'Prueba2026', 0],
-    ['en una empresa inactiva', 5, 9015, 'Prueba2026', 0],
-  ])('fn_validar_acceso %s', async (_caso, empresa, numero, password, esperado) => {
-    const [fila] = await sab.consultar<{ acceso: number }>('SELECT fn_validar_acceso(?, ?, ?) AS acceso', [empresa, numero, password]);
-    expect(fila.acceso).toBe(esperado);
-  });
-
   it('lee con parámetros, acentos y fechas sin cambiar de día', async () => {
     const filas = await sab.consultar('SELECT nombres, fechaIngresoLaboral FROM tb_user WHERE idUsuario = ?', [9005]);
     expect(filas).toEqual([{ nombres: 'Número repetido', fechaIngresoLaboral: '2023-02-01' }]);
@@ -83,7 +73,6 @@ describe('Conexión con SAB', () => {
   });
 
   it.each([
-    ['leer contraseñas', 'SELECT passUsuario FROM tb_user', 'ER_COLUMNACCESS_DENIED_ERROR'],
     ['modificar datos', "UPDATE tb_user SET nombres = 'x'", 'ER_TABLEACCESS_DENIED_ERROR'],
     ['borrar datos', 'DELETE FROM tb_rol', 'ER_TABLEACCESS_DENIED_ERROR'],
   ])('el usuario de la plataforma no puede %s', async (_caso, sql, motivo) => {

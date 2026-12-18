@@ -49,11 +49,13 @@ const ROLES_SAB = new Map<string, RolConPermisos>([
   ['INSTRUCTOR', ROLES.INSTRUCTOR],
 ]);
 
+const VIGENTE = `u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus = 'A' AND e.estatus = 'A'`;
+
 @Injectable()
 export class SabRepository {
   constructor(private readonly sab: SabService) {}
 
-  //activo exige lo mismo que fn_validar_acceso: persona, asignacion, sucursal y empresa vigentes
+  //activo = persona, asignacion, sucursal y empresa vigentes
   async buscarPersona(idEmpresa: number, noEmpleado: number): Promise<PersonaSab | null> {
     const filas = await this.sab.consultar<Fila<PersonaSab>>(
       `SELECT u.idUsuario, u.noEmpleado, u.nombres, u.apellidoPaterno, u.apellidoMaterno,
@@ -61,8 +63,7 @@ export class SabRepository {
               p.idPuesto, p.puesto, d.idDepartamentos AS idDepartamento, d.departamento,
               s.ID_sucSIIB AS idSucursal, s.Sucursal AS sucursal,
               m.idMarca, m.nombreMarca AS marca, e.idEmpresa, e.nombre AS empresa,
-              (u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL
-               AND s.estatus = 'A' AND e.estatus = 'A') AS activo
+              (${VIGENTE}) AS activo
        FROM tb_user u
        JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
        JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
@@ -80,14 +81,19 @@ export class SabRepository {
     return candidatas.length === 1 ? candidatas[0] : null;
   }
 
-  //SAB solo responde si o no: la contraseña guardada nunca llega a la API
+  //SAB guarda un hash md5. Se compara dentro de la consulta: el hash guardado nunca llega a la API
   async validarPassword(idEmpresa: number, noEmpleado: number, password: string): Promise<boolean> {
-    const [fila] = await this.sab.consultar<{ acceso: number }>('SELECT fn_validar_acceso(?, ?, ?) AS acceso', [
-      idEmpresa,
-      noEmpleado,
-      password,
-    ]);
-    return fila.acceso === 1;
+    const filas = await this.sab.consultar<{ coincide: number | null }>(
+      `SELECT u.passUsuario = MD5(?) AS coincide
+       FROM tb_user u
+       JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
+       JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
+       JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
+       WHERE s.idEmpresa = ? AND u.noEmpleado = ? AND u.noEmpleado > 0 AND ${VIGENTE}`,
+      [password, idEmpresa, noEmpleado],
+    );
+    //un numero repetido en la misma empresa no entra: no se sabe de quien es
+    return filas.length === 1 && filas[0].coincide === 1;
   }
 
   async leerAcceso(idUsuario: number): Promise<AccesoCapacitacion> {
