@@ -7,3 +7,9 @@ export class ReferenciaDto {
 export class ReferenciaConEstadoDto extends ReferenciaDto {
   activo: boolean;
 }
+
+//igual, pero de algo que vive en SAB
+export class ReferenciaSabDto {
+  id: number;
+  nombre: string;
+}

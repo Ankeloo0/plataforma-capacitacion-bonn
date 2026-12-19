@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule, type JwtSignOptions } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { EmpresasModule } from '../empresas/empresas.module.js';
+import { SabModule } from '../sab/sab.module.js';
 import { UsuariosModule } from '../usuarios/usuarios.module.js';
 import { AccesosComoEmpleadoRepository } from './accesos-como-empleado.repository.js';
 import { AuthController } from './auth.controller.js';
@@ -13,7 +13,7 @@ import { JwtStrategy } from './jwt.strategy.js';
 @Module({
   imports: [
     UsuariosModule,
-    EmpresasModule,
+    SabModule,
     PassportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],

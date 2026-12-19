@@ -1,4 +1,4 @@
-//roles fijos de la plataforma, coinciden con las claves de la tabla roles
+//administrador e instructor se asignan en SAB; el superusuario, en la instalacion; los demas son empleados
 export const ROLES = {
   SUPERUSUARIO: 'SUPERUSUARIO',
   ADMIN: 'ADMIN',
@@ -12,7 +12,7 @@ export const TODOS_LOS_ROLES: Rol[] = [ROLES.SUPERUSUARIO, ROLES.ADMIN, ROLES.IN
 
 export type RolConPermisos = typeof ROLES.ADMIN | typeof ROLES.INSTRUCTOR;
 
-//los que operan con los permisos y las sucursales que les marca el superusuario
+//operan con los permisos que les marca el superusuario y las sucursales que tienen en SAB
 export const ROLES_CON_PERMISOS: RolConPermisos[] = [ROLES.ADMIN, ROLES.INSTRUCTOR];
 
 export function usaPermisos(rol: Rol): rol is RolConPermisos {

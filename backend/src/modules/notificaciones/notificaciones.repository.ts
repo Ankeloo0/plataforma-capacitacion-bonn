@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 
-const TIPOS_NOTIFICACION = ['CURSO_ASIGNADO', 'CURSO_POR_VENCER', 'CERTIFICADO_EMITIDO', 'PASSWORD_RESTABLECIDA'] as const;
+const TIPOS_NOTIFICACION = ['CURSO_ASIGNADO', 'CURSO_POR_VENCER', 'CERTIFICADO_EMITIDO'] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 
 export interface Notificacion {
@@ -50,15 +50,6 @@ export class NotificacionesRepository {
        FROM empleados e JOIN cursos c ON c.id = $2
        WHERE e.id = $1`,
       [empleadoId, cursoId, folio],
-    );
-  }
-
-  async passwordRestablecida(usuarioId: string, manager: EntityManager): Promise<void> {
-    await manager.query(
-      `INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje)
-       VALUES ($1, 'PASSWORD_RESTABLECIDA', 'Contraseña restablecida',
-               'Se restableció tu contraseña. Si no lo pediste, avisa a quien administra tu cuenta.')`,
-      [usuarioId],
     );
   }
 

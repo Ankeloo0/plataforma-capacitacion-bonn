@@ -1,10 +1,8 @@
 //catalogo de permisos de un administrador. tiene que coincidir con el CHECK de usuarios_permisos
 export const PERMISOS = {
   MARCAS_GESTIONAR: 'MARCAS_GESTIONAR',
-  CATALOGO_GESTIONAR: 'CATALOGO_GESTIONAR',
   EMPLEADOS_VER: 'EMPLEADOS_VER',
-  EMPLEADOS_GESTIONAR: 'EMPLEADOS_GESTIONAR',
-  EMPLEADOS_RESTABLECER_PASSWORD: 'EMPLEADOS_RESTABLECER_PASSWORD',
+  EMPLEADOS_DESBLOQUEAR: 'EMPLEADOS_DESBLOQUEAR',
   EMPLEADOS_ENTRAR_COMO: 'EMPLEADOS_ENTRAR_COMO',
   CURSOS_GESTIONAR: 'CURSOS_GESTIONAR',
   CURSOS_PUBLICAR: 'CURSOS_PUBLICAR',
@@ -47,14 +45,7 @@ export const CATALOGO_PERMISOS: DescripcionPermiso[] = [
     permiso: PERMISOS.MARCAS_GESTIONAR,
     grupo: 'CATALOGOS',
     nombre: 'Gestionar marcas',
-    descripcion: 'Crear, editar y desactivar marcas, su logotipo y sus instrucciones del asistente.',
-    alcance: 'TODA_LA_PLATAFORMA',
-  },
-  {
-    permiso: PERMISOS.CATALOGO_GESTIONAR,
-    grupo: 'CATALOGOS',
-    nombre: 'Gestionar áreas y puestos',
-    descripcion: 'Crear, editar y desactivar las áreas y los puestos del catálogo.',
+    descripcion: 'Cambiar el logotipo de las marcas y sus instrucciones del asistente.',
     alcance: 'TODA_LA_PLATAFORMA',
   },
   {
@@ -65,17 +56,10 @@ export const CATALOGO_PERMISOS: DescripcionPermiso[] = [
     alcance: 'SUS_SUCURSALES',
   },
   {
-    permiso: PERMISOS.EMPLEADOS_GESTIONAR,
+    permiso: PERMISOS.EMPLEADOS_DESBLOQUEAR,
     grupo: 'EMPLEADOS',
-    nombre: 'Gestionar empleados',
-    descripcion: 'Dar de alta, editar, cambiar de puesto o de sucursal y dar de baja empleados.',
-    alcance: 'SUS_SUCURSALES',
-  },
-  {
-    permiso: PERMISOS.EMPLEADOS_RESTABLECER_PASSWORD,
-    grupo: 'EMPLEADOS',
-    nombre: 'Restablecer contraseñas',
-    descripcion: 'Restablecer contraseñas y desbloquear cuentas de empleados.',
+    nombre: 'Desbloquear cuentas',
+    descripcion: 'Quitar el bloqueo por intentos fallidos de las cuentas de empleados.',
     alcance: 'SUS_SUCURSALES',
   },
   {
@@ -150,8 +134,7 @@ export const PLANTILLAS_PERMISOS: PlantillaPermisos[] = [
     nombre: 'Administrador de sucursal',
     permisos: [
       PERMISOS.EMPLEADOS_VER,
-      PERMISOS.EMPLEADOS_GESTIONAR,
-      PERMISOS.EMPLEADOS_RESTABLECER_PASSWORD,
+      PERMISOS.EMPLEADOS_DESBLOQUEAR,
       PERMISOS.CURSOS_ASIGNAR,
       PERMISOS.INTENTOS_OTORGAR,
       PERMISOS.CERTIFICADOS_VER,

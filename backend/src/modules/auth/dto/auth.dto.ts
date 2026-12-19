@@ -1,32 +1,22 @@
-import { IsNotEmpty, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
-import { PASSWORD_POLITICA, PASSWORD_POLITICA_MENSAJE } from '../../../common/constants/seguridad.js';
+import { IsInt, IsNotEmpty, IsPositive, IsString, Matches, MaxLength } from 'class-validator';
 import { Recortar } from '../../../common/utils/transformaciones.js';
 
 //el numero de empleado solo es unico dentro de la empresa, por eso se pide
 export class LoginDto {
-  @IsUUID('all', { message: 'Elige tu empresa.' })
-  empresaId: string;
+  //id de SAB
+  @IsInt({ message: 'Elige tu empresa.' })
+  @IsPositive({ message: 'Elige tu empresa.' })
+  empresaId: number;
 
+  //en SAB es un entero
   @Recortar()
   @IsString()
   @IsNotEmpty({ message: 'Escribe tu número de empleado.' })
-  @MaxLength(20)
+  @Matches(/^\d{1,9}$/, { message: 'El número de empleado solo lleva números.' })
   numeroEmpleado: string;
 
   @IsString()
   @IsNotEmpty({ message: 'Escribe tu contraseña.' })
   @MaxLength(72)
   password: string;
-}
-
-export class CambiarPasswordDto {
-  @IsString()
-  @IsNotEmpty({ message: 'Escribe tu contraseña actual.' })
-  @MaxLength(72)
-  passwordActual: string;
-
-  @IsString()
-  @Matches(PASSWORD_POLITICA, { message: PASSWORD_POLITICA_MENSAJE })
-  @MaxLength(72, { message: 'La contraseña no puede pasar de 72 caracteres.' })
-  passwordNueva: string;
 }

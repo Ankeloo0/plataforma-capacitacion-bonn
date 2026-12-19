@@ -5,7 +5,6 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PermisosGuard } from './common/guards/permisos.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
-import { AdministradoresModule } from './modules/administradores/administradores.module.js';
 import { AsistenteModule } from './modules/asistente/asistente.module.js';
 import { AprendizajeModule } from './modules/aprendizaje/aprendizaje.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -16,7 +15,6 @@ import { EmpleadosModule } from './modules/empleados/empleados.module.js';
 import { CertificadosModule } from './modules/certificados/certificados.module.js';
 import { EvaluacionesModule } from './modules/evaluaciones/evaluaciones.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
-import { MustChangePasswordGuard } from './modules/auth/guards/must-change-password.guard.js';
 import { SoloLecturaEntrandoComoGuard } from './modules/auth/guards/solo-lectura-entrando-como.guard.js';
 import { EmpresasModule } from './modules/empresas/empresas.module.js';
 import configuration from './config/configuration.js';
@@ -56,7 +54,6 @@ import { SabModule } from './modules/sab/sab.module.js';
     AuthModule,
     EmpresasModule,
     MarcasModule,
-    AdministradoresModule,
     CatalogoModule,
     EmpleadosModule,
     CursosModule,
@@ -68,10 +65,9 @@ import { SabModule } from './modules/sab/sab.module.js';
     ReportesModule,
     AsistenteModule,
   ],
-  // Se ejecutan en este orden: sesion, contrasena temporal, rol y permiso
+  // Se ejecutan en este orden: sesion, solo lectura al entrar como un empleado, rol y permiso
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
-    { provide: APP_GUARD, useClass: MustChangePasswordGuard },
     { provide: APP_GUARD, useClass: SoloLecturaEntrandoComoGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermisosGuard },

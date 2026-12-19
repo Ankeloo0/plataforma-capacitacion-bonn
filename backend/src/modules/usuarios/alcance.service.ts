@@ -1,68 +1,44 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PERMISOS_INSTRUCTOR, TODOS_LOS_PERMISOS, type Permiso } from '../../common/constants/permisos.js';
-import { ROLES, usaPermisos, type Rol } from '../../common/constants/roles.js';
+import { ROLES, type Rol } from '../../common/constants/roles.js';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
-import { AlcanceRepository, type SucursalDeAlcance } from './alcance.repository.js';
+import { SabRepository } from '../sab/sab.repository.js';
+import type { Usuario } from './entities/usuario.entity.js';
+import { PermisosRepository } from './permisos.repository.js';
 
-const SIN_ALCANCE: Alcance = { sinLimite: false, sucursalIds: [] };
+export interface Acceso {
+  rol: Rol;
+  permisos: Permiso[];
+  alcance: Alcance;
+}
 
 @Injectable()
 export class AlcanceService {
-  constructor(private readonly alcanceRepository: AlcanceRepository) {}
+  constructor(
+    private readonly sab: SabRepository,
+    private readonly permisosRepository: PermisosRepository,
+  ) {}
 
-  //se llama en cada peticion: quitar un permiso o una sucursal tiene efecto inmediato
-  async cargar(usuario: { id: string; rol: Rol }): Promise<{ permisos: Permiso[]; alcance: Alcance }> {
-    if (usuario.rol === ROLES.SUPERUSUARIO) {
-      return { permisos: TODOS_LOS_PERMISOS, alcance: { sinLimite: true, sucursalIds: [] } };
+  //se llama en cada peticion: quitar un rol o una sucursal en SAB, o un permiso aqui, tiene efecto inmediato
+  async cargar(usuario: Pick<Usuario, 'id' | 'sabUsuarioId' | 'esSuperusuario'>): Promise<Acceso> {
+    if (usuario.esSuperusuario) {
+      return { rol: ROLES.SUPERUSUARIO, permisos: TODOS_LOS_PERMISOS, alcance: { sinLimite: true, sucursalIds: [] } };
     }
-    if (!usaPermisos(usuario.rol)) return { permisos: [], alcance: SIN_ALCANCE };
-
-    const [permisos, sucursalIds] = await Promise.all([
-      this.alcanceRepository.permisosDe(usuario.id),
-      this.alcanceRepository.sucursalesOperablesDe(usuario.id),
-    ]);
-    //aunque la base tuviera otro permiso, el instructor no pasa de los suyos
-    const propios = usuario.rol === ROLES.INSTRUCTOR ? permisos.filter((p) => PERMISOS_INSTRUCTOR.includes(p)) : permisos;
-    return { permisos: propios, alcance: { sinLimite: false, sucursalIds } };
-  }
-
-  permisosDe(usuarioId: string): Promise<Permiso[]> {
-    return this.alcanceRepository.permisosDe(usuarioId);
-  }
-
-  sucursalesDe(usuarioId: string): Promise<SucursalDeAlcance[]> {
-    return this.alcanceRepository.sucursalesDe(usuarioId);
-  }
-
-  async reemplazarAcceso(usuarioId: string, permisos: Permiso[], sucursalIds: string[], actorId: string): Promise<void> {
-    const unicas = [...new Set(sucursalIds)];
-    const existentes = await this.alcanceRepository.idsDeSucursalesExistentes(unicas);
-    if (existentes.length !== unicas.length) {
-      throw new UnprocessableEntityException({
-        message: 'Una de las sucursales elegidas no existe.',
-        code: 'SUCURSAL_NO_ENCONTRADA',
-      });
+    const { roles, idsSucursales } = await this.sab.leerAcceso(usuario.sabUsuarioId);
+    if (roles.length === 0) {
+      return { rol: ROLES.EMPLEADO, permisos: [], alcance: { sinLimite: false, sucursalIds: [] } };
     }
-    await this.alcanceRepository.reemplazarAcceso(usuarioId, [...new Set(permisos)], unicas, actorId);
-  }
 
-  //sucursal de un empleado nuevo o trasladado. Fuera del alcance responde 404,
-  //como si no existiera. Una sucursal o empresa inactiva solo puede llegar del superusuario: el alcance
-  //del administrador ya no la incluye.
-  async exigirSucursal(alcance: Alcance, sucursalId: string): Promise<{ id: string; empresaId: string }> {
-    const sucursal = alcanceIncluye(alcance, sucursalId) ? await this.alcanceRepository.sucursalParaEmpleado(sucursalId) : null;
-    if (!sucursal) throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
-    if (!sucursal.operable) {
-      throw new UnprocessableEntityException({
-        message: 'La sucursal o su empresa están desactivadas. Elige otra.',
-        code: 'SUCURSAL_INACTIVA',
-      });
-    }
-    return { id: sucursal.id, empresaId: sucursal.empresaId };
+    //con los dos roles manda el de administrador
+    const rol = roles.includes(ROLES.ADMIN) ? ROLES.ADMIN : ROLES.INSTRUCTOR;
+    const marcados = await this.permisosRepository.permisosDe(usuario.id);
+    //si antes fue administrador puede tener marcados otros: el instructor no pasa de los suyos
+    const permisos = rol === ROLES.INSTRUCTOR ? marcados.filter((p) => PERMISOS_INSTRUCTOR.includes(p)) : marcados;
+    return { rol, permisos, alcance: { sinLimite: false, sucursalIds: idsSucursales } };
   }
 }
 
 //para los repositorios: true si la sucursal esta en el alcance
-export function alcanceIncluye(alcance: Alcance, sucursalId: string | null): boolean {
-  return alcance.sinLimite || (sucursalId !== null && alcance.sucursalIds.includes(sucursalId));
+export function alcanceIncluye(alcance: Alcance, sucursalId: number): boolean {
+  return alcance.sinLimite || alcance.sucursalIds.includes(sucursalId);
 }

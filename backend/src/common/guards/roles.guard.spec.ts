@@ -23,10 +23,9 @@ function guardCon(metadatos: { publico?: boolean; roles?: Rol[] }): RolesGuard {
 const admin: UsuarioSesion = {
   id: 'u1',
   rol: ROLES.ADMIN,
-  debeCambiarPassword: false,
   permisos: [],
-  alcance: { sinLimite: false, sucursalIds: ['s1'] },
-  sucursalId: null,
+  alcance: { sinLimite: false, sucursalIds: [1] },
+  sucursalId: 1,
 };
 
 describe('RolesGuard', () => {

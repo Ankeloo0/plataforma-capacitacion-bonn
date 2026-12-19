@@ -6,7 +6,7 @@ import type { UsuarioSesion } from '../../../common/interfaces/usuario-sesion.in
 
 const LECTURA = ['GET', 'HEAD'];
 
-//quien entra como un empleado solo ve: nada se guarda en su nombre (avance, evaluaciones, contrasena)
+//quien entra como un empleado solo ve: nada se guarda en su nombre (avance, evaluaciones, foto)
 @Injectable()
 export class SoloLecturaEntrandoComoGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}

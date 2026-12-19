@@ -1,83 +1,35 @@
-import bcrypt from 'bcrypt';
 import type { EntityManager } from 'typeorm';
-import { ROLES } from '../../common/constants/roles.js';
-import { BCRYPT_COSTO } from '../../common/constants/seguridad.js';
+import type { SabRepository } from '../../modules/sab/sab.repository.js';
 
 export interface DatosSuperusuario {
   empresa: string;
-  prefijoFolio: string;
-  numeroEmpleado: string;
-  password: string;
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
+  numeroEmpleado: number;
 }
 
-export type ResultadoSuperusuario = 'creado' | 'numero-asignado' | 'ya-existia';
-
-// Crea el superusuario de la instalacion y la empresa con la que inicia sesion.
-//
-// Es idempotente: si ya hay un superusuario con numero no lo toca (tampoco su contrasena).
-// Si existe pero no tiene numero (instalaciones anteriores a la migracion 6), solo se le asigna.
-// Aunque este codigo fallara, la base no permitiria un segundo superusuario.
-//
-// Se crea con `debe_cambiar_password = true`: la contrasena del .env es temporal.
+// Marca como superusuario a una persona que ya existe en SAB: entra con su contrasena de alla.
+// Si ya hay uno no lo toca. La base tampoco permite un segundo.
 export async function sembrarSuperusuario(
   manager: EntityManager,
+  sab: Pick<SabRepository, 'listarEmpresas' | 'buscarPersona'>,
   datos: DatosSuperusuario,
-): Promise<ResultadoSuperusuario> {
-  const [existente]: { id: string; numero_empleado: string | null }[] = await manager.query(
-    `SELECT id, numero_empleado FROM usuarios WHERE rol = $1`,
-    [ROLES.SUPERUSUARIO],
-  );
-  if (existente?.numero_empleado) {
-    return 'ya-existia';
+): Promise<'creado' | 'ya-existia'> {
+  const existentes: unknown[] = await manager.query(`SELECT 1 FROM usuarios WHERE es_superusuario`);
+  if (existentes.length > 0) return 'ya-existia';
+
+  const nombre = datos.empresa.toLowerCase();
+  const empresa = (await sab.listarEmpresas()).find((e) => e.activo && e.nombre.toLowerCase() === nombre);
+  if (!empresa) throw new Error(`SAB no tiene una empresa activa llamada "${datos.empresa}". Revisa SUPERUSER_EMPRESA.`);
+
+  const persona = await sab.buscarPersona(empresa.id, datos.numeroEmpleado);
+  if (!persona?.activo) {
+    throw new Error(`En "${empresa.nombre}" no hay una sola persona activa con el número ${datos.numeroEmpleado}. Revisa SUPERUSER_NUMERO_EMPLEADO.`);
   }
 
-  //empresas.creado_por es obligatorio: primero el superusuario, despues la empresa y al final su numero
-  const id = existente?.id ?? (await insertarSuperusuario(manager, datos));
-  const empresaId = await empresaDeInstalacion(manager, datos, id);
-
-  const ocupado: unknown[] = await manager.query(
-    `SELECT 1 FROM usuarios WHERE empresa_id = $1 AND lower(numero_empleado) = lower($2)`,
-    [empresaId, datos.numeroEmpleado],
+  //puede tener ya su fila si entro antes a la plataforma
+  await manager.query(
+    `INSERT INTO usuarios (sab_usuario_id, es_superusuario) VALUES ($1, true)
+     ON CONFLICT (sab_usuario_id) DO UPDATE SET es_superusuario = true`,
+    [persona.idUsuario],
   );
-  if (ocupado.length > 0) {
-    throw new Error(
-      `El número "${datos.numeroEmpleado}" ya existe en "${datos.empresa}". Usa otro SUPERUSER_NUMERO_EMPLEADO.`,
-    );
-  }
-
-  await manager.query(`UPDATE usuarios SET empresa_id = $1, numero_empleado = $2 WHERE id = $3`, [
-    empresaId,
-    datos.numeroEmpleado,
-    id,
-  ]);
-  return existente ? 'numero-asignado' : 'creado';
-}
-
-async function insertarSuperusuario(manager: EntityManager, datos: DatosSuperusuario): Promise<string> {
-  const passwordHash = await bcrypt.hash(datos.password, BCRYPT_COSTO);
-  const [{ id }]: { id: string }[] = await manager.query(
-    `INSERT INTO usuarios (rol, password_hash, nombres, apellido_paterno, apellido_materno,
-                           debe_cambiar_password, creado_por)
-     VALUES ($1, $2, $3, $4, $5, true, NULL)
-     RETURNING id`,
-    [ROLES.SUPERUSUARIO, passwordHash, datos.nombres, datos.apellidoPaterno, datos.apellidoMaterno ?? null],
-  );
-  return id;
-}
-
-//si la empresa ya existe (mismo nombre) se usa esa
-async function empresaDeInstalacion(manager: EntityManager, datos: DatosSuperusuario, creadoPor: string): Promise<string> {
-  const [encontrada]: { id: string }[] = await manager.query(`SELECT id FROM empresas WHERE lower(nombre) = lower($1)`, [
-    datos.empresa,
-  ]);
-  if (encontrada) return encontrada.id;
-
-  const [{ id }]: { id: string }[] = await manager.query(
-    `INSERT INTO empresas (nombre, prefijo_folio, creado_por) VALUES ($1, $2, $3) RETURNING id`,
-    [datos.empresa, datos.prefijoFolio, creadoPor],
-  );
-  return id;
+  return 'creado';
 }

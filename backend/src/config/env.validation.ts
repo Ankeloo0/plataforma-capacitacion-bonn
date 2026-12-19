@@ -20,6 +20,11 @@ export const envValidationSchema = Joi.object({
   SAB_DB_USER: Joi.string().required(),
   SAB_DB_PASSWORD: Joi.string().required(),
   SAB_DB_SSL: Joi.boolean().default(true),
+  SAB_APLICACION: Joi.string().default('Capacitacion'),
+  //va dentro del SQL, donde no puede ser un parametro: solo se acepta un nombre de columna simple
+  SAB_COLUMNA_PASSWORD: Joi.string()
+    .pattern(/^[A-Za-z_][A-Za-z0-9_]*$/)
+    .default('passUsuario'),
 
   // Un secreto corto se puede adivinar por fuerza bruta: se exigen al menos 32 caracteres
   JWT_SECRET: Joi.string().min(32).required(),
@@ -41,10 +46,5 @@ export const envValidationSchema = Joi.object({
 
   // Solo las usa el seed (npm run seed); la API las acepta vacias
   SUPERUSER_EMPRESA: Joi.string().allow(''),
-  SUPERUSER_EMPRESA_PREFIJO_FOLIO: Joi.string().allow(''),
   SUPERUSER_NUMERO_EMPLEADO: Joi.string().allow(''),
-  SUPERUSER_PASSWORD: Joi.string().allow(''),
-  SUPERUSER_NOMBRES: Joi.string().allow(''),
-  SUPERUSER_APELLIDO_PATERNO: Joi.string().allow(''),
-  SUPERUSER_APELLIDO_MATERNO: Joi.string().allow(''),
 });

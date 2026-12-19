@@ -1,4 +1,4 @@
-import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator.js';
@@ -18,6 +18,8 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   }
 
   handleRequest<T>(error: unknown, usuario: T | false): T {
+    //si SAB no responde la sesion sigue siendo valida: no se manda al usuario a iniciar sesion
+    if (error instanceof ServiceUnavailableException) throw error;
     if (error || !usuario) {
       throw new UnauthorizedException({
         message: 'Tu sesión terminó. Inicia sesión de nuevo.',

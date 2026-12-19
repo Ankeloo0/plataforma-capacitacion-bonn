@@ -19,6 +19,8 @@ export default () => ({
     user: process.env.SAB_DB_USER,
     password: process.env.SAB_DB_PASSWORD,
     ssl: process.env.SAB_DB_SSL !== 'false',
+    aplicacion: process.env.SAB_APLICACION ?? 'Capacitacion',
+    columnaPassword: process.env.SAB_COLUMNA_PASSWORD ?? 'passUsuario',
   },
   auth: {
     jwtSecret: process.env.JWT_SECRET,

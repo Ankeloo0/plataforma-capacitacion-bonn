@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ROLES, type RolConPermisos } from '../../common/constants/roles.js';
 import { SabService } from './sab.service.js';
 
@@ -42,8 +43,13 @@ export interface SucursalSab extends ElementoSab {
 //mysql devuelve las condiciones como 1 o 0
 type Fila<T> = Omit<T, 'activo'> & { activo: number };
 
-//nombres con los que capacitacion queda registrada en SAB
-const APLICACION = 'Capacitacion';
+export interface SucursalConEmpresa {
+  id: number;
+  nombre: string;
+  empresa: { id: number; nombre: string };
+  marca: { id: number; nombre: string };
+}
+
 const ROLES_SAB = new Map<string, RolConPermisos>([
   ['ADMINISTRADOR', ROLES.ADMIN],
   ['INSTRUCTOR', ROLES.INSTRUCTOR],
@@ -53,10 +59,32 @@ const VIGENTE = `u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AN
 
 @Injectable()
 export class SabRepository {
-  constructor(private readonly sab: SabService) {}
+  //nombre de la aplicacion en SAB y columna con el hash: los confirma la empresa al instalar
+  private readonly aplicacion: string;
+  private readonly columnaPassword: string;
+
+  constructor(
+    private readonly sab: SabService,
+    config: ConfigService,
+  ) {
+    this.aplicacion = config.getOrThrow<string>('sab.aplicacion');
+    this.columnaPassword = config.getOrThrow<string>('sab.columnaPassword');
+  }
+
+  async buscarPersona(idEmpresa: number, noEmpleado: number): Promise<PersonaSab | null> {
+    const personas = await this.personas('s.idEmpresa = ? AND u.noEmpleado = ?', [idEmpresa, noEmpleado]);
+    const activas = personas.filter((persona) => persona.activo);
+    const candidatas = activas.length > 0 ? activas : personas;
+    //un numero repetido en la misma empresa no se resuelve: no se sabe de quien es
+    return candidatas.length === 1 ? candidatas[0] : null;
+  }
+
+  async buscarPersonaPorId(idUsuario: number): Promise<PersonaSab | null> {
+    return (await this.personas('u.idUsuario = ?', [idUsuario]))[0] ?? null;
+  }
 
   //activo = persona, asignacion, sucursal y empresa vigentes
-  async buscarPersona(idEmpresa: number, noEmpleado: number): Promise<PersonaSab | null> {
+  private async personas(condicion: string, parametros: number[]): Promise<PersonaSab[]> {
     const filas = await this.sab.consultar<Fila<PersonaSab>>(
       `SELECT u.idUsuario, u.noEmpleado, u.nombres, u.apellidoPaterno, u.apellidoMaterno,
               u.fechaIngresoLaboral AS fechaIngreso,
@@ -71,20 +99,16 @@ export class SabRepository {
        JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
        LEFT JOIN cat_puesto p ON p.idPuesto = up.idPuesto
        LEFT JOIN cat_departamentos d ON d.idDepartamentos = up.idDepartamentoNomina
-       WHERE s.idEmpresa = ? AND u.noEmpleado = ? AND u.noEmpleado > 0`,
-      [idEmpresa, noEmpleado],
+       WHERE ${condicion} AND u.noEmpleado > 0`,
+      parametros,
     );
-    const personas = filas.map(conActivo);
-    const activas = personas.filter((persona) => persona.activo);
-    const candidatas = activas.length > 0 ? activas : personas;
-    //un numero repetido en la misma empresa no se resuelve: no se sabe de quien es
-    return candidatas.length === 1 ? candidatas[0] : null;
+    return filas.map(conActivo);
   }
 
   //SAB guarda un hash md5. Se compara dentro de la consulta: el hash guardado nunca llega a la API
   async validarPassword(idEmpresa: number, noEmpleado: number, password: string): Promise<boolean> {
     const filas = await this.sab.consultar<{ coincide: number | null }>(
-      `SELECT u.passUsuario = MD5(?) AS coincide
+      `SELECT u.${this.columnaPassword} = MD5(?) AS coincide
        FROM tb_user u
        JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
        JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
@@ -106,7 +130,7 @@ export class SabRepository {
          JOIN cat_roles_aplicaciones r ON r.idRol = pe.idRol AND r.idAplicacion = a.idAplicacion AND r.estatus = 'A'
          WHERE pe.idUsuario = ? AND a.aplicacion = ? AND pe.estatus = 'A'
          ORDER BY r.rol`,
-        [idUsuario, APLICACION],
+        [idUsuario, this.aplicacion],
       ),
       this.sab.consultar<{ id: number }>(
         `SELECT s.ID_sucSIIB AS id
@@ -117,7 +141,7 @@ export class SabRepository {
          JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa AND e.estatus = 'A'
          WHERE ps.idUsuario = ? AND a.aplicacion = ? AND ps.estatus = 'A'
          ORDER BY s.ID_sucSIIB`,
-        [idUsuario, APLICACION],
+        [idUsuario, this.aplicacion],
       ),
     ]);
     return {
@@ -125,6 +149,32 @@ export class SabRepository {
       roles: roles.map(({ rol }) => ROLES_SAB.get(rol.toUpperCase())).filter((rol) => rol !== undefined),
       idsSucursales: sucursales.map(({ id }) => id),
     };
+  }
+
+  async buscarSucursales(ids: number[]): Promise<SucursalConEmpresa[]> {
+    if (ids.length === 0) return [];
+    const filas = await this.sab.consultar<{
+      id: number;
+      nombre: string;
+      idEmpresa: number;
+      empresa: string;
+      idMarca: number;
+      marca: string;
+    }>(
+      `SELECT s.ID_sucSIIB AS id, s.Sucursal AS nombre, e.idEmpresa, e.nombre AS empresa, m.idMarca, m.nombreMarca AS marca
+       FROM cat_sucursal s
+       JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
+       JOIN tbl_marca m ON m.idMarca = s.idMarca
+       WHERE s.ID_sucSIIB IN (${ids.map(() => '?').join(', ')})
+       ORDER BY e.nombre, s.Sucursal`,
+      ids,
+    );
+    return filas.map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      empresa: { id: f.idEmpresa, nombre: f.empresa },
+      marca: { id: f.idMarca, nombre: f.marca },
+    }));
   }
 
   //los catalogos incluyen lo inactivo: un curso puede seguir dirigido a algo que SAB ya desactivo

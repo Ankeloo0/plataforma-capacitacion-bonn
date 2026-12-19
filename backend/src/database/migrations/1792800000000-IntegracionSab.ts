@@ -107,6 +107,8 @@ export class IntegracionSab1792800000000 implements MigrationInterface {
         ADD CONSTRAINT uq_usuarios_sab_usuario UNIQUE (sab_usuario_id)
     `);
     await queryRunner.query(`CREATE UNIQUE INDEX uq_usuarios_un_superusuario ON usuarios (es_superusuario) WHERE es_superusuario`);
+    //solo servia de llave foranea de usuarios.rol
+    await queryRunner.query(`DROP TABLE roles`);
     await queryRunner.query(`DROP TABLE sucursales`);
     await queryRunner.query(`DROP TABLE puestos`);
     await queryRunner.query(`DROP TABLE areas`);
@@ -246,6 +248,12 @@ export class IntegracionSab1792800000000 implements MigrationInterface {
 
   private async devolverUsuarios(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP INDEX uq_usuarios_un_superusuario`);
+    await queryRunner.query(`
+      CREATE TABLE roles (
+        clave  varchar(20) PRIMARY KEY,
+        nombre varchar(60) NOT NULL
+      )
+    `);
     await queryRunner.query(`
       ALTER TABLE usuarios
         DROP COLUMN sab_usuario_id,

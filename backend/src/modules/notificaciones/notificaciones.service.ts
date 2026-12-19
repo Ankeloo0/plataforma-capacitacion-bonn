@@ -38,10 +38,6 @@ export class NotificacionesService {
     return this.notificacionesRepository.certificadoEmitido(empleadoId, cursoId, folio, manager);
   }
 
-  passwordRestablecida(usuarioId: string, manager: EntityManager): Promise<void> {
-    return this.notificacionesRepository.passwordRestablecida(usuarioId, manager);
-  }
-
   @Cron('0 7 * * *', { name: 'avisos-por-vencer' })
   async avisarPorVencer(): Promise<void> {
     const creados = await this.notificacionesRepository.porVencer(this.diasAntesDeVencer, this.zonaHoraria);

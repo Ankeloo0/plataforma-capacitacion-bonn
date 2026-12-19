@@ -1,23 +1,22 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
-import { PermitidoConPasswordTemporal } from '../../common/decorators/permitido-con-password-temporal.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { PermitidoEntrandoComo } from '../../common/decorators/permitido-entrando-como.decorator.js';
 import { PermisoNoRequerido, RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
-import type { ReferenciaDto } from '../../common/dto/referencia.dto.js';
+import type { ReferenciaSabDto } from '../../common/dto/referencia.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
-import { EmpresasService } from '../empresas/empresas.service.js';
+import { SabRepository } from '../sab/sab.repository.js';
 import type { PerfilResponseDto } from '../usuarios/dto/perfil-response.dto.js';
 import { UsuariosService } from '../usuarios/usuarios.service.js';
 import { AuthService, type SesionIniciada } from './auth.service.js';
-import { CambiarPasswordDto, LoginDto } from './dto/auth.dto.js';
+import { LoginDto } from './dto/auth.dto.js';
 import { COOKIE_SESION } from './jwt.strategy.js';
 
 //cada ruta de administrador declara su permiso: entrar como empleado si lo requiere
@@ -29,7 +28,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly usuariosService: UsuariosService,
-    private readonly empresasService: EmpresasService,
+    private readonly sab: SabRepository,
     config: ConfigService,
   ) {
     //el token nunca pasa por el javascript del navegador
@@ -43,26 +42,27 @@ export class AuthController {
 
   @ApiOperation({
     summary: 'Iniciar sesión (web)',
-    description: 'Para los tres roles, con empresa, número de empleado y contraseña; el número solo es único dentro de la empresa. Entrega la sesión en la cookie httpOnly `bonn_sesion` (8 h) y devuelve el perfil con permisos y sucursales.',
+    description: 'Para todos los roles, con la empresa, el número de empleado y la contraseña de SAB. Si SAB no responde, 503 y nadie entra. Entrega la sesión en la cookie httpOnly `bonn_sesion` (8 h) y devuelve el perfil con permisos y sucursales.',
   })
   @Public()
   @UseGuards(ThrottlerGuard)
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<PerfilResponseDto> {
-    const sesion = await this.authService.login(dto.empresaId, dto.numeroEmpleado, dto.password);
+    const sesion = await this.authService.login(dto.empresaId, Number(dto.numeroEmpleado), dto.password);
     this.guardarCookie(res, sesion);
     return this.usuariosService.obtenerPerfil(sesion.usuarioId);
   }
 
   @ApiOperation({
     summary: 'Empresas para el inicio de sesión',
-    description: 'Pública. Solo `id` y `nombre` de las empresas activas, para la lista de la pantalla de acceso.',
+    description: 'Pública. Solo `id` (de SAB) y `nombre` de las empresas activas, para la lista de la pantalla de acceso.',
   })
   @Public()
   @Get('empresas')
-  empresas(): Promise<ReferenciaDto[]> {
-    return this.empresasService.listarParaLogin();
+  async empresas(): Promise<ReferenciaSabDto[]> {
+    const empresas = await this.sab.listarEmpresas();
+    return empresas.filter((e) => e.activo).map(({ id, nombre }) => ({ id, nombre }));
   }
 
   //publica, tiene que poder borrar la cookie aunque el token ya expiro
@@ -79,19 +79,19 @@ export class AuthController {
   @ApiOperation({
     summary: 'Entrar como un empleado',
     description:
-      'Sin su contraseña. El superusuario entra a cualquier empleado activo; un administrador necesita "Entrar como empleado" y solo a empleados de sus sucursales (404 fuera de ellas). ' +
+      'Sin su contraseña. `sabUsuarioId` es su ID en SAB. El superusuario entra a cualquier empleado activo; un administrador necesita "Entrar como empleado" y solo a empleados de sus sucursales (404 fuera de ellas). ' +
       'La cookie pasa a ser la sesión del empleado, solo para ver: cualquier petición que no sea de lectura responde 403 SOLO_LECTURA_ENTRANDO_COMO. Cada entrada queda registrada.',
   })
   @Roles(ROLES.SUPERUSUARIO, ROLES.ADMIN)
   @RequierePermiso(PERMISOS.EMPLEADOS_ENTRAR_COMO)
-  @Post('entrar-como/:empleadoId')
+  @Post('entrar-como/:sabUsuarioId')
   @HttpCode(200)
   async entrarComo(
-    @Param('empleadoId', ParseUUIDPipe) empleadoId: string,
+    @Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number,
     @UsuarioActual() actor: UsuarioSesion,
     @Res({ passthrough: true }) res: Response,
   ): Promise<PerfilResponseDto> {
-    const sesion = await this.authService.entrarComo(actor, empleadoId);
+    const sesion = await this.authService.entrarComo(actor, sabUsuarioId);
     this.guardarCookie(res, sesion);
     const perfil = await this.usuariosService.obtenerPerfil(sesion.usuarioId);
     perfil.entradoPor = { id: actor.id, nombre: sesion.nombrePor };
@@ -115,33 +115,13 @@ export class AuthController {
 
   @ApiOperation({
     summary: 'Sesión actual',
-    description: 'Usuario, rol, permisos y sucursales leídos de la base en cada petición. Se permite con contraseña temporal.',
+    description: 'Usuario, rol y sucursales leídos de SAB, y permisos leídos de la base, en cada petición.',
   })
   @Roles(...TODOS_LOS_ROLES)
   @PermisoNoRequerido()
-  @PermitidoConPasswordTemporal()
   @Get('me')
   async me(@UsuarioActual() usuario: UsuarioSesion): Promise<PerfilResponseDto> {
     return conEntrada(await this.usuariosService.obtenerPerfil(usuario.id), usuario);
-  }
-
-  @ApiOperation({
-    summary: 'Cambiar la propia contraseña',
-    description: 'Exige la actual. Cierra las demás sesiones y entrega una cookie nueva. Se permite con contraseña temporal.',
-  })
-  @Roles(...TODOS_LOS_ROLES)
-  @PermisoNoRequerido()
-  @PermitidoConPasswordTemporal()
-  @Post('cambiar-password')
-  @HttpCode(200)
-  async cambiarPassword(
-    @Body() dto: CambiarPasswordDto,
-    @UsuarioActual() usuario: UsuarioSesion,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<PerfilResponseDto> {
-    const sesion = await this.authService.cambiarPassword(usuario, dto.passwordActual, dto.passwordNueva);
-    this.guardarCookie(res, sesion);
-    return this.usuariosService.obtenerPerfil(usuario.id);
   }
 
   private guardarCookie(res: Response, sesion: SesionIniciada): void {

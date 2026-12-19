@@ -11,10 +11,9 @@ function sesion(rol: Rol, permisos: Permiso[] = []): UsuarioSesion {
   return {
     id: 'u1',
     rol,
-    debeCambiarPassword: false,
     permisos,
     alcance: { sinLimite: rol === ROLES.SUPERUSUARIO, sucursalIds: [] },
-    sucursalId: null,
+    sucursalId: 1,
   };
 }
 
@@ -54,8 +53,8 @@ describe('PermisosGuard', () => {
   });
 
   it('basta con uno de los permisos indicados', () => {
-    const guard = guardCon({ permisos: [PERMISOS.EMPLEADOS_VER, PERMISOS.EMPLEADOS_GESTIONAR] });
-    expect(guard.canActivate(contexto(sesion(ROLES.ADMIN, [PERMISOS.EMPLEADOS_GESTIONAR])))).toBe(true);
+    const guard = guardCon({ permisos: [PERMISOS.EMPLEADOS_VER, PERMISOS.EMPLEADOS_DESBLOQUEAR] });
+    expect(guard.canActivate(contexto(sesion(ROLES.ADMIN, [PERMISOS.EMPLEADOS_DESBLOQUEAR])))).toBe(true);
   });
 
   it('rechaza a un administrador en una ruta que olvido declarar sus permisos', () => {
