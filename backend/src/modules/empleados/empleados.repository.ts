@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
+import type { Repository, SelectQueryBuilder } from 'typeorm';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
 import type { QueryEmpleadosDto } from './dto/empleado.dto.js';
@@ -76,14 +76,6 @@ export class EmpleadosRepository {
       .where('em.id = :id', { id });
     if (!alcance.sinLimite) consulta.andWhere('u.sucursal_id = ANY(:ids)', { ids: alcance.sucursalIds });
     return consulta.getOne();
-  }
-
-  crear(datos: Partial<Empleado>, manager: EntityManager): Promise<Empleado> {
-    return manager.save(manager.create(Empleado, datos));
-  }
-
-  guardar(empleado: Empleado, manager: EntityManager): Promise<Empleado> {
-    return manager.save(Empleado, empleado);
   }
 
   private conDetalle(alcance: Alcance): SelectQueryBuilder<Empleado> {
