@@ -1,12 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PASSWORD_PRUEBA } from './fabricas.js';
+import { PASSWORD_SAB } from './personas-sab.js';
 
-// Inicia sesion con empresa, numero y contrasena (los tres roles) y devuelve la cookie lista para .set('Cookie', cookie)
+// Inicia sesion con empresa, numero y contrasena (todos los roles) y devuelve la cookie lista para .set('Cookie', cookie)
 export async function iniciarSesion(
   app: INestApplication,
-  cuenta: { empresaId: string; numeroEmpleado: string },
-  password = PASSWORD_PRUEBA,
+  cuenta: { empresaId: number; numeroEmpleado: string },
+  password = PASSWORD_SAB,
 ): Promise<string> {
   const respuesta = await request(app.getHttpServer())
     .post('/api/v1/auth/login')

@@ -1,27 +1,29 @@
 import request from 'supertest';
-import { TODOS_LOS_PERMISOS } from '../src/common/constants/permisos.js';
+import { PERMISOS } from '../src/common/constants/permisos.js';
+import { ROLES } from '../src/common/constants/roles.js';
+import { SabRepository } from '../src/modules/sab/sab.repository.js';
+import { SabService } from '../src/modules/sab/sab.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import {
-  crearAdministrador,
-  crearEmpleado,
-  crearEmpresa,
-  crearSucursal,
-  obtenerSuperusuario,
-  PASSWORD_PRUEBA,
-} from './e2e/fabricas.js';
-import { cookieDe, iniciarSesion } from './e2e/sesion.js';
+import { crearUsuario, PASSWORD_SAB, PERSONAS, type PersonaPrueba } from './e2e/personas-sab.js';
+import { iniciarSesion } from './e2e/sesion.js';
 
-describe('Autenticación y sesión', () => {
+describe('Autenticación y sesión con SAB', () => {
   let e2e: AppE2e;
+  let sab: SabRepository;
   const http = () => request(e2e.app.getHttpServer());
 
   beforeAll(async () => {
     e2e = await crearAppE2e();
+    sab = e2e.app.get(SabRepository);
   });
 
   beforeEach(async () => {
     await limpiarBase(e2e.dataSource);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -29,265 +31,180 @@ describe('Autenticación y sesión', () => {
     await e2e.app.close();
   });
 
-  //el administrador tiene su numero en la misma empresa que administra
-  async function adminDeAgencia(datos: { debeCambiarPassword?: boolean } = {}) {
-    const empresa = await crearEmpresa(e2e.dataSource, { nombre: 'Grupo Centro' });
-    const sucursal = await crearSucursal(e2e.dataSource, { empresaId: empresa.id, nombre: 'Sucursal Centro' });
-    const admin = await crearAdministrador(e2e.dataSource, {
-      ...datos,
-      empresaId: empresa.id,
-      numeroEmpleado: 'A-100',
-      permisos: TODOS_LOS_PERMISOS,
-      sucursalIds: [sucursal.id],
-    });
-    return { empresa, sucursal, admin };
-  }
-
-  //solo los tres campos: el DTO rechaza cualquier otro
-  const login = ({ empresaId, numeroEmpleado, password = PASSWORD_PRUEBA }: { empresaId: string; numeroEmpleado: string; password?: string }) =>
+  const login = ({ empresaId, numeroEmpleado }: Pick<PersonaPrueba, 'empresaId' | 'numeroEmpleado'>, password = PASSWORD_SAB) =>
     http().post('/api/v1/auth/login').send({ empresaId, numeroEmpleado, password });
+  const me = (cookie: string) => http().get('/api/v1/auth/me').set('Cookie', cookie);
+  const filas = () => e2e.dataSource.query(`SELECT sab_usuario_id, es_superusuario, intentos_fallidos, ultimo_acceso_en FROM usuarios`);
+  const sabCaida = () => vi.spyOn(e2e.app.get(SabService)['pool'], 'getConnection').mockRejectedValue(new Error('sin red'));
 
   describe('POST /auth/login', () => {
-    it('entrega la sesión en una cookie httpOnly y SameSite=Strict, y devuelve el perfil sin datos sensibles', async () => {
-      const { empresa, admin } = await adminDeAgencia();
+    it('entrega la sesión en una cookie httpOnly y SameSite=Strict, y el perfil con los datos de SAB', async () => {
+      const id = await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.REPORTES_VER]);
 
-      const respuesta = await login({ empresaId: empresa.id, numeroEmpleado: 'A-100' }).expect(200);
+      const respuesta = await login(PERSONAS.admin).expect(200);
 
       const cookie = String(respuesta.headers['set-cookie']);
       expect(cookie).toMatch(/bonn_sesion=/);
       expect(cookie).toMatch(/HttpOnly/);
       expect(cookie).toMatch(/SameSite=Strict/);
       expect(cookie).toMatch(/Path=\/api/);
-      expect(respuesta.body).toMatchObject({
-        id: admin.id,
-        rol: 'ADMIN',
-        numeroEmpleado: 'A-100',
-        empresa: { id: empresa.id, nombre: 'Grupo Centro' },
-        permisos: expect.arrayContaining(TODOS_LOS_PERMISOS),
-        sucursales: [{ nombre: 'Sucursal Centro', empresa: { nombre: 'Grupo Centro' } }],
-        sucursal: null,
-        debeCambiarPassword: false,
-      });
-      expect(JSON.stringify(respuesta.body)).not.toMatch(/passwordHash|password_hash|token/i);
-    });
-
-    it('los tres roles entran por el mismo acceso', async () => {
-      const { sucursal, admin } = await adminDeAgencia();
-      const superusuario = await obtenerSuperusuario(e2e.dataSource);
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursal.id, numeroEmpleado: '1024' });
-
-      const deSuper = await login(superusuario).expect(200);
-      const deAdmin = await login(admin).expect(200);
-      const deEmpleado = await login(empleado).expect(200);
-      expect([deSuper.body.rol, deAdmin.body.rol, deEmpleado.body.rol]).toEqual(['SUPERUSUARIO', 'ADMIN', 'EMPLEADO']);
-      expect(deEmpleado.body).toMatchObject({ numeroEmpleado: '1024', empleado: { puesto: expect.any(Object) } });
-    });
-
-    it('valida que lleguen la empresa, el número de empleado y la contraseña', async () => {
-      const respuesta = await http()
-        .post('/api/v1/auth/login')
-        .send({ empresaId: 'no-es-uuid', numeroEmpleado: '', password: PASSWORD_PRUEBA })
-        .expect(400);
-      expect(JSON.stringify(respuesta.body)).toMatch(/Elige tu empresa/);
-    });
-
-    it('el mismo número en otra empresa es otra cuenta, aunque sea de otro rol', async () => {
-      const { sucursal } = await adminDeAgencia();
-      const otraEmpresa = await crearEmpresa(e2e.dataSource);
-      const otraSucursal = await crearSucursal(e2e.dataSource, { empresaId: otraEmpresa.id });
-      const ana = await crearEmpleado(e2e.dataSource, { sucursalId: sucursal.id, numeroEmpleado: '1024' });
-      const luis = await crearEmpleado(e2e.dataSource, { sucursalId: otraSucursal.id, numeroEmpleado: '1024' });
-      const admin = await crearAdministrador(e2e.dataSource, { empresaId: otraEmpresa.id, numeroEmpleado: '2048' });
-
-      expect((await login({ empresaId: ana.empresaId, numeroEmpleado: '1024' }).expect(200)).body.id).toBe(ana.id);
-      expect((await login({ empresaId: luis.empresaId, numeroEmpleado: '1024' }).expect(200)).body.id).toBe(luis.id);
-      expect((await login({ empresaId: otraEmpresa.id, numeroEmpleado: '2048' }).expect(200)).body.id).toBe(admin.id);
-    });
-
-    it('el número no se repite en la empresa entre roles distintos', async () => {
-      const { sucursal } = await adminDeAgencia();
-      const intento = crearEmpleado(e2e.dataSource, { sucursalId: sucursal.id, numeroEmpleado: 'a-100' });
-      await expect(intento).rejects.toThrow(/uq_usuarios_empresa_numero_ci/);
-    });
-
-    it('no distingue mayúsculas en el número de empleado', async () => {
-      const { empresa } = await adminDeAgencia();
-      await login({ empresaId: empresa.id, numeroEmpleado: 'a-100' }).expect(200);
-    });
-
-    it('responde lo mismo si el número no existe en la empresa o si la contraseña es incorrecta', async () => {
-      const { empresa } = await adminDeAgencia();
-      const otraEmpresa = await crearEmpresa(e2e.dataSource);
-
-      const noExiste = await login({ empresaId: empresa.id, numeroEmpleado: '9999' }).expect(401);
-      const otraEmpresaMismoNumero = await login({ empresaId: otraEmpresa.id, numeroEmpleado: 'A-100' }).expect(401);
-      const malaPassword = await login({ empresaId: empresa.id, numeroEmpleado: 'A-100', password: 'Mala12345' }).expect(401);
-      expect(malaPassword.body).toEqual(noExiste.body);
-      expect(otraEmpresaMismoNumero.body).toEqual(noExiste.body);
-      expect(noExiste.body).toMatchObject({
-        code: 'CREDENCIALES_INVALIDAS',
-        message: 'Empresa, número de empleado o contraseña incorrectos.',
+      expect(respuesta.body).toEqual({
+        id,
+        sabUsuarioId: 9016,
+        numeroEmpleado: '9016',
+        rol: ROLES.ADMIN,
+        nombres: 'Capacitación',
+        apellidoPaterno: 'Administrador',
+        apellidoMaterno: null,
+        fotoUrl: null,
+        ultimoAccesoEn: expect.any(String),
+        permisos: [PERMISOS.REPORTES_VER],
+        sucursales: [
+          { id: 1, nombre: 'Volkswagen Bonn Oaxaca', empresa: { id: 1, nombre: 'Automotriz Bonn' }, marca: { id: 1, nombre: 'Volkswagen' } },
+          { id: 2, nombre: 'Volkswagen Plaza Bonn', empresa: { id: 1, nombre: 'Automotriz Bonn' }, marca: { id: 1, nombre: 'Volkswagen' } },
+        ],
+        sucursal: { id: 1, nombre: 'Volkswagen Bonn Oaxaca', empresa: { id: 1, nombre: 'Automotriz Bonn' }, marca: { id: 1, nombre: 'Volkswagen' } },
+        fechaIngreso: '2021-01-15',
+        puesto: { id: 13, nombre: 'Analista de nómina' },
+        area: { id: 5, nombre: 'Recursos Humanos' },
+        entradoPor: null,
       });
     });
 
-    it('bloquea la cuenta tras 5 intentos fallidos seguidos, aunque después la contraseña sea correcta', async () => {
-      const { admin } = await adminDeAgencia();
-      for (let i = 0; i < 5; i++) {
-        await login({ ...admin, password: 'Mala12345' }).expect(401);
+    it('cada rol entra por el mismo acceso; con los dos roles manda el de administrador', async () => {
+      await crearUsuario(e2e.dataSource, PERSONAS.superusuario);
+      const rolDe = async (persona: PersonaPrueba) => (await login(persona).expect(200)).body.rol;
+      expect(await rolDe(PERSONAS.superusuario)).toBe(ROLES.SUPERUSUARIO);
+      expect(await rolDe(PERSONAS.admin)).toBe(ROLES.ADMIN);
+      expect(await rolDe(PERSONAS.instructor)).toBe(ROLES.INSTRUCTOR);
+      expect(await rolDe(PERSONAS.dosRoles)).toBe(ROLES.ADMIN);
+      expect(await rolDe(PERSONAS.empleado)).toBe(ROLES.EMPLEADO);
+    });
+
+    it('la primera vez crea su fila, sin permisos ni superusuario, y las siguientes usa la misma', async () => {
+      const primera = await login(PERSONAS.admin).expect(200);
+      const segunda = await login(PERSONAS.admin).expect(200);
+      expect(primera.body.permisos).toEqual([]);
+      expect(segunda.body.id).toBe(primera.body.id);
+      expect(await filas()).toEqual([
+        { sab_usuario_id: 9016, es_superusuario: false, intentos_fallidos: 0, ultimo_acceso_en: expect.any(Date) },
+      ]);
+    });
+
+    it.each([
+      [{ empresaId: 'uno', numeroEmpleado: '9001', password: 'x' }, /Elige tu empresa/],
+      [{ empresaId: 1, numeroEmpleado: '', password: 'x' }, /Escribe tu número de empleado/],
+      [{ empresaId: 1, numeroEmpleado: "1' OR 1=1", password: 'x' }, /solo lleva números/],
+      [{ empresaId: 1, numeroEmpleado: '9001', password: '' }, /Escribe tu contraseña/],
+    ])('valida los datos del acceso: %o', async (datos, mensaje) => {
+      const respuesta = await http().post('/api/v1/auth/login').send(datos).expect(400);
+      expect(JSON.stringify(respuesta.body)).toMatch(mensaje);
+    });
+
+    it('responde lo mismo a cualquier dato incorrecto o cuenta que no puede entrar, sin crear su fila', async () => {
+      const casos: [Pick<PersonaPrueba, 'empresaId' | 'numeroEmpleado'>, string?][] = [
+        [{ empresaId: 1, numeroEmpleado: '999999' }],
+        [{ empresaId: 2, numeroEmpleado: '9001' }],
+        [{ empresaId: 1, numeroEmpleado: '9007' }],
+        [{ empresaId: 1, numeroEmpleado: '0' }],
+        [PERSONAS.deBaja],
+        [PERSONAS.sucursalInactiva],
+        [PERSONAS.empresaInactiva],
+      ];
+      for (const [cuenta, password] of casos) {
+        const respuesta = await login(cuenta, password).expect(401);
+        expect(respuesta.body).toMatchObject({
+          code: 'CREDENCIALES_INVALIDAS',
+          message: 'Empresa, número de empleado o contraseña incorrectos.',
+        });
       }
+      expect(await filas()).toEqual([]);
 
-      const respuesta = await login(admin).expect(429);
+      const malaPassword = await login(PERSONAS.empleado, 'Mala12345').expect(401);
+      expect(malaPassword.body.code).toBe('CREDENCIALES_INVALIDAS');
+    });
+
+    it('bloquea tras 5 intentos fallidos a quien nunca había entrado, aunque después la contraseña sea correcta', async () => {
+      for (let i = 0; i < 5; i++) await login(PERSONAS.empleado, 'Mala12345').expect(401);
+      const respuesta = await login(PERSONAS.empleado).expect(429);
       expect(respuesta.body.code).toBe('CUENTA_BLOQUEADA');
       expect(respuesta.body.message).toMatch(/15 minutos/);
     });
 
     it('un acceso correcto reinicia el contador de intentos fallidos', async () => {
-      const { admin } = await adminDeAgencia();
-      for (let i = 0; i < 4; i++) {
-        await login({ ...admin, password: 'Mala12345' }).expect(401);
-      }
-      await iniciarSesion(e2e.app, admin);
-
-      const [fila] = await e2e.dataSource.query('SELECT intentos_fallidos, ultimo_acceso_en FROM usuarios WHERE id = $1', [admin.id]);
-      expect(fila.intentos_fallidos).toBe(0);
-      expect(fila.ultimo_acceso_en).not.toBeNull();
+      for (let i = 0; i < 4; i++) await login(PERSONAS.empleado, 'Mala12345').expect(401);
+      expect((await filas())[0].intentos_fallidos).toBe(4);
+      await login(PERSONAS.empleado).expect(200);
+      expect((await filas())[0].intentos_fallidos).toBe(0);
     });
 
-    it('el administrador entra aunque su sucursal esté inactiva, pero ya no la ve', async () => {
-      const { sucursal, admin } = await adminDeAgencia();
-      await e2e.dataSource.query('UPDATE sucursales SET activo = false WHERE id = $1', [sucursal.id]);
-
-      const cookie = await iniciarSesion(e2e.app, admin);
-      const me = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
-      expect(me.body.sucursales).toEqual([]);
-    });
-
-    it('con la empresa inactiva no entra nadie registrado en ella; la sucursal inactiva solo detiene al empleado', async () => {
-      const { empresa, sucursal, admin } = await adminDeAgencia();
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursal.id });
-
-      await e2e.dataSource.query('UPDATE empresas SET activo = false WHERE id = $1', [empresa.id]);
-      expect((await login(empleado).expect(401)).body.code).toBe('CREDENCIALES_INVALIDAS');
-      await login(admin).expect(401);
-
-      await e2e.dataSource.query('UPDATE empresas SET activo = true WHERE id = $1', [empresa.id]);
-      await e2e.dataSource.query('UPDATE sucursales SET activo = false WHERE id = $1', [sucursal.id]);
-      await login(empleado).expect(401);
-      await login(admin).expect(200);
-    });
-
-    it('ya no existe el acceso separado de empleados', async () => {
-      await http().post('/api/v1/auth/login-empleado').send({}).expect(404);
+    it('si SAB no responde nadie entra y no cuenta como intento fallido', async () => {
+      await crearUsuario(e2e.dataSource, PERSONAS.empleado);
+      sabCaida();
+      const respuesta = await login(PERSONAS.empleado).expect(503);
+      expect(respuesta.body.code).toBe('SAB_NO_DISPONIBLE');
+      expect((await filas())[0].intentos_fallidos).toBe(0);
     });
   });
 
-  describe('GET /auth/empresas', () => {
-    it('es pública y solo da id y nombre de las empresas activas, en orden alfabético', async () => {
-      const superusuario = await obtenerSuperusuario(e2e.dataSource);
-      await e2e.dataSource.query(`UPDATE empresas SET nombre = 'Corporativo' WHERE id = $1`, [superusuario.empresaId]);
-      const norte = await crearEmpresa(e2e.dataSource, { nombre: 'Grupo Norte' });
-      const bonn = await crearEmpresa(e2e.dataSource, { nombre: 'Grupo Bonn' });
-      const inactiva = await crearEmpresa(e2e.dataSource, { nombre: 'Grupo Inactivo' });
-      await e2e.dataSource.query('UPDATE empresas SET activo = false WHERE id = $1', [inactiva.id]);
-
-      const respuesta = await http().get('/api/v1/auth/empresas').expect(200);
-      expect(respuesta.body).toEqual([
-        { id: superusuario.empresaId, nombre: 'Corporativo' },
-        { id: bonn.id, nombre: 'Grupo Bonn' },
-        { id: norte.id, nombre: 'Grupo Norte' },
-      ]);
-    });
+  it('GET /auth/empresas es pública y solo da id y nombre de las empresas activas de SAB', async () => {
+    const respuesta = await http().get('/api/v1/auth/empresas').expect(200);
+    expect(respuesta.body).toEqual([
+      { id: 1, nombre: 'Automotriz Bonn' },
+      { id: 2, nombre: 'Bonn Dorada' },
+      { id: 3, nombre: 'Empresa Kia de Prueba' },
+      { id: 4, nombre: 'Sumafin' },
+    ]);
   });
 
   describe('Sesión en cada petición', () => {
     it('acepta el token solo en la cookie httpOnly, no en la cabecera Authorization', async () => {
-      const { admin } = await adminDeAgencia();
-      const cookie = await iniciarSesion(e2e.app, admin);
-      const token = cookie.split('=')[1];
-
-      await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
-      await http().get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`).expect(401);
+      const cookie = await iniciarSesion(e2e.app, PERSONAS.admin);
+      await me(cookie).expect(200);
+      await http().get('/api/v1/auth/me').set('Authorization', `Bearer ${cookie.split('=')[1]}`).expect(401);
     });
 
     it('rechaza peticiones sin sesión o con un token alterado', async () => {
       await http().get('/api/v1/auth/me').expect(401);
-      const respuesta = await http().get('/api/v1/auth/me').set('Cookie', 'bonn_sesion=token.inventado.x').expect(401);
-      expect(respuesta.body.code).toBe('SESION_REQUERIDA');
+      expect((await me('bonn_sesion=token.inventado.x').expect(401)).body.code).toBe('SESION_REQUERIDA');
     });
 
-    it('cierra las sesiones abiertas de su empresa si esta se desactiva', async () => {
-      const { empresa, sucursal, admin } = await adminDeAgencia();
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursal.id });
-      const cookieEmpleado = await iniciarSesion(e2e.app, empleado);
-      const cookieAdmin = await iniciarSesion(e2e.app, admin);
-      await http().get('/api/v1/auth/me').set('Cookie', cookieEmpleado).expect(200);
-
-      await e2e.dataSource.query('UPDATE empresas SET activo = false WHERE id = $1', [empresa.id]);
-      await http().get('/api/v1/auth/me').set('Cookie', cookieEmpleado).expect(401);
-      await http().get('/api/v1/auth/me').set('Cookie', cookieAdmin).expect(401);
+    it('la baja en SAB cierra la sesión en la siguiente petición', async () => {
+      const cookie = await iniciarSesion(e2e.app, PERSONAS.empleado);
+      const persona = await sab.buscarPersonaPorId(9001);
+      vi.spyOn(sab, 'buscarPersonaPorId').mockResolvedValue({ ...persona!, activo: false });
+      expect((await me(cookie).expect(401)).body.code).toBe('SESION_REQUERIDA');
     });
 
-    it('un rol sin permiso recibe 403', async () => {
-      const { admin } = await adminDeAgencia();
-      const cookie = await iniciarSesion(e2e.app, admin);
-      const respuesta = await http().get('/api/v1/empresas').set('Cookie', cookie).expect(403);
-      expect(respuesta.body.code).toBe('SIN_PERMISO');
-    });
-  });
-
-  describe('Contraseña temporal', () => {
-    it('solo permite consultar la sesión y cambiar la contraseña hasta crear una nueva', async () => {
-      const { admin } = await adminDeAgencia({ debeCambiarPassword: true });
-      const cookie = await iniciarSesion(e2e.app, admin);
-
-      const me = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
-      expect(me.body.debeCambiarPassword).toBe(true);
-
-      const bloqueada = await http().get('/api/v1/perfil').set('Cookie', cookie).expect(403);
-      expect(bloqueada.body.code).toBe('DEBE_CAMBIAR_PASSWORD');
+    it('quitar el rol en SAB quita los permisos en la siguiente petición', async () => {
+      await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.REPORTES_VER]);
+      const cookie = await iniciarSesion(e2e.app, PERSONAS.admin);
+      vi.spyOn(sab, 'leerAcceso').mockResolvedValue({ roles: [], idsSucursales: [] });
+      expect((await me(cookie).expect(200)).body).toMatchObject({ rol: ROLES.EMPLEADO, permisos: [], sucursales: [] });
     });
 
-    it('al crear la contraseña entrega una sesión nueva y la anterior deja de valer', async () => {
-      const { admin } = await adminDeAgencia({ debeCambiarPassword: true });
-      const anterior = await iniciarSesion(e2e.app, admin);
-
-      const respuesta = await http()
-        .post('/api/v1/auth/cambiar-password')
-        .set('Cookie', anterior)
-        .send({ passwordActual: PASSWORD_PRUEBA, passwordNueva: 'MiClave2026' })
-        .expect(200);
-      const nueva = cookieDe(respuesta.headers['set-cookie']);
-
-      expect(respuesta.body.debeCambiarPassword).toBe(false);
-      await http().get('/api/v1/perfil').set('Cookie', nueva).expect(200);
-      await http().get('/api/v1/auth/me').set('Cookie', anterior).expect(401);
-      await iniciarSesion(e2e.app, admin, 'MiClave2026');
+    it('si SAB se cae responde 503 sin dar por terminada la sesión, que sirve cuando vuelve', async () => {
+      const cookie = await iniciarSesion(e2e.app, PERSONAS.empleado);
+      const caida = sabCaida();
+      expect((await me(cookie).expect(503)).body.code).toBe('SAB_NO_DISPONIBLE');
+      caida.mockRestore();
+      await me(cookie).expect(200);
     });
 
-    it('aplica la política de contraseñas y pide la contraseña actual correcta', async () => {
-      const { admin } = await adminDeAgencia({ debeCambiarPassword: true });
-      const cookie = await iniciarSesion(e2e.app, admin);
-
-      const debil = await http()
-        .post('/api/v1/auth/cambiar-password')
-        .set('Cookie', cookie)
-        .send({ passwordActual: PASSWORD_PRUEBA, passwordNueva: 'soloLetras' })
-        .expect(400);
-      expect(String(debil.body.message)).toContain('al menos 8 caracteres');
-
-      const actualMal = await http()
-        .post('/api/v1/auth/cambiar-password')
-        .set('Cookie', cookie)
-        .send({ passwordActual: 'NoEsLaMia1', passwordNueva: 'MiClave2026' })
-        .expect(422);
-      expect(actualMal.body.code).toBe('PASSWORD_ACTUAL_INCORRECTA');
+    it('un cambio de version_token invalida el token', async () => {
+      const cookie = await iniciarSesion(e2e.app, PERSONAS.empleado);
+      await e2e.dataSource.query(`UPDATE usuarios SET version_token = version_token + 1`);
+      await me(cookie).expect(401);
     });
   });
 
-  describe('POST /auth/logout', () => {
-    it('borra la cookie de sesión', async () => {
-      const respuesta = await http().post('/api/v1/auth/logout').expect(204);
-      expect(String(respuesta.headers['set-cookie'])).toMatch(/bonn_sesion=;.*Expires=Thu, 01 Jan 1970/);
-    });
+  it('las contraseñas se manejan en SAB: ya no hay cambio de contraseña en la plataforma', async () => {
+    const cookie = await iniciarSesion(e2e.app, PERSONAS.empleado);
+    await http().post('/api/v1/auth/cambiar-password').set('Cookie', cookie).send({}).expect(404);
+  });
+
+  it('POST /auth/logout borra la cookie de sesión', async () => {
+    const respuesta = await http().post('/api/v1/auth/logout').expect(204);
+    expect(String(respuesta.headers['set-cookie'])).toMatch(/bonn_sesion=;.*Expires=Thu, 01 Jan 1970/);
   });
 });

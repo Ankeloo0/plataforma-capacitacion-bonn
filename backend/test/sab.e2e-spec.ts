@@ -4,7 +4,7 @@ import request from 'supertest';
 import { SabService } from '../src/modules/sab/sab.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, obtenerSuperusuario } from './e2e/fabricas.js';
+import { crearUsuario, PERSONAS } from './e2e/personas-sab.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 //contra la SAB simulada de infra/dev (servicio sab)
@@ -17,7 +17,8 @@ describe('Conexión con SAB', () => {
     e2e = await crearAppE2e();
     sab = e2e.app.get(SabService);
     await limpiarBase(e2e.dataSource);
-    superCookie = await iniciarSesion(e2e.app, await obtenerSuperusuario(e2e.dataSource));
+    await crearUsuario(e2e.dataSource, PERSONAS.superusuario);
+    superCookie = await iniciarSesion(e2e.app, PERSONAS.superusuario);
   });
 
   afterAll(async () => {
@@ -27,8 +28,7 @@ describe('Conexión con SAB', () => {
 
   it('GET /health/sab solo responde al superusuario', async () => {
     const http = request(e2e.app.getHttpServer());
-    const administrador = await crearAdministrador(e2e.dataSource);
-    const adminCookie = await iniciarSesion(e2e.app, administrador);
+    const adminCookie = await iniciarSesion(e2e.app, PERSONAS.admin);
 
     await http.get('/api/v1/health/sab').expect(401);
     await http.get('/api/v1/health/sab').set('Cookie', adminCookie).expect(403);

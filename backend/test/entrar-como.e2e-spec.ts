@@ -1,12 +1,14 @@
 import request from 'supertest';
 import { PERMISOS } from '../src/common/constants/permisos.js';
+import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
+import { crearUsuario, PERSONAS, type PersonaPrueba } from './e2e/personas-sab.js';
 import { cookieDe, iniciarSesion } from './e2e/sesion.js';
 
 describe('Entrar como un empleado', () => {
   let e2e: AppE2e;
+  let superId: string;
   let superCookie: string;
   const http = () => request(e2e.app.getHttpServer());
 
@@ -16,7 +18,12 @@ describe('Entrar como un empleado', () => {
 
   beforeEach(async () => {
     await limpiarBase(e2e.dataSource);
-    superCookie = await iniciarSesion(e2e.app, await obtenerSuperusuario(e2e.dataSource));
+    superId = await crearUsuario(e2e.dataSource, PERSONAS.superusuario);
+    superCookie = await iniciarSesion(e2e.app, PERSONAS.superusuario);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -24,78 +31,71 @@ describe('Entrar como un empleado', () => {
     await e2e.app.close();
   });
 
-  const entrar = (empleadoId: string, cookie = superCookie) =>
-    http().post(`/api/v1/auth/entrar-como/${empleadoId}`).set('Cookie', cookie);
+  const entrar = ({ sabUsuarioId }: PersonaPrueba, cookie = superCookie) =>
+    http().post(`/api/v1/auth/entrar-como/${sabUsuarioId}`).set('Cookie', cookie);
   const me = (cookie: string) => http().get('/api/v1/auth/me').set('Cookie', cookie);
   const accesos = () => e2e.dataSource.query(`SELECT usuario_id, empleado_id, fin FROM accesos_como_empleado`);
 
-  it('el superusuario entra sin contraseña, solo ve, y vuelve a su cuenta', async () => {
-    const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, debeCambiarPassword: true });
-    const superusuario = await obtenerSuperusuario(e2e.dataSource);
-
-    const respuesta = await entrar(empleado.empleadoId).expect(200);
-    expect(respuesta.body).toMatchObject({ id: empleado.id, rol: 'EMPLEADO', entradoPor: { id: superusuario.id } });
+  it('el superusuario entra sin contraseña a quien nunca ha entrado, solo ve, y vuelve a su cuenta', async () => {
+    const respuesta = await entrar(PERSONAS.empleado).expect(200);
+    expect(respuesta.body).toMatchObject({
+      sabUsuarioId: 9001,
+      rol: 'EMPLEADO',
+      ultimoAccesoEn: null,
+      entradoPor: { id: superId, nombre: 'Gerente Con rol Administrador' },
+    });
     const cookie = cookieDe(respuesta.headers['set-cookie']);
 
-    //con contrasena temporal tampoco le pide crearla
-    expect((await me(cookie).expect(200)).body.entradoPor.id).toBe(superusuario.id);
-    await http().get('/api/v1/mis-cursos').set('Cookie', cookie).expect(200);
-    const cambio = await http()
-      .post('/api/v1/auth/cambiar-password')
-      .set('Cookie', cookie)
-      .send({ passwordActual: 'x', passwordNueva: 'OtraClave123' })
-      .expect(403);
-    expect(cambio.body.code).toBe('SOLO_LECTURA_ENTRANDO_COMO');
+    expect((await me(cookie).expect(200)).body.entradoPor.id).toBe(superId);
+    expect((await http().delete('/api/v1/perfil/foto').set('Cookie', cookie).expect(403)).body.code).toBe('SOLO_LECTURA_ENTRANDO_COMO');
 
     const vuelta = await http().post('/api/v1/auth/volver').set('Cookie', cookie).expect(200);
-    expect(vuelta.body).toMatchObject({ id: superusuario.id, entradoPor: null });
+    expect(vuelta.body).toMatchObject({ id: superId, entradoPor: null });
     await me(cookieDe(vuelta.headers['set-cookie'])).expect(200);
 
     //el token del empleado deja de servir aunque alguien lo haya copiado
     await me(cookie).expect(401);
-    expect(await accesos()).toEqual([{ usuario_id: superusuario.id, empleado_id: empleado.empleadoId, fin: expect.any(Date) }]);
-    const [{ ultimo_acceso_en }] = await e2e.dataSource.query(`SELECT ultimo_acceso_en FROM usuarios WHERE id = $1`, [empleado.id]);
-    expect(ultimo_acceso_en).toBeNull();
+    expect(await accesos()).toEqual([{ usuario_id: superId, empleado_id: respuesta.body.id, fin: expect.any(Date) }]);
   });
 
-  it('un administrador necesita el permiso y solo entra a empleados de sus sucursales', async () => {
-    const { sucursalA, sucursalB, adminA } = await crearDosSucursales(e2e.dataSource);
-    const deA = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-    const deB = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
-    const cookieA = await iniciarSesion(e2e.app, adminA);
+  it('un administrador necesita el permiso y solo entra a empleados sin rol de sus sucursales', async () => {
+    await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.EMPLEADOS_ENTRAR_COMO]);
+    const cookie = await iniciarSesion(e2e.app, PERSONAS.admin);
+    await entrar(PERSONAS.empleadoDeOtraEmpresa, cookie).expect(404);
+    await entrar(PERSONAS.instructor, cookie).expect(404);
+    await entrar(PERSONAS.superusuario, cookie).expect(404);
+    await entrar(PERSONAS.empleado, cookie).expect(200);
 
-    await entrar(deB.empleadoId, cookieA).expect(404);
-    await entrar(deA.empleadoId, cookieA).expect(200);
-
-    const sinPermiso = await crearAdministrador(e2e.dataSource, {
-      permisos: [PERMISOS.EMPLEADOS_VER],
-      sucursalIds: [sucursalA.id],
-    });
-    expect((await entrar(deA.empleadoId, await iniciarSesion(e2e.app, sinPermiso)).expect(403)).body.code).toBe('SIN_PERMISO');
+    const sinPermiso = await iniciarSesion(e2e.app, PERSONAS.dosRoles);
+    expect((await entrar(PERSONAS.empleado, sinPermiso).expect(403)).body.code).toBe('SIN_PERMISO');
   });
 
-  it('quitarle el permiso al administrador corta el acceso al momento', async () => {
-    const { sucursalA, adminA } = await crearDosSucursales(e2e.dataSource);
-    const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-    const cookie = cookieDe((await entrar(empleado.empleadoId, await iniciarSesion(e2e.app, adminA)).expect(200)).headers['set-cookie']);
+  it('quitarle el permiso aquí o la sucursal en SAB corta el acceso al momento', async () => {
+    await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.EMPLEADOS_ENTRAR_COMO]);
+    const cookie = cookieDe((await entrar(PERSONAS.empleado, await iniciarSesion(e2e.app, PERSONAS.admin)).expect(200)).headers['set-cookie']);
     await me(cookie).expect(200);
 
-    await e2e.dataSource.query(`DELETE FROM usuarios_permisos WHERE usuario_id = $1 AND permiso = $2`, [
-      adminA.id,
-      PERMISOS.EMPLEADOS_ENTRAR_COMO,
-    ]);
+    const sab = e2e.app.get(SabRepository);
+    const leerAcceso = sab.leerAcceso.bind(sab);
+    const sinSucursal = vi.spyOn(sab, 'leerAcceso').mockImplementation(async (id) => ({ ...(await leerAcceso(id)), idsSucursales: [2] }));
+    await me(cookie).expect(401);
+    sinSucursal.mockRestore();
+    await me(cookie).expect(200);
+
+    await e2e.dataSource.query(`DELETE FROM usuarios_permisos`);
+    await me(cookie).expect(401);
+  });
+
+  it('si el empleado recibe un rol en SAB, quien entró como él no toma sus permisos', async () => {
+    const cookie = cookieDe((await entrar(PERSONAS.empleado).expect(200)).headers['set-cookie']);
+    vi.spyOn(e2e.app.get(SabRepository), 'leerAcceso').mockResolvedValue({ roles: ['ADMIN'], idsSucursales: [1] });
     await me(cookie).expect(401);
   });
 
   it('no entra a un empleado dado de baja y cerrar sesión cierra el acceso', async () => {
-    const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const baja = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-    await e2e.dataSource.query(`UPDATE usuarios SET activo = false WHERE id = $1`, [baja.id]);
-    expect((await entrar(baja.empleadoId).expect(422)).body.code).toBe('EMPLEADO_INACTIVO');
+    expect((await entrar(PERSONAS.deBaja).expect(422)).body.code).toBe('EMPLEADO_INACTIVO');
 
-    const activo = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-    const cookie = cookieDe((await entrar(activo.empleadoId).expect(200)).headers['set-cookie']);
+    const cookie = cookieDe((await entrar(PERSONAS.empleado).expect(200)).headers['set-cookie']);
     await http().post('/api/v1/auth/logout').set('Cookie', cookie).expect(204);
     expect((await accesos())[0].fin).toBeInstanceOf(Date);
   });

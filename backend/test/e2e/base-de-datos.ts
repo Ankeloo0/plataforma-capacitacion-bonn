@@ -1,6 +1,5 @@
 /// <reference types="vite/client" />
 import { DataSource, type MigrationInterface } from 'typeorm';
-import { sembrarRoles } from '../../src/database/seeds/roles.seed.js';
 
 // Vite reune todas las migraciones escritas en TypeScript; no hace falta compilar antes de probar.
 const modulosMigraciones = import.meta.glob<Record<string, new () => MigrationInterface>>(
@@ -22,7 +21,7 @@ export function crearDataSourcePruebas(database = process.env.DB_NAME): DataSour
 }
 
 // Deja la base de pruebas lista desde cero: la crea si no existe, borra su esquema,
-// aplica todas las migraciones y carga los roles.
+// y aplica todas las migraciones.
 export async function prepararBasePruebas(): Promise<void> {
   const nombre = process.env.DB_NAME!;
   if (!/^[a-z0-9_]+$/.test(nombre)) {
@@ -42,11 +41,10 @@ export async function prepararBasePruebas(): Promise<void> {
   await ds.initialize();
   await ds.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await ds.runMigrations();
-  await sembrarRoles(ds.manager);
   await ds.destroy();
 }
 
-// Tablas que se vacian entre pruebas; roles y migrations se conservan
+// Tablas que se vacian entre pruebas; migrations se conserva
 const TABLAS_DE_DATOS = [
   'asistente_mensajes',
   'asistente_conversaciones',
@@ -68,14 +66,9 @@ const TABLAS_DE_DATOS = [
   'materiales',
   'temas',
   'cursos',
-  'empleados',
-  'puestos',
-  'areas',
-  'administradores_sucursales',
   'usuarios_permisos',
   'archivos',
   'usuarios',
-  'sucursales',
   'marcas',
   'empresas',
 ];

@@ -1,0 +1,38 @@
+import type { DataSource } from 'typeorm';
+import type { Permiso } from '../../src/common/constants/permisos.js';
+
+//personas de la SAB simulada (infra/dev/sab/02-datos.sql). Su numero de empleado es su mismo id
+export const PASSWORD_SAB = 'Prueba2026';
+
+const persona = (sabUsuarioId: number, empresaId: number) => ({ sabUsuarioId, empresaId, numeroEmpleado: String(sabUsuarioId) });
+
+export type PersonaPrueba = ReturnType<typeof persona>;
+
+export const PERSONAS = {
+  //sucursal 2; las pruebas la marcan como superusuario
+  superusuario: persona(9002, 1),
+  //sucursales 1 y 2
+  admin: persona(9016, 1),
+  //sucursal 1
+  instructor: persona(9017, 1),
+  dosRoles: persona(9018, 2),
+  //sucursal 1
+  empleado: persona(9001, 1),
+  //sucursal 6, fuera del alcance de admin
+  empleadoDeOtraEmpresa: persona(9011, 3),
+  deBaja: persona(9003, 1),
+  sucursalInactiva: persona(9013, 3),
+  empresaInactiva: persona(9015, 5),
+};
+
+//su fila en usuarios, con los permisos que se le marcan
+export async function crearUsuario(ds: DataSource, { sabUsuarioId }: PersonaPrueba, permisos: Permiso[] = []): Promise<string> {
+  const [{ id }]: { id: string }[] = await ds.query(
+    `INSERT INTO usuarios (sab_usuario_id, es_superusuario) VALUES ($1, $2) RETURNING id`,
+    [sabUsuarioId, sabUsuarioId === PERSONAS.superusuario.sabUsuarioId],
+  );
+  for (const permiso of permisos) {
+    await ds.query(`INSERT INTO usuarios_permisos (usuario_id, permiso, creado_por) VALUES ($1, $2, $1)`, [id, permiso]);
+  }
+  return id;
+}

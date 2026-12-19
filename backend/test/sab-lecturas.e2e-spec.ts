@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { ROLES } from '../src/common/constants/roles.js';
 import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { SabService } from '../src/modules/sab/sab.service.js';
@@ -98,6 +99,22 @@ describe('Lecturas de SAB', () => {
     ['empleado sin rol', 9001, [], []],
   ])('leerAcceso: %s', async (_caso, idUsuario, roles, idsSucursales) => {
     expect(await sab.leerAcceso(idUsuario)).toEqual({ roles, idsSucursales });
+  });
+
+  it('buscarPersonaPorId trae también a quien está de baja, y null si no existe', async () => {
+    expect(await sab.buscarPersonaPorId(9001)).toEqual(await sab.buscarPersona(1, 9001));
+    expect(await sab.buscarPersonaPorId(9003)).toMatchObject({ activo: false });
+    expect(await sab.buscarPersonaPorId(999_999)).toBeNull();
+  });
+
+  it('el nombre de la aplicación y la columna de la contraseña salen de la configuración', async () => {
+    const otra = new SabRepository(
+      e2e.app.get(SabService),
+      new ConfigService({ sab: { aplicacion: 'Nomina', columnaPassword: 'nombres' } }),
+    );
+    expect((await otra.leerAcceso(9022)).roles).toEqual([ROLES.ADMIN]);
+    expect((await otra.leerAcceso(9016)).roles).toEqual([]);
+    expect(await otra.validarPassword(1, 9001, 'Prueba2026')).toBe(false);
   });
 
   it('un rol que la plataforma no conoce no da acceso', async () => {
