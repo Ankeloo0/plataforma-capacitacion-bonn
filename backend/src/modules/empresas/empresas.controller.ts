@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ROLES } from '../../common/constants/roles.js';
@@ -86,22 +86,5 @@ export class EmpresasController {
   @Delete(':id/firma')
   quitarFirma(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
     return this.empresasService.quitarImagen(id, 'firmaArchivoId', actorId);
-  }
-
-  @ApiOperation({ summary: 'Activar una empresa' })
-  @Post(':id/activar')
-  @HttpCode(200)
-  activar(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
-    return this.empresasService.cambiarEstado(id, true, actorId);
-  }
-
-  @ApiOperation({
-    summary: 'Desactivar una empresa',
-    description: 'Sus empleados no pueden entrar y sus sucursales salen del alcance de los administradores; los datos se conservan.',
-  })
-  @Post(':id/desactivar')
-  @HttpCode(200)
-  desactivar(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
-    return this.empresasService.cambiarEstado(id, false, actorId);
   }
 }

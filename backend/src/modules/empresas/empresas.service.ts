@@ -1,10 +1,6 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
-import type { ReferenciaDto } from '../../common/dto/referencia.dto.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
-import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import type { ActualizarEmpresaDto, CrearEmpresaDto, QueryEmpresasDto } from './dto/empresa.dto.js';
 import { EmpresaResponseDto } from './dto/empresa-response.dto.js';
 import type { Empresa } from './entities/empresa.entity.js';
@@ -18,20 +14,12 @@ export type ImagenEmpresa = 'logoArchivoId' | 'firmaArchivoId';
 export class EmpresasService {
   constructor(
     private readonly empresasRepository: EmpresasRepository,
-    private readonly asignacionesService: AsignacionesService,
     private readonly archivosService: ArchivosService,
-    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async listar(filtros: QueryEmpresasDto): Promise<PaginatedResponseDto<EmpresaResponseDto>> {
     const { empresas, total } = await this.empresasRepository.listar(filtros);
     return PaginatedResponseDto.crear(empresas.map((e) => EmpresaResponseDto.desde(e)), total, filtros);
-  }
-
-  //lista publica del login, solo id y nombre
-  async listarParaLogin(): Promise<ReferenciaDto[]> {
-    const empresas = await this.empresasRepository.listarActivas();
-    return empresas.map((e) => ({ id: e.id, nombre: e.nombre }));
   }
 
   async obtener(id: string): Promise<EmpresaResponseDto> {
@@ -90,40 +78,6 @@ export class EmpresasService {
       await this.archivosService.eliminarSiNoSeUsa(anterior);
     }
     return this.obtener(id);
-  }
-
-  //con la empresa inactiva nadie de ella entra, y las sesiones abiertas se caen en la siguiente peticion
-  //porque la estrategia jwt la revisa cada vez. Sus sucursales salen del alcance de los administradores
-  async cambiarEstado(id: string, activo: boolean, actorId: string): Promise<EmpresaResponseDto> {
-    const empresa = await this.buscar(id);
-    //sin esta regla nadie podria volver a entrar a la plataforma
-    if (!activo && empresa.activo && (await this.empresasRepository.esDelSuperusuario(id))) {
-      throw new ConflictException({
-        message: 'No se puede desactivar la empresa del superusuario.',
-        code: 'EMPRESA_DEL_SUPERUSUARIO',
-      });
-    }
-    if (empresa.activo !== activo) {
-      empresa.activo = activo;
-      empresa.actualizadoPor = actorId;
-      await this.dataSource.transaction(async (manager) => {
-        await this.empresasRepository.guardar(empresa, manager);
-        if (activo) await this.asignacionesService.sincronizar({ empresaId: id }, manager);
-      });
-    }
-    return this.obtener(id);
-  }
-
-  //la empresa del numero de empleado de un administrador
-  async exigirActiva(id: string): Promise<Empresa> {
-    const empresa = await this.empresasRepository.buscarPorId(id);
-    if (!empresa || !empresa.activo) {
-      throw new UnprocessableEntityException({
-        message: empresa ? 'Esa empresa está desactivada. Elige otra o actívala primero.' : 'La empresa elegida no existe.',
-        code: empresa ? 'EMPRESA_INACTIVA' : 'EMPRESA_NO_ENCONTRADA',
-      });
-    }
-    return empresa;
   }
 
   async buscar(id: string): Promise<Empresa> {
