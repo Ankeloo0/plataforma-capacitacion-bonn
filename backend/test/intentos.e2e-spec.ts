@@ -1,5 +1,7 @@
 import request from 'supertest';
 import { IntentosService } from '../src/modules/evaluaciones/intentos.service.js';
+import { SabRepository } from '../src/modules/sab/sab.repository.js';
+import { UsuariosService } from '../src/modules/usuarios/usuarios.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
@@ -130,14 +132,14 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
     expect((await iniciar(cookie, evaluacionTema).expect(422)).body.code).toBe('INTENTOS_AGOTADOS');
 
     const adminCookie = await iniciarSesion(e2e.app, adminA);
-    const agotadas = (await http().get(`/api/v1/empleados/${empleado.empleadoId}/evaluaciones-agotadas`).set('Cookie', adminCookie).expect(200)).body;
+    const agotadas = (await http().get(`/api/v1/empleados/${empleado.sabUsuarioId}/evaluaciones-agotadas`).set('Cookie', adminCookie).expect(200)).body;
     expect(agotadas).toEqual([expect.objectContaining({ evaluacionId: evaluacionTema, usados: 1, curso: 'Recepción', tema: 'Bienvenida', ultimaCalificacion: 0 })]);
-    await http().post(`/api/v1/evaluaciones/${evaluacionTema}/intentos-adicionales`).set('Cookie', adminCookie).send({ empleadoId: empleado.empleadoId, cantidad: 1 }).expect(204);
+    await http().post(`/api/v1/evaluaciones/${evaluacionTema}/intentos-adicionales`).set('Cookie', adminCookie).send({ sabUsuarioId: empleado.sabUsuarioId, cantidad: 1 }).expect(204);
     const [registro] = await ds().query(`SELECT otorgado_por, cantidad FROM intentos_adicionales`);
     expect(registro).toMatchObject({ otorgado_por: adminA.id, cantidad: 1 });
 
     expect((await iniciar(cookie, evaluacionTema).expect(201)).body.numero).toBe(2);
-    expect((await http().get(`/api/v1/empleados/${empleado.empleadoId}/evaluaciones-agotadas`).set('Cookie', adminCookie).expect(200)).body).toEqual([]);
+    expect((await http().get(`/api/v1/empleados/${empleado.sabUsuarioId}/evaluaciones-agotadas`).set('Cookie', adminCookie).expect(200)).body).toEqual([]);
   });
 
   it('nunca envía cuáles opciones son correctas, y las opciones salen en otro orden en cada intento', async () => {
@@ -363,7 +365,7 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
       await completar(cookie, m1);
       const intento = (await iniciar(cookie, evaluacionTema).expect(201)).body;
       await ds().query(`UPDATE intentos SET expira_en = now() - interval '1 minute' WHERE id = $1`, [intento.id]);
-      const entrada = await http().post(`/api/v1/auth/entrar-como/${empleado.empleadoId}`).set('Cookie', superCookie).expect(200);
+      const entrada = await http().post(`/api/v1/auth/entrar-como/${empleado.sabUsuarioId}`).set('Cookie', superCookie).expect(200);
       const comoEmpleado = (entrada.headers['set-cookie'] as unknown as string[]).find((c) => c.startsWith('bonn_sesion='))!.split(';')[0];
 
       await iniciar(comoEmpleado, evaluacionTema).expect(403);
@@ -377,12 +379,12 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
   });
 
   describe('Historial en la ficha del empleado', () => {
-    const historial = (cookie: string, empleadoId: string, consulta = '') =>
-      http().get(`/api/v1/empleados/${empleadoId}/intentos${consulta}`).set('Cookie', cookie);
+    const historial = (cookie: string, sabUsuarioId: number, consulta = '') =>
+      http().get(`/api/v1/empleados/${sabUsuarioId}/intentos${consulta}`).set('Cookie', cookie);
 
     it('trae todos sus intentos, del más reciente al más antiguo, sin preguntas ni respuestas', async () => {
       const { cookie, m1, m2, evaluacionTema, final, empleado, cursoId } = await escenario();
-      expect((await historial(superCookie, empleado.empleadoId).expect(200)).body.meta.total).toBe(0);
+      expect((await historial(superCookie, empleado.sabUsuarioId).expect(200)).body.meta.total).toBe(0);
       await completar(cookie, m1);
       await reprobar(cookie, evaluacionTema);
       await aprobar(cookie, evaluacionTema);
@@ -391,7 +393,7 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
       //los conserva aunque ya no reciba el curso
       await ds().query(`DELETE FROM cursos_destinos WHERE curso_id = $1`, [cursoId]);
 
-      const { data, meta } = (await historial(superCookie, empleado.empleadoId).expect(200)).body;
+      const { data, meta } = (await historial(superCookie, empleado.sabUsuarioId).expect(200)).body;
       expect(meta.total).toBe(3);
       expect(data[0]).toEqual({
         id: expect.any(String),
@@ -407,20 +409,20 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
       expect(data[1]).toMatchObject({ tema: 'Bienvenida', numero: 2, calificacion: 100, aprobado: true, finalizadoEn: expect.any(String) });
       expect(data[2]).toMatchObject({ tema: 'Bienvenida', numero: 1, calificacion: 0, aprobado: false });
 
-      const segunda = (await historial(superCookie, empleado.empleadoId, '?page=2&limit=2').expect(200)).body;
+      const segunda = (await historial(superCookie, empleado.sabUsuarioId, '?page=2&limit=2').expect(200)).body;
       expect(segunda.data.map((i: { id: string }) => i.id)).toEqual([data[2].id]);
     });
 
     it('con "Ver empleados" y en su alcance; si no, 403 o 404', async () => {
-      const { cookie, empleado, adminA, adminB } = await escenario();
-      const [{ sucursal_id: sucursalId }] = await ds().query(`SELECT sucursal_id FROM administradores_sucursales WHERE usuario_id = $1`, [adminA.id]);
+      const { cookie, empleado, adminB } = await escenario();
+      const sucursalId = 1;
       const con = async (permisos: ('EMPLEADOS_VER' | 'INTENTOS_OTORGAR')[]) =>
         iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos, sucursalIds: [sucursalId] }));
 
-      await historial(await con(['EMPLEADOS_VER']), empleado.empleadoId).expect(200);
-      await historial(await con(['INTENTOS_OTORGAR']), empleado.empleadoId).expect(403);
-      await historial(await iniciarSesion(e2e.app, adminB), empleado.empleadoId).expect(404);
-      await historial(cookie, empleado.empleadoId).expect(403);
+      await historial(await con(['EMPLEADOS_VER']), empleado.sabUsuarioId).expect(200);
+      await historial(await con(['INTENTOS_OTORGAR']), empleado.sabUsuarioId).expect(403);
+      await historial(await iniciarSesion(e2e.app, adminB), empleado.sabUsuarioId).expect(404);
+      await historial(cookie, empleado.sabUsuarioId).expect(403);
     });
   });
 
@@ -431,39 +433,40 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
       await reprobar(datos.cookie, datos.evaluacionTema);
       return datos;
     }
-    const otorgar = (cookie: string, evaluacionId: string, empleadoId: string, cantidad = 1) =>
-      http().post(`/api/v1/evaluaciones/${evaluacionId}/intentos-adicionales`).set('Cookie', cookie).send({ empleadoId, cantidad });
+    const otorgar = (cookie: string, evaluacionId: string, sabUsuarioId: number, cantidad = 1) =>
+      http().post(`/api/v1/evaluaciones/${evaluacionId}/intentos-adicionales`).set('Cookie', cookie).send({ sabUsuarioId, cantidad });
 
     it('un empleado fuera del alcance responde 404, y sin el permiso 403', async () => {
-      const { evaluacionTema, empleado, adminB, adminA } = await agotada();
+      const { evaluacionTema, empleado, adminB } = await agotada();
       const fuera = await iniciarSesion(e2e.app, adminB);
-      expect((await otorgar(fuera, evaluacionTema, empleado.empleadoId).expect(404)).body.code).toBe('EMPLEADO_NO_ENCONTRADO');
-      await http().get(`/api/v1/empleados/${empleado.empleadoId}/evaluaciones-agotadas`).set('Cookie', fuera).expect(404);
+      expect((await otorgar(fuera, evaluacionTema, empleado.sabUsuarioId).expect(404)).body.code).toBe('EMPLEADO_NO_ENCONTRADO');
+      await http().get(`/api/v1/empleados/${empleado.sabUsuarioId}/evaluaciones-agotadas`).set('Cookie', fuera).expect(404);
 
-      const [{ sucursal_id: sucursalId }] = await ds().query(`SELECT sucursal_id FROM administradores_sucursales WHERE usuario_id = $1`, [adminA.id]);
+      const sucursalId = 1;
       const sinPermiso = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos: ['EMPLEADOS_VER'], sucursalIds: [sucursalId] }));
-      await otorgar(sinPermiso, evaluacionTema, empleado.empleadoId).expect(403);
-      await http().get(`/api/v1/empleados/${empleado.empleadoId}/evaluaciones-agotadas`).set('Cookie', sinPermiso).expect(403);
+      await otorgar(sinPermiso, evaluacionTema, empleado.sabUsuarioId).expect(403);
+      await http().get(`/api/v1/empleados/${empleado.sabUsuarioId}/evaluaciones-agotadas`).set('Cookie', sinPermiso).expect(403);
     });
 
     it('el superusuario otorga en cualquier sucursal', async () => {
       const { evaluacionTema, empleado } = await agotada();
-      await otorgar(superCookie, evaluacionTema, empleado.empleadoId, 2).expect(204);
+      await otorgar(superCookie, evaluacionTema, empleado.sabUsuarioId, 2).expect(204);
     });
 
     it('solo se otorgan si los agotó, y no a quien está de baja', async () => {
       const { evaluacionTema, final, empleado } = await agotada();
-      expect((await otorgar(superCookie, final, empleado.empleadoId).expect(422)).body.code).toBe('INTENTOS_NO_AGOTADOS');
-      await otorgar(superCookie, evaluacionTema, empleado.empleadoId).expect(204);
-      expect((await otorgar(superCookie, evaluacionTema, empleado.empleadoId).expect(422)).body.code).toBe('INTENTOS_NO_AGOTADOS');
-      await ds().query(`UPDATE usuarios SET activo = false WHERE id = $1`, [empleado.id]);
-      expect((await otorgar(superCookie, evaluacionTema, empleado.empleadoId).expect(422)).body.code).toBe('EMPLEADO_INACTIVO');
+      expect((await otorgar(superCookie, final, empleado.sabUsuarioId).expect(422)).body.code).toBe('INTENTOS_NO_AGOTADOS');
+      await otorgar(superCookie, evaluacionTema, empleado.sabUsuarioId).expect(204);
+      expect((await otorgar(superCookie, evaluacionTema, empleado.sabUsuarioId).expect(422)).body.code).toBe('INTENTOS_NO_AGOTADOS');
+      const persona = (await e2e.app.get(SabRepository).buscarPersonaPorId(empleado.sabUsuarioId))!;
+      vi.spyOn(e2e.app.get(UsuariosService), 'personaEnAlcance').mockResolvedValueOnce({ ...persona, activo: false });
+      expect((await otorgar(superCookie, evaluacionTema, empleado.sabUsuarioId).expect(422)).body.code).toBe('EMPLEADO_INACTIVO');
     });
 
     it('valida la cantidad', async () => {
       const { evaluacionTema, empleado } = await agotada();
-      await otorgar(superCookie, evaluacionTema, empleado.empleadoId, 0).expect(400);
-      await otorgar(superCookie, evaluacionTema, empleado.empleadoId, 11).expect(400);
+      await otorgar(superCookie, evaluacionTema, empleado.sabUsuarioId, 0).expect(400);
+      await otorgar(superCookie, evaluacionTema, empleado.sabUsuarioId, 11).expect(400);
     });
   });
 
@@ -513,7 +516,7 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
     it('solo un intento abierto; finalizado lleva resultado y abierto no; la calificación va de 0 a 100', async () => {
       const { evaluacionTema, empleado } = await escenario();
       const insertar = (numero: number, extra = '', valores = '') =>
-        ds().query(`INSERT INTO intentos (evaluacion_id, empleado_id, numero${extra}) VALUES ($1, $2, $3${valores})`, [evaluacionTema, empleado.empleadoId, numero]);
+        ds().query(`INSERT INTO intentos (evaluacion_id, empleado_id, numero${extra}) VALUES ($1, $2, $3${valores})`, [evaluacionTema, empleado.id, numero]);
       await insertar(1);
       await expect(insertar(2)).rejects.toThrow('uq_intentos_abierto');
       await expect(insertar(1, ', finalizado_en, calificacion, aprobado', ', now(), 100, true')).rejects.toThrow('uq_intentos_numero');
@@ -536,7 +539,7 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
     it('los intentos adicionales llevan cantidad mayor que cero', async () => {
       const { evaluacionTema, empleado } = await escenario();
       await expect(
-        ds().query(`INSERT INTO intentos_adicionales (evaluacion_id, empleado_id, cantidad, otorgado_por) VALUES ($1, $2, 0, $3)`, [evaluacionTema, empleado.empleadoId, superId]),
+        ds().query(`INSERT INTO intentos_adicionales (evaluacion_id, empleado_id, cantidad, otorgado_por) VALUES ($1, $2, 0, $3)`, [evaluacionTema, empleado.id, superId]),
       ).rejects.toThrow('ck_intentos_adicionales_cantidad');
     });
   });

@@ -46,7 +46,7 @@ describe('Cursos', () => {
 
   describe('Crear y ver', () => {
     it('crea un curso en borrador, con duración 0 hasta tener videos y con quién lo creó', async () => {
-      const { cookie } = await creador();
+      const { admin, cookie } = await creador();
 
       const creado = await http().post('/api/v1/cursos').set('Cookie', cookie).send(datosCurso()).expect(201);
       expect(creado.body).toMatchObject({
@@ -59,7 +59,7 @@ describe('Cursos', () => {
         publicadoEn: null,
         portadaUrl: null,
         puedeEditar: true,
-        creadoPor: 'Usuario Pruebas',
+        creadoPor: admin.nombre,
         actualizadoPor: null,
       });
 
@@ -145,7 +145,7 @@ describe('Cursos', () => {
 
   describe('Edición con bloqueo optimista', () => {
     it('guarda los cambios y registra quién lo modificó', async () => {
-      const { cookie } = await creador();
+      const { admin, cookie } = await creador();
       const creado = await http().post('/api/v1/cursos').set('Cookie', cookie).send(datosCurso()).expect(201);
 
       const editado = await http()
@@ -158,7 +158,7 @@ describe('Cursos', () => {
         esObligatorio: false,
         fechaLimite: null,
         calificacionMinima: 80,
-        actualizadoPor: 'Usuario Pruebas',
+        actualizadoPor: admin.nombre,
       });
       expect(editado.body.actualizadoEn).not.toBe(creado.body.actualizadoEn);
     });

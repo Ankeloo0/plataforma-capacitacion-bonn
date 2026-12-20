@@ -2,7 +2,7 @@ import request from 'supertest';
 import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, crearSucursal, obtenerSuperusuario, type EmpleadoCreado } from './e2e/fabricas.js';
+import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, SUCURSALES, type UsuarioCreado } from './e2e/fabricas.js';
 import { crearProveedorLlm } from './e2e/proveedor-llm.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
@@ -13,7 +13,7 @@ describe('Conversaciones con el asistente', () => {
   let proveedor: Awaited<ReturnType<typeof crearProveedorLlm>>;
   let escenario: Awaited<ReturnType<typeof crearDosSucursales>>;
   let superCookie: string;
-  let empleado: EmpleadoCreado;
+  let empleado: UsuarioCreado;
   let cookie: string;
   const http = () => request(e2e.app.getHttpServer());
   const sql = (consulta: string, params: unknown[] = []) => e2e.dataSource.query(consulta, params);
@@ -25,7 +25,7 @@ describe('Conversaciones con el asistente', () => {
 
   async function crearCursoCon(datos: {
     titulo: string;
-    sucursalId?: string;
+    sucursalId?: number;
     estado?: 'BORRADOR' | 'PUBLICADO';
     creadoPor?: string;
     contenido?: string;
@@ -35,7 +35,7 @@ describe('Conversaciones con el asistente', () => {
     const { id: superId } = await obtenerSuperusuario(e2e.dataSource);
     const curso = await crearCurso(e2e.dataSource, { titulo: datos.titulo, estado: datos.estado ?? 'PUBLICADO', creadoPor: datos.creadoPor });
     if (datos.sucursalId) {
-      await sql(`INSERT INTO cursos_destinos (curso_id, tipo, sucursal_id, creado_por) VALUES ($1, 'SUCURSAL', $2, $3)`, [curso.id, datos.sucursalId, superId]);
+      await sql(`INSERT INTO cursos_destinos (curso_id, tipo, sab_sucursal_id, creado_por) VALUES ($1, 'SUCURSAL', $2, $3)`, [curso.id, datos.sucursalId, superId]);
     }
     const [tema] = await sql(`INSERT INTO temas (curso_id, titulo, orden, activo, creado_por) VALUES ($1, 'Procedimientos', 1, $2, $3) RETURNING id`, [
       curso.id,
@@ -146,7 +146,7 @@ describe('Conversaciones con el asistente', () => {
       `INSERT INTO progreso_materiales (empleado_id, material_id, primera_consulta_en, ultima_consulta_en, completado_en)
        SELECT $1, m.id, now(), now(), now() FROM materiales m JOIN temas t ON t.id = m.tema_id JOIN cursos c ON c.id = t.curso_id
        WHERE c.titulo = 'Motor'`,
-      [empleado.empleadoId],
+      [empleado.id],
     );
     await preguntar('¿cuáles tengo pendientes?').expect(201);
     expect(enviado()).toContain('La persona tiene 2 cursos. Esta es la lista completa:');
@@ -158,14 +158,18 @@ describe('Conversaciones con el asistente', () => {
   });
 
   it('suma las instrucciones de la marca solo para sus empleados, antes de las reglas', async () => {
-    const otraMarca = await crearSucursal(e2e.dataSource, { empresaId: escenario.empresaA.id });
-    const deOtraMarca = await iniciarSesion(e2e.app, await crearEmpleado(e2e.dataSource, { sucursalId: otraMarca.id }));
+    const deOtraMarca = await iniciarSesion(e2e.app, await crearEmpleado(e2e.dataSource, { sucursalId: SUCURSALES.byd.id }));
     const admin = await iniciarSesion(
       e2e.app,
       await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.ASISTENTE_USAR], sucursalIds: [escenario.sucursalA.id] }),
     );
-    const guardarInstrucciones = (instruccionesAsistente: string) =>
-      http().patch(`/api/v1/marcas/${escenario.marca.id}`).set('Cookie', superCookie).send({ instruccionesAsistente }).expect(200);
+    const { id: superId } = await obtenerSuperusuario(e2e.dataSource);
+    const guardarInstrucciones = (instrucciones: string) =>
+      sql(
+        `INSERT INTO marcas (sab_marca_id, instrucciones_asistente, creado_por) VALUES ($1, $2, $3)
+         ON CONFLICT (sab_marca_id) DO UPDATE SET instrucciones_asistente = excluded.instrucciones_asistente`,
+        [escenario.marca.id, instrucciones, superId],
+      );
     const sistema = () => (proveedor.peticiones.at(-1)!.cuerpo.messages as { content: string }[])[0].content;
 
     await guardarInstrucciones('Saluda con Das Auto.');
@@ -199,7 +203,7 @@ describe('Conversaciones con el asistente', () => {
     await preguntar('hola', otro, body.id).expect(404);
     expect((await http().get(RUTA).set('Cookie', otro).expect(200)).body.data).toEqual([]);
 
-    const entrada = await http().post(`/api/v1/auth/entrar-como/${empleado.empleadoId}`).set('Cookie', superCookie).expect(200);
+    const entrada = await http().post(`/api/v1/auth/entrar-como/${empleado.sabUsuarioId}`).set('Cookie', superCookie).expect(200);
     const como = (entrada.headers['set-cookie'] as unknown as string[]).map((c) => c.split(';')[0]).join('; ');
     expect((await http().get(RUTA).set('Cookie', como).expect(403)).body.code).toBe('CONVERSACIONES_PRIVADAS');
     await http().get(`${RUTA}/${body.id}`).set('Cookie', como).expect(403);

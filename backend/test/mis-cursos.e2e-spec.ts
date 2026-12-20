@@ -1,16 +1,8 @@
 import sharp from 'sharp';
 import request from 'supertest';
-import { AsignacionesService } from '../src/modules/asignaciones/asignaciones.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import {
-  crearContenidoMinimo,
-  crearCurso,
-  crearDosSucursales,
-  crearEmpleado,
-  crearPuesto,
-  obtenerSuperusuario,
-} from './e2e/fabricas.js';
+import { crearAdministrador, crearContenidoMinimo, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, PUESTOS } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 describe('Mis cursos del empleado', () => {
@@ -56,11 +48,10 @@ describe('Mis cursos del empleado', () => {
   const misCursos = async (cookie: string, query: Record<string, string> = {}) =>
     (await http().get('/api/v1/mis-cursos').query(query).set('Cookie', cookie).expect(200)).body;
 
-  it('un asesor nuevo ve el curso en cuanto se da de alta, lo abre y consulta sus materiales', async () => {
+  it('un jefe de taller ve el curso, lo abre y consulta sus materiales', async () => {
     const { marca, sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const asesor = await crearPuesto(e2e.dataSource, { nombre: 'Asesor de servicio' });
-    const vendedor = await crearPuesto(e2e.dataSource, { nombre: 'Vendedor' });
-    const curso = await cursoPublicado({ tipo: 'MARCA', marcaId: marca.id, puestoId: asesor.id, diasParaCompletar: 30 });
+    const { jefe, vendedor } = PUESTOS;
+    const curso = await cursoPublicado({ tipo: 'MARCA', marcaId: marca.id, puestoId: jefe.id, diasParaCompletar: 30 });
     //un tema y un material ocultos no se ven
     const [tema] = await e2e.dataSource.query(`SELECT id FROM temas WHERE curso_id = $1`, [curso.id]);
     const superusuario = await obtenerSuperusuario(e2e.dataSource);
@@ -74,9 +65,8 @@ describe('Mis cursos del empleado', () => {
       superusuario.id,
     ]);
 
-    const nuevo = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, puestoId: asesor.id });
+    const nuevo = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, puestoId: jefe.id });
     const otro = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, puestoId: vendedor.id });
-    await e2e.dataSource.transaction((m) => e2e.app.get(AsignacionesService).sincronizar({ empleadoId: nuevo.empleadoId }, m));
     const cookie = await iniciarSesion(e2e.app, nuevo);
 
     const lista = await misCursos(cookie);
@@ -149,10 +139,14 @@ describe('Mis cursos del empleado', () => {
     await http().get(portadaUrl).set('Cookie', cookieSin).expect(404);
   });
 
-  it('el superusuario y los administradores no usan mis cursos (403)', async () => {
-    const { adminA } = await crearDosSucursales(e2e.dataSource);
-    const cookieA = await iniciarSesion(e2e.app, adminA);
+  it('un administrador también toma cursos, aunque no opere su propia sucursal; el superusuario no (403)', async () => {
+    const admin = await crearAdministrador(e2e.dataSource);
+    const curso = await cursoPublicado({ tipo: 'SUCURSAL', sucursalId: admin.sucursalId });
+    const cookie = await iniciarSesion(e2e.app, admin);
+    expect((await misCursos(cookie)).data.map((c: { id: string }) => c.id)).toEqual([curso.id]);
+    await http().get(`/api/v1/mis-cursos/${curso.id}`).set('Cookie', cookie).expect(200);
+    //tomarlo no le da acceso a administrarlo
+    await http().get(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', cookie).expect(403);
     await http().get('/api/v1/mis-cursos').set('Cookie', superCookie).expect(403);
-    await http().get('/api/v1/mis-cursos').set('Cookie', cookieA).expect(403);
   });
 });

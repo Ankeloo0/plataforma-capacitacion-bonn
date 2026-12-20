@@ -2,16 +2,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import {
-  crearArea,
-  crearContenidoMinimo,
-  crearCurso,
-  crearDosSucursales,
-  crearEmpleado,
-  crearMarca,
-  crearSucursal,
-  obtenerSuperusuario,
-} from './e2e/fabricas.js';
+import { crearContenidoMinimo, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, PUESTOS, SUCURSALES, vigentes } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 describe('Cursos del administrador con destinos', () => {
@@ -44,12 +35,11 @@ describe('Cursos del administrador con destinos', () => {
 
   const ver = (cursoId: string, cookie: string) => http().get(`/api/v1/cursos/${cursoId}`).set('Cookie', cookie);
 
-  const listar = async (cookie: string, query: Record<string, string> = {}) =>
+  const listar = async (cookie: string, query: Record<string, string | number> = {}) =>
     ((await http().get('/api/v1/cursos').query(query).set('Cookie', cookie).expect(200)).body.data as { id: string }[]).map((c) => c.id);
 
   it('el administrador agrega un destino para su área de Ventas en un curso de marca, sin editarlo ni crear destinos de marca', async () => {
     const { marca, sucursalA, adminA } = await crearDosSucursales(e2e.dataSource);
-    const ventas = await crearArea(e2e.dataSource, { nombre: 'Ventas' });
     const curso = await cursoConContenido();
     await agregar(curso.id, { tipo: 'MARCA', marcaId: marca.id }).expect(201);
     await http().post(`/api/v1/cursos/${curso.id}/publicar`).set('Cookie', superCookie).expect(200);
@@ -58,7 +48,7 @@ describe('Cursos del administrador con destinos', () => {
     expect(await listar(cookieA)).toContain(curso.id);
     expect((await ver(curso.id, cookieA).expect(200)).body).toMatchObject({ puedeEditar: false, puedePublicar: false, puedeArchivar: false });
 
-    await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id, areaId: ventas.id }, cookieA).expect(201);
+    await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id, areaId: PUESTOS.vendedor.areaId }, cookieA).expect(201);
     const { actualizadoEn } = (await ver(curso.id, cookieA)).body;
     expect(
       (await http().patch(`/api/v1/cursos/${curso.id}`).set('Cookie', cookieA).send({ titulo: 'Otro', actualizadoEn }).expect(403)).body.code,
@@ -77,14 +67,16 @@ describe('Cursos del administrador con destinos', () => {
 
   it('otro administrador edita y publica un curso cuyos destinos son todos de sus sucursales', async () => {
     const { sucursalA, sucursalB, adminA } = await crearDosSucursales(e2e.dataSource);
-    await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
     const curso = await cursoConContenido();
     await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201);
     const cookieA = await iniciarSesion(e2e.app, adminA);
 
     expect((await ver(curso.id, cookieA)).body).toMatchObject({ puedeEditar: true, puedePublicar: true, puedeEliminar: true });
     const publicado = await http().post(`/api/v1/cursos/${curso.id}/publicar`).set('Cookie', cookieA).expect(200);
-    expect(publicado.body).toMatchObject({ estado: 'PUBLICADO', empleadosNuevos: 1 });
+    expect(publicado.body).toMatchObject({
+      estado: 'PUBLICADO',
+      empleadosNuevos: (await vigentes(e2e.app, (p) => p.idSucursal === sucursalA.id)).length,
+    });
 
     //el superusuario lo comparte con otra sucursal: ya no es solo suyo
     await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalB.id }).expect(201);
@@ -123,17 +115,17 @@ describe('Cursos del administrador con destinos', () => {
   it('agregar un destino a un curso publicado dice a cuántos empleados les llegó por primera vez', async () => {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
     const uno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-    await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
     const curso = await cursoConContenido();
     await http().post(`/api/v1/cursos/${curso.id}/publicar`).set('Cookie', superCookie).expect(200);
 
-    expect((await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201)).body.empleadosNuevos).toBe(2);
-    expect((await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: uno.empleadoId }).expect(201)).body.empleadosNuevos).toBe(0);
+    expect((await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201)).body.empleadosNuevos).toBe(
+      (await vigentes(e2e.app, (p) => p.idSucursal === sucursalA.id)).length,
+    );
+    expect((await agregar(curso.id, { tipo: 'EMPLEADO', sabUsuarioId: uno.sabUsuarioId }).expect(201)).body.empleadosNuevos).toBe(0);
   });
 
   it('advierte qué empleados reciben el curso por más de un destino, sin impedirlo', async () => {
     const { marca, sucursalA, sucursalB, adminA } = await crearDosSucursales(e2e.dataSource);
-    const uno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
     const otro = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
     const curso = await cursoConContenido();
     const repetidos = async (cookie = superCookie) =>
@@ -143,36 +135,35 @@ describe('Cursos del administrador con destinos', () => {
     expect(await repetidos()).toEqual({ total: 0, empleados: [] });
 
     const deSucursal = (await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }).expect(201)).body;
-    await agregar(curso.id, { tipo: 'EMPLEADO', empleadoId: otro.empleadoId }).expect(201);
+    await agregar(curso.id, { tipo: 'EMPLEADO', sabUsuarioId: otro.sabUsuarioId }).expect(201);
     const todos = await repetidos();
-    expect(todos.total).toBe(2);
-    expect(todos.empleados).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: uno.empleadoId, destinoIds: [deMarca.id, deSucursal.id] })]),
-    );
+    const enA = await vigentes(e2e.app, (p) => p.idSucursal === sucursalA.id);
+    expect(todos.total).toBe(enA.length + 1);
+    expect(todos.empleados).toHaveLength(50);
+    expect(todos.empleados).toContainEqual(expect.objectContaining({ destinoIds: [deMarca.id, deSucursal.id] }));
 
     //el administrador solo ve a los de sus sucursales
     const cookieA = await iniciarSesion(e2e.app, adminA);
-    expect((await repetidos(cookieA)).empleados.map((e: { id: string }) => e.id)).toEqual([uno.empleadoId]);
+    expect((await repetidos(cookieA)).total).toBe(enA.length);
 
     //al retirar el destino repetido, la advertencia desaparece para ese empleado
     await http().delete(`/api/v1/destinos/${deSucursal.id}`).set('Cookie', superCookie).expect(204);
-    expect((await repetidos()).empleados.map((e: { id: string }) => e.id)).toEqual([otro.empleadoId]);
+    expect((await repetidos()).empleados.map((e: { sabUsuarioId: number }) => e.sabUsuarioId)).toEqual([otro.sabUsuarioId]);
   });
 
   it('filtra el listado por la marca o la sucursal a la que llegan sus destinos', async () => {
     const { marca, empresaA, sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const kia = await crearMarca(e2e.dataSource, { nombre: 'Kia' });
-    const sucursalKia = await crearSucursal(e2e.dataSource, { empresaId: empresaA.id, marcaId: kia.id });
+    const { byd } = SUCURSALES;
     const deMarca = await crearCurso(e2e.dataSource);
-    const deKia = await crearCurso(e2e.dataSource);
+    const deByd = await crearCurso(e2e.dataSource);
     const deEmpresa = await crearCurso(e2e.dataSource);
     await crearCurso(e2e.dataSource);
     await agregar(deMarca.id, { tipo: 'MARCA', marcaId: marca.id }).expect(201);
-    await agregar(deKia.id, { tipo: 'SUCURSAL', sucursalId: sucursalKia.id }).expect(201);
+    await agregar(deByd.id, { tipo: 'SUCURSAL', sucursalId: byd.id }).expect(201);
     await agregar(deEmpresa.id, { tipo: 'EMPRESA', empresaId: empresaA.id }).expect(201);
 
     expect((await listar(superCookie, { marcaId: marca.id })).sort()).toEqual([deMarca.id, deEmpresa.id].sort());
-    expect((await listar(superCookie, { marcaId: kia.id })).sort()).toEqual([deKia.id, deEmpresa.id].sort());
+    expect((await listar(superCookie, { marcaId: byd.marcaId })).sort()).toEqual([deByd.id, deEmpresa.id].sort());
     expect((await listar(superCookie, { sucursalId: sucursalA.id })).sort()).toEqual([deMarca.id, deEmpresa.id].sort());
   });
 

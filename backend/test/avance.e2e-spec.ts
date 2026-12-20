@@ -121,13 +121,13 @@ describe('Avance y desbloqueo de temas', () => {
     await consultar(cookie, m1).expect(204);
     await consultar(cookie, m1).expect(204);
     await completar(cookie, m1).expect(204);
-    const [antes] = await e2e.dataSource.query(`SELECT * FROM progreso_materiales WHERE empleado_id = $1`, [empleado.empleadoId]);
+    const [antes] = await e2e.dataSource.query(`SELECT * FROM progreso_materiales WHERE empleado_id = $1`, [empleado.id]);
     expect(antes.total_consultas).toBe(2);
     expect(antes.ultima_consulta_en.getTime()).toBeGreaterThanOrEqual(antes.primera_consulta_en.getTime());
     expect(antes.completado_en).not.toBeNull();
 
     await completar(cookie, m1).expect(204);
-    const [despues] = await e2e.dataSource.query(`SELECT completado_en FROM progreso_materiales WHERE empleado_id = $1`, [empleado.empleadoId]);
+    const [despues] = await e2e.dataSource.query(`SELECT completado_en FROM progreso_materiales WHERE empleado_id = $1`, [empleado.id]);
     expect(despues.completado_en).toEqual(antes.completado_en);
   });
 

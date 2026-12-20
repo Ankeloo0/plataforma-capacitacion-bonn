@@ -10,7 +10,7 @@ import { PaginatedResponseDto } from '../src/common/dto/paginated-response.dto.j
 import { PaginationQueryDto } from '../src/common/dto/pagination-query.dto.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearEmpresa } from './e2e/fabricas.js';
+import { crearAdministrador, crearCurso } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 // Controlador que solo existe en esta prueba, para ejercitar las piezas comunes a traves de HTTP.
@@ -25,13 +25,11 @@ class PruebaController {
   }
 
   @Public()
-  @Post('empresa-duplicada')
-  async empresaDuplicada() {
-    const [{ creado_por }] = await this.dataSource.query('SELECT creado_por FROM empresas LIMIT 1');
-    await this.dataSource.query(
-      `INSERT INTO empresas (nombre, prefijo_folio, creado_por) VALUES ('grupo centro', 'GC2', $1)`,
-      [creado_por],
-    );
+  @Post('destino-duplicado')
+  async destinoDuplicado() {
+    const insertar = `INSERT INTO cursos_destinos (curso_id, tipo, creado_por) SELECT id, 'TODOS', creado_por FROM cursos LIMIT 1`;
+    await this.dataSource.query(insertar);
+    await this.dataSource.query(insertar);
   }
 
   @Roles(ROLES.ADMIN)
@@ -75,14 +73,14 @@ describe('Piezas comunes a través de HTTP', () => {
   });
 
   it('traduce un duplicado de PostgreSQL a 409 con su código (AllExceptionsFilter)', async () => {
-    await crearEmpresa(e2e.dataSource, { nombre: 'Grupo Centro' });
+    await crearCurso(e2e.dataSource);
 
-    const respuesta = await http().post('/api/v1/prueba/empresa-duplicada').expect(409);
+    const respuesta = await http().post('/api/v1/prueba/destino-duplicado').expect(409);
     expect(respuesta.body).toEqual({
       statusCode: 409,
       error: 'CONFLICT',
-      message: 'Ya existe una empresa con ese nombre.',
-      code: 'EMPRESA_NOMBRE_DUPLICADO',
+      message: expect.any(String),
+      code: 'DESTINO_DUPLICADO',
     });
   });
 

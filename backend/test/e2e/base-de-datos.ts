@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { DataSource, type MigrationInterface } from 'typeorm';
+import { personasUsadas } from './personas-sab.js';
 
 // Vite reune todas las migraciones escritas en TypeScript; no hace falta compilar antes de probar.
 const modulosMigraciones = import.meta.glob<Record<string, new () => MigrationInterface>>(
@@ -74,6 +75,7 @@ const TABLAS_DE_DATOS = [
 ];
 
 export async function limpiarBase(ds: DataSource): Promise<void> {
+  personasUsadas.clear();
   await ds.query(`TRUNCATE ${TABLAS_DE_DATOS.join(', ')} RESTART IDENTITY CASCADE`);
   //restart identity no la alcanza, porque no es de ninguna columna
   await ds.query(`ALTER SEQUENCE seq_folio_certificado RESTART`);

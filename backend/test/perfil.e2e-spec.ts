@@ -2,7 +2,7 @@ import request from 'supertest';
 import sharp from 'sharp';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
+import { crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 const imagen = (formato: 'png' | 'jpeg') =>
@@ -26,36 +26,34 @@ describe('Mi perfil y foto', () => {
   });
 
   it('muestra el perfil del administrador con sus sucursales; sin foto, fotoUrl es null', async () => {
-    const { adminA, sucursalA, empresaA, marca } = await crearDosSucursales(e2e.dataSource);
+    const { adminA, sucursalA, empresaA } = await crearDosSucursales(e2e.dataSource);
     const cookie = await iniciarSesion(e2e.app, adminA);
 
     const respuesta = await http().get('/api/v1/perfil').set('Cookie', cookie).expect(200);
     expect(respuesta.body).toMatchObject({
       numeroEmpleado: adminA.numeroEmpleado,
-      empresa: { id: adminA.empresaId },
       rol: 'ADMIN',
       sucursales: [
-        { id: sucursalA.id, nombre: 'Sucursal A', empresa: { id: empresaA.id }, marca: { id: marca.id, nombre: marca.nombre } },
+        { id: sucursalA.id, nombre: 'Volkswagen Bonn Oaxaca', empresa: { id: empresaA.id }, marca: { nombre: 'Volkswagen' } },
       ],
-      sucursal: null,
+      //donde trabaja, aunque no la opere
+      sucursal: { id: adminA.sucursalId },
       fotoUrl: null,
     });
   });
 
   it('muestra al empleado su sucursal, su empresa, su marca y sus datos laborales', async () => {
     const { sucursalA, empresaA } = await crearDosSucursales(e2e.dataSource);
-    const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, numeroEmpleado: '1024' });
+    const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
     const cookie = await iniciarSesion(e2e.app, empleado);
 
     const respuesta = await http().get('/api/v1/perfil').set('Cookie', cookie).expect(200);
     expect(respuesta.body).toMatchObject({
       rol: 'EMPLEADO',
-      numeroEmpleado: '1024',
-      empresa: { id: empresaA.id, nombre: empresaA.nombre },
+      numeroEmpleado: empleado.numeroEmpleado,
       permisos: [],
       sucursales: [],
-      sucursal: { id: sucursalA.id, empresa: { id: empresaA.id, nombre: empresaA.nombre } },
-      empleado: { fechaIngreso: '2026-01-15', puesto: { id: empleado.puestoId } },
+      sucursal: { id: sucursalA.id, empresa: { id: empresaA.id, nombre: 'Automotriz Bonn' }, marca: { nombre: 'Volkswagen' } },
     });
   });
 
@@ -92,14 +90,15 @@ describe('Mi perfil y foto', () => {
     await http().get(fotoUrl).expect(401);
   });
 
-  it('la foto de un administrador solo la ven él y el superusuario', async () => {
+  it('la foto de un administrador la ven sus compañeros de sucursal, y no las sucursales que dirige', async () => {
     const { adminA, sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const otroAdmin = await crearAdministrador(e2e.dataSource, { permisos: ['EMPLEADOS_VER'], sucursalIds: [sucursalA.id] });
+    const companero = await iniciarSesion(e2e.app, await crearEmpleado(e2e.dataSource, { sucursalId: adminA.sucursalId }));
+    const dirigido = await iniciarSesion(e2e.app, await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id }));
     const cookieA = await iniciarSesion(e2e.app, adminA);
     const subida = await http().put('/api/v1/perfil/foto').set('Cookie', cookieA).attach('foto', await imagen('png'), 'a.png').expect(200);
 
-    const cookieOtro = await iniciarSesion(e2e.app, otroAdmin);
-    await http().get(subida.body.fotoUrl).set('Cookie', cookieOtro).expect(404);
+    await http().get(subida.body.fotoUrl).set('Cookie', companero).expect(200);
+    await http().get(subida.body.fotoUrl).set('Cookie', dirigido).expect(404);
   });
 
   it('al cambiar la foto borra la anterior; al quitarla vuelve a las iniciales', async () => {
@@ -139,17 +138,5 @@ describe('Mi perfil y foto', () => {
       .attach('foto', Buffer.alloc(5 * 1024 * 1024 + 1), 'enorme.png')
       .expect(413);
     expect(respuesta.body.code).toBe('ARCHIVO_DEMASIADO_GRANDE');
-  });
-
-  it('el superusuario carga la foto de un administrador', async () => {
-    const { adminA } = await crearDosSucursales(e2e.dataSource);
-    const superCookie = await iniciarSesion(e2e.app, (await obtenerSuperusuario(e2e.dataSource)));
-
-    const respuesta = await http()
-      .put(`/api/v1/administradores/${adminA.id}/foto`)
-      .set('Cookie', superCookie)
-      .attach('foto', await imagen('png'), 'admin.png')
-      .expect(200);
-    expect(respuesta.body.fotoUrl).not.toBeNull();
   });
 });

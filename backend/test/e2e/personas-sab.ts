@@ -18,6 +18,8 @@ export const PERSONAS = {
   dosRoles: persona(9018, 2),
   //sucursal 1
   empleado: persona(9001, 1),
+  //asesor de servicio en la sucursal 2
+  sucursal2: persona(9004, 1),
   //sucursal 6, fuera del alcance de admin
   empleadoDeOtraEmpresa: persona(9011, 3),
   deBaja: persona(9003, 1),
@@ -28,7 +30,8 @@ export const PERSONAS = {
 //su fila en usuarios, con los permisos que se le marcan
 export async function crearUsuario(ds: DataSource, { sabUsuarioId }: PersonaPrueba, permisos: Permiso[] = []): Promise<string> {
   const [{ id }]: { id: string }[] = await ds.query(
-    `INSERT INTO usuarios (sab_usuario_id, es_superusuario) VALUES ($1, $2) RETURNING id`,
+    `INSERT INTO usuarios (sab_usuario_id, es_superusuario) VALUES ($1, $2)
+     ON CONFLICT (sab_usuario_id) DO UPDATE SET es_superusuario = excluded.es_superusuario RETURNING id`,
     [sabUsuarioId, sabUsuarioId === PERSONAS.superusuario.sabUsuarioId],
   );
   for (const permiso of permisos) {
@@ -36,3 +39,6 @@ export async function crearUsuario(ds: DataSource, { sabUsuarioId }: PersonaPrue
   }
   return id;
 }
+
+//las que ya tomo la prueba en curso; limpiarBase las libera
+export const personasUsadas = new Set<number>();

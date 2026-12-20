@@ -221,7 +221,7 @@ describe('Temas y materiales', () => {
     });
 
     it('editar un tema exige el actualizadoEn que se leyó y marca el curso como modificado', async () => {
-      const { cookie, cursoId } = await creadorConCurso();
+      const { admin, cookie, cursoId } = await creadorConCurso();
       const tema = await crearTema(cookie, cursoId);
 
       const editado = await http()
@@ -239,7 +239,7 @@ describe('Temas y materiales', () => {
       expect(tarde.body.code).toBe('CURSO_MODIFICADO');
 
       const curso = await http().get(`/api/v1/cursos/${cursoId}`).set('Cookie', cookie).expect(200);
-      expect(curso.body.actualizadoPor).toBe('Usuario Pruebas');
+      expect(curso.body.actualizadoPor).toBe(admin.nombre);
     });
 
     it('eliminar un tema borra sus materiales y sus archivos del disco', async () => {

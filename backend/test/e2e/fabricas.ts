@@ -1,26 +1,28 @@
+import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { createConnection, type RowDataPacket } from 'mysql2/promise';
 import type { DataSource } from 'typeorm';
 import { TODOS_LOS_PERMISOS, type Permiso } from '../../src/common/constants/permisos.js';
-import { ROLES, type Rol, type RolConPermisos } from '../../src/common/constants/roles.js';
+import { ROLES, type RolConPermisos } from '../../src/common/constants/roles.js';
+import { type AccesoCapacitacion, type PersonaSab, SabRepository } from '../../src/modules/sab/sab.repository.js';
+import { crearUsuario, PERSONAS, personasUsadas, type PersonaPrueba } from './personas-sab.js';
 
-// Fabricas de datos de prueba con valores unicos, para que cada prueba solo indique lo que le importa.
-// Usan SQL directo para no depender de las reglas de los services que se estan probando.
+// Fabricas de datos de prueba. Las personas son de la SAB simulada (infra/dev/sab); los cursos se insertan
+// con SQL directo, para no depender de las reglas de los services que se estan probando.
 
-// Hash bcrypt (costo 4, solo para pruebas) de PASSWORD_PRUEBA
-export const PASSWORD_PRUEBA = 'Prueba123';
-const HASH_PRUEBA = '$2b$04$xAzTfyG5dWFd/3qbSGKCTuPpCoMJkKJDry..l8dONVkkXtgy6Fx4i';
+// Puestos de la SAB simulada, con su departamento. En la sucursal 1 hay jefes y vendedores; en la 2,
+// vendedores; en la 4, asesores
+export const PUESTOS = {
+  jefe: { id: 2, nombre: 'Jefe de taller', areaId: 1 },
+  asesor: { id: 3, nombre: 'Asesor de servicio', areaId: 1 },
+  vendedor: { id: 5, nombre: 'Asesor de ventas', areaId: 2 },
+};
 
-//empresa y numero son los datos de acceso de los tres roles
-export interface UsuarioCreado {
+export interface UsuarioCreado extends PersonaPrueba {
+  //su fila en usuarios
   id: string;
-  rol: Rol;
-  sucursalId: string | null;
-  empresaId: string;
-  numeroEmpleado: string;
-}
-
-interface Registro {
-  id: string;
+  sucursalId: number;
+  puestoId: number;
   nombre: string;
 }
 
@@ -28,161 +30,89 @@ function sufijo(): string {
   return randomUUID().slice(0, 8);
 }
 
-const COLUMNAS_USUARIO = `id, rol, sucursal_id AS "sucursalId", empresa_id AS "empresaId", numero_empleado AS "numeroEmpleado"`;
+// Dos sucursales de empresas distintas que venden la misma marca, y una de otra marca
+export const SUCURSALES = {
+  bonn: { id: 1, empresaId: 1, marcaId: 1 },
+  dorada: { id: 4, empresaId: 2, marcaId: 1 },
+  byd: { id: 3, empresaId: 1, marcaId: 3 },
+};
 
-function numeroNuevo(): string {
-  return sufijo().slice(0, 6).toUpperCase();
+// SAB es de solo lectura: los roles y sucursales de los administradores de prueba se dan aqui.
+// La lectura real se prueba en sab-lecturas.e2e-spec.ts
+const accesos = new Map<number, AccesoCapacitacion>();
+// eslint-disable-next-line typescript/unbound-method
+const leerAcceso = SabRepository.prototype.leerAcceso;
+SabRepository.prototype.leerAcceso = function (this: SabRepository, idUsuario) {
+  const dado = accesos.get(idUsuario);
+  return dado ? Promise.resolve(dado) : leerAcceso.call(this, idUsuario);
+};
+
+// Una persona activa de esa sucursal que la prueba en curso no haya usado
+async function tomarPersona(sucursalId: number, puestoId?: number) {
+  const sab = await createConnection({
+    host: process.env.SAB_DB_HOST,
+    port: Number(process.env.SAB_DB_PORT),
+    database: process.env.SAB_DB_NAME,
+    user: process.env.SAB_DB_USER,
+    password: process.env.SAB_DB_PASSWORD,
+    ssl: { rejectUnauthorized: false },
+  });
+  const [filas] = await sab.query<RowDataPacket[]>(
+    `SELECT u.idUsuario, u.noEmpleado, CONCAT_WS(' ', u.nombres, u.apellidoPaterno, u.apellidoMaterno) AS nombre, up.idPuesto, s.idEmpresa FROM tb_user u
+     JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
+     JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
+     WHERE u.idUsuario <= 2000 AND u.estatus = 'A' AND up.estatus = 'A' AND up.idSucursal = ? ${puestoId ? 'AND up.idPuesto = ?' : ''}
+     ORDER BY u.idUsuario`,
+    [sucursalId, puestoId],
+  );
+  await sab.end();
+  const libre = filas.find((f) => !personasUsadas.has(f.idUsuario as number));
+  if (!libre) throw new Error(`No quedan personas de prueba en la sucursal ${sucursalId}`);
+  personasUsadas.add(libre.idUsuario as number);
+  accesos.delete(libre.idUsuario as number);
+  return {
+    sabUsuarioId: libre.idUsuario as number,
+    numeroEmpleado: String(libre.noEmpleado),
+    empresaId: libre.idEmpresa as number,
+    puestoId: libre.idPuesto as number,
+    nombre: libre.nombre as string,
+    sucursalId,
+  };
 }
 
-//como el seed: el superusuario, despues su empresa y al final su numero
-export async function obtenerSuperusuario(ds: DataSource): Promise<UsuarioCreado> {
-  const [existente] = await ds.query(`SELECT ${COLUMNAS_USUARIO} FROM usuarios WHERE rol = $1`, [ROLES.SUPERUSUARIO]);
-  if (existente) return existente;
-
-  const [{ id }] = await ds.query(
-    `INSERT INTO usuarios (rol, password_hash, nombres, apellido_paterno, debe_cambiar_password)
-     VALUES ($1, $2, 'Superusuario', 'Pruebas', false)
-     RETURNING id`,
-    [ROLES.SUPERUSUARIO, HASH_PRUEBA],
-  );
-  const [empresa] = await ds.query(
-    `INSERT INTO empresas (nombre, prefijo_folio, creado_por) VALUES ($1, $2, $3) RETURNING id`,
-    [`Empresa del superusuario ${sufijo()}`, `S${sufijo().slice(0, 5).toUpperCase()}`, id],
-  );
-  const [creado] = await ds.query(
-    `UPDATE usuarios SET empresa_id = $1, numero_empleado = '1' WHERE id = $2 RETURNING ${COLUMNAS_USUARIO}`,
-    [empresa.id, id],
-  );
-  return creado[0];
+export async function obtenerSuperusuario(ds: DataSource): Promise<PersonaPrueba & { id: string }> {
+  const [existente]: { id: string }[] = await ds.query(`SELECT id FROM usuarios WHERE es_superusuario`);
+  return { ...PERSONAS.superusuario, id: existente?.id ?? (await crearUsuario(ds, PERSONAS.superusuario)) };
 }
 
-export async function crearEmpresa(
-  ds: DataSource,
-  datos: { nombre?: string; prefijoFolio?: string; activo?: boolean } = {},
-): Promise<Registro & { prefijoFolio: string }> {
-  const superusuario = await obtenerSuperusuario(ds);
-  const [empresa] = await ds.query(
-    `INSERT INTO empresas (nombre, prefijo_folio, activo, creado_por) VALUES ($1, $2, $3, $4)
-     RETURNING id, nombre, prefijo_folio AS "prefijoFolio"`,
-    [
-      datos.nombre ?? `Empresa ${sufijo()}`,
-      datos.prefijoFolio ?? `P${sufijo().slice(0, 5).toUpperCase()}`,
-      datos.activo ?? true,
-      superusuario.id,
-    ],
-  );
-  return empresa;
-}
-
-export async function crearMarca(ds: DataSource, datos: { nombre?: string; activo?: boolean } = {}): Promise<Registro> {
-  const superusuario = await obtenerSuperusuario(ds);
-  const [marca] = await ds.query(
-    `INSERT INTO marcas (nombre, activo, creado_por) VALUES ($1, $2, $3) RETURNING id, nombre`,
-    [datos.nombre ?? `Marca ${sufijo()}`, datos.activo ?? true, superusuario.id],
-  );
-  return marca;
-}
-
-export async function crearSucursal(
-  ds: DataSource,
-  datos: { empresaId: string; marcaId?: string; nombre?: string; activo?: boolean },
-): Promise<Registro & { empresaId: string; marcaId: string }> {
-  const superusuario = await obtenerSuperusuario(ds);
-  const marcaId = datos.marcaId ?? (await crearMarca(ds)).id;
-  const [sucursal] = await ds.query(
-    `INSERT INTO sucursales (empresa_id, marca_id, nombre, activo, creado_por) VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, nombre, empresa_id AS "empresaId", marca_id AS "marcaId"`,
-    [datos.empresaId, marcaId, datos.nombre ?? `Sucursal ${sufijo()}`, datos.activo ?? true, superusuario.id],
-  );
-  return sucursal;
-}
-
-async function insertarUsuario(
-  ds: DataSource,
-  datos: {
-    rol: Exclude<Rol, 'SUPERUSUARIO'>;
-    sucursalId: string | null;
-    empresaId: string;
-    numeroEmpleado?: string;
-    debeCambiarPassword?: boolean;
-  },
-): Promise<UsuarioCreado> {
-  const superusuario = await obtenerSuperusuario(ds);
-  const [usuario] = await ds.query(
-    `INSERT INTO usuarios (rol, sucursal_id, empresa_id, numero_empleado, password_hash, nombres, apellido_paterno,
-                           debe_cambiar_password, creado_por)
-     VALUES ($1, $2, $3, $4, $5, 'Usuario', 'Pruebas', $6, $7)
-     RETURNING ${COLUMNAS_USUARIO}`,
-    [
-      datos.rol,
-      datos.sucursalId,
-      datos.empresaId,
-      datos.numeroEmpleado ?? numeroNuevo(),
-      HASH_PRUEBA,
-      datos.debeCambiarPassword ?? false,
-      superusuario.id,
-    ],
-  );
-  return usuario;
-}
-
-// Por defecto, sin permisos ni sucursales, como al darlo de alta, y en la empresa del superusuario
+// Por defecto, sin permisos ni sucursales, como al darle el rol en SAB. Trabaja en la sucursal 8, que ninguna prueba dirige
 export async function crearAdministrador(
   ds: DataSource,
-  datos: {
-    empresaId?: string;
-    numeroEmpleado?: string;
-    debeCambiarPassword?: boolean;
-    permisos?: Permiso[];
-    sucursalIds?: string[];
-    rol?: RolConPermisos;
-  } = {},
+  datos: { permisos?: Permiso[]; sucursalIds?: number[]; rol?: RolConPermisos } = {},
 ): Promise<UsuarioCreado> {
-  const empresaId = datos.empresaId ?? (await obtenerSuperusuario(ds)).empresaId;
-  const admin = await insertarUsuario(ds, { ...datos, empresaId, rol: datos.rol ?? ROLES.ADMIN, sucursalId: null });
-  await darAcceso(ds, admin.id, datos.permisos ?? [], datos.sucursalIds ?? []);
-  return admin;
+  const persona = await tomarPersona(8);
+  accesos.set(persona.sabUsuarioId, { roles: [datos.rol ?? ROLES.ADMIN], idsSucursales: datos.sucursalIds ?? [] });
+  return { ...persona, id: await crearUsuario(ds, persona, datos.permisos) };
 }
 
-async function darAcceso(ds: DataSource, adminId: string, permisos: Permiso[], sucursalIds: string[]): Promise<void> {
-  const superusuario = await obtenerSuperusuario(ds);
-  for (const permiso of permisos) {
-    await ds.query(`INSERT INTO usuarios_permisos (usuario_id, permiso, creado_por) VALUES ($1, $2, $3)`, [
-      adminId,
-      permiso,
-      superusuario.id,
-    ]);
-  }
-  for (const sucursalId of sucursalIds) {
-    await ds.query(`INSERT INTO administradores_sucursales (usuario_id, sucursal_id, creado_por) VALUES ($1, $2, $3)`, [
-      adminId,
-      sucursalId,
-      superusuario.id,
-    ]);
-  }
+export async function crearEmpleado(ds: DataSource, datos: { sucursalId: number; puestoId?: number }): Promise<UsuarioCreado> {
+  const persona = await tomarPersona(datos.sucursalId, datos.puestoId);
+  return { ...persona, id: await crearUsuario(ds, persona) };
 }
 
-export async function crearArea(ds: DataSource, datos: { nombre?: string; activo?: boolean } = {}): Promise<Registro> {
-  const superusuario = await obtenerSuperusuario(ds);
-  const [area] = await ds.query(
-    `INSERT INTO areas (nombre, activo, creado_por) VALUES ($1, $2, $3) RETURNING id, nombre`,
-    [datos.nombre ?? `Area ${sufijo()}`, datos.activo ?? true, superusuario.id],
-  );
-  return area;
-}
-
-export async function crearPuesto(
-  ds: DataSource,
-  datos: { areaId?: string; nombre?: string; activo?: boolean } = {},
-): Promise<Registro & { areaId: string }> {
-  const superusuario = await obtenerSuperusuario(ds);
-  const areaId = datos.areaId ?? (await crearArea(ds)).id;
-  const [puesto] = await ds.query(
-    `INSERT INTO puestos (area_id, nombre, activo, creado_por) VALUES ($1, $2, $3, $4)
-     RETURNING id, nombre, area_id AS "areaId"`,
-    [areaId, datos.nombre ?? `Puesto ${sufijo()}`, datos.activo ?? true, superusuario.id],
-  );
-  return puesto;
+// Escenario base de alcance: dos sucursales de empresas distintas con la misma marca, y un
+// administrador con todos los permisos en cada una
+export async function crearDosSucursales(ds: DataSource) {
+  const { bonn, dorada } = SUCURSALES;
+  return {
+    marca: { id: bonn.marcaId },
+    empresaA: { id: bonn.empresaId },
+    empresaB: { id: dorada.empresaId },
+    sucursalA: bonn,
+    sucursalB: dorada,
+    adminA: await crearAdministrador(ds, { permisos: TODOS_LOS_PERMISOS, sucursalIds: [bonn.id] }),
+    adminB: await crearAdministrador(ds, { permisos: TODOS_LOS_PERMISOS, sucursalIds: [dorada.id] }),
+  };
 }
 
 // Curso en borrador; por defecto lo crea el superusuario
@@ -233,36 +163,8 @@ export async function crearEvaluacionFinal(ds: DataSource, cursoId: string): Pro
   return { id: evaluacion.id, preguntaId: pregunta.id };
 }
 
-export interface EmpleadoCreado extends UsuarioCreado {
-  empleadoId: string;
-  puestoId: string;
-}
-
-// La empresa del empleado es la de su sucursal
-export async function crearEmpleado(
-  ds: DataSource,
-  datos: { sucursalId: string; numeroEmpleado?: string; puestoId?: string; debeCambiarPassword?: boolean },
-): Promise<EmpleadoCreado> {
-  const [{ empresa_id: empresaId }] = await ds.query(`SELECT empresa_id FROM sucursales WHERE id = $1`, [datos.sucursalId]);
-  const usuario = await insertarUsuario(ds, { ...datos, empresaId, rol: ROLES.EMPLEADO });
-  const superusuario = await obtenerSuperusuario(ds);
-  const puestoId = datos.puestoId ?? (await crearPuesto(ds)).id;
-  const [empleado] = await ds.query(
-    `INSERT INTO empleados (usuario_id, puesto_id, fecha_ingreso, creado_por) VALUES ($1, $2, '2026-01-15', $3) RETURNING id`,
-    [usuario.id, puestoId, superusuario.id],
-  );
-  return { ...usuario, empleadoId: empleado.id, puestoId };
-}
-
-// Escenario base de alcance: dos empresas con una sucursal cada una y un
-// administrador con todos los permisos en cada sucursal. Las dos sucursales venden la misma marca.
-export async function crearDosSucursales(ds: DataSource) {
-  const marca = await crearMarca(ds, { nombre: `Volkswagen ${sufijo()}` });
-  const empresaA = await crearEmpresa(ds, { nombre: `Empresa A ${sufijo()}` });
-  const empresaB = await crearEmpresa(ds, { nombre: `Empresa B ${sufijo()}` });
-  const sucursalA = await crearSucursal(ds, { empresaId: empresaA.id, marcaId: marca.id, nombre: 'Sucursal A' });
-  const sucursalB = await crearSucursal(ds, { empresaId: empresaB.id, marcaId: marca.id, nombre: 'Sucursal B' });
-  const adminA = await crearAdministrador(ds, { permisos: TODOS_LOS_PERMISOS, sucursalIds: [sucursalA.id] });
-  const adminB = await crearAdministrador(ds, { permisos: TODOS_LOS_PERMISOS, sucursalIds: [sucursalB.id] });
-  return { marca, empresaA, empresaB, sucursalA, sucursalB, adminA, adminB };
+// Las personas activas de SAB que cumplen la condicion, sin el superusuario: para comparar conteos
+export async function vigentes(app: INestApplication, cumple: (p: PersonaSab) => boolean = () => true): Promise<PersonaSab[]> {
+  const todas = await app.get(SabRepository).personasVigentes({ sinLimite: true, sucursalIds: [] });
+  return todas.filter((p) => p.idUsuario !== PERSONAS.superusuario.sabUsuarioId && cumple(p));
 }

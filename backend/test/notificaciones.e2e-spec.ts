@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { AsignacionesService } from '../src/modules/asignaciones/asignaciones.service.js';
+import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { NotificacionesService } from '../src/modules/notificaciones/notificaciones.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
@@ -105,9 +106,11 @@ describe('Avisos', () => {
   });
 
   it('un empleado que recibe el curso en la tarea nocturna también recibe su aviso', async () => {
-    const { sucursalA } = await crearDosSucursales(ds());
+    const nuevo = await crearEmpleado(ds(), { sucursalId: 1 });
+    const sab = e2e.app.get(SabRepository);
+    const todas = await sab.personasVigentes({ sinLimite: true, sucursalIds: [] });
+    vi.spyOn(sab, 'personasVigentes').mockResolvedValueOnce(todas.filter((p) => p.idUsuario !== nuevo.sabUsuarioId)).mockResolvedValueOnce(todas.filter((p) => p.idUsuario !== nuevo.sabUsuarioId));
     await publicarParaTodos('Seguridad');
-    const nuevo = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
     expect(await avisosEnBase(nuevo.id)).toEqual([]);
 
     await e2e.app.get(AsignacionesService).sincronizarTodo();
@@ -144,16 +147,6 @@ describe('Avisos', () => {
     ]);
   });
 
-  it('restablecer la contraseña le deja un aviso a quien la recibe', async () => {
-    const { sucursalA, adminA } = await crearDosSucursales(ds());
-    const empleado = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
-    await http().post(`/api/v1/usuarios/${empleado.id}/restablecer-password`).set('Cookie', superCookie).send({ passwordTemporal: 'Reinicio2026' }).expect(200);
-    await http().post(`/api/v1/usuarios/${adminA.id}/restablecer-password`).set('Cookie', superCookie).send({ passwordTemporal: 'Reinicio2026' }).expect(200);
-
-    expect((await avisosEnBase(empleado.id)).map((a) => a.tipo)).toEqual(['PASSWORD_RESTABLECIDA']);
-    expect((await avisosEnBase(adminA.id)).map((a) => a.tipo)).toEqual(['PASSWORD_RESTABLECIDA']);
-  });
-
   it('cada quien ve y marca solo los suyos; el superusuario no tiene avisos y quien entra como el empleado solo los ve', async () => {
     const { sucursalA, adminA } = await crearDosSucursales(ds());
     const empleado = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
@@ -166,10 +159,11 @@ describe('Avisos', () => {
     expect(respuesta.body.code).toBe('NOTIFICACION_NO_ENCONTRADA');
     expect(await noLeidas(cookie)).toBe(1);
 
-    expect(await avisos(await iniciarSesion(e2e.app, adminA))).toEqual([]);
+    //el administrador tambien lo recibe: solo ve el suyo
+    expect(await avisos(await iniciarSesion(e2e.app, adminA))).toHaveLength(1);
     await http().get('/api/v1/notificaciones').set('Cookie', superCookie).expect(403);
 
-    const comoEmpleado = cookieDe((await http().post(`/api/v1/auth/entrar-como/${empleado.empleadoId}`).set('Cookie', superCookie).expect(200)).headers['set-cookie']);
+    const comoEmpleado = cookieDe((await http().post(`/api/v1/auth/entrar-como/${empleado.sabUsuarioId}`).set('Cookie', superCookie).expect(200)).headers['set-cookie']);
     const [mio] = await avisos(comoEmpleado);
     await http().post(`/api/v1/notificaciones/${mio.id}/leer`).set('Cookie', comoEmpleado).expect(403);
     await http().post('/api/v1/notificaciones/leer-todas').set('Cookie', comoEmpleado).expect(403);
