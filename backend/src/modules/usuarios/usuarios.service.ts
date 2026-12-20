@@ -60,11 +60,16 @@ export class UsuariosService {
     return PerfilResponseDto.desde(cuenta, acceso, sucursales);
   }
 
-  //un administrador solo desbloquea a empleados de sus sucursales. Cualquier otro caso da 404
-  //para no revelar que la persona existe
-  async desbloquear(sabUsuarioId: number, actor: UsuarioSesion): Promise<void> {
+  //fuera de sus sucursales da 404, para no revelar que la persona existe
+  async personaEnAlcance(sabUsuarioId: number, actor: UsuarioSesion): Promise<PersonaSab> {
     const persona = await this.sab.buscarPersonaPorId(sabUsuarioId);
     if (!persona || !alcanceIncluye(actor.alcance, persona.idSucursal)) throw new NotFoundException(EMPLEADO_NO_ENCONTRADO);
+    return persona;
+  }
+
+  //un administrador solo desbloquea a empleados de sus sucursales. Cualquier otro caso da 404
+  async desbloquear(sabUsuarioId: number, actor: UsuarioSesion): Promise<void> {
+    await this.personaEnAlcance(sabUsuarioId, actor);
 
     //sin fila no hay nada que desbloquear
     const usuario = await this.usuariosRepository.buscarPorSabId(sabUsuarioId);

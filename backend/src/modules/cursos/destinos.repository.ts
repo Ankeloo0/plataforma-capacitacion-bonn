@@ -1,17 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type EntityManager, In, IsNull, Not, type Repository } from 'typeorm';
-import type { Rol } from '../../common/constants/roles.js';
-import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
-import { DESTINO_COINCIDE } from '../asignaciones/destino-coincide.js';
+import { DESTINO_COINCIDE, PERSONAS, personasComoJson } from '../asignaciones/personas.sql.js';
+import { type ElementoSab, nombreCompleto, type PersonaSab, SabRepository } from '../sab/sab.repository.js';
 import { CursoDestino, type TipoDestino } from './entities/curso-destino.entity.js';
 
 interface Ref {
-  id: string;
+  id: number;
   nombre: string;
 }
 
-//un destino con los nombres de lo que eligio quien lo creo y a cuantos empleados activos llega
+//un destino con los nombres que tiene en SAB lo que eligio quien lo creo y a cuantas personas llega
 export interface DestinoDetalle {
   id: string;
   cursoId: string;
@@ -19,76 +18,81 @@ export interface DestinoDetalle {
   empresa: Ref | null;
   marca: Ref | null;
   sucursal: (Ref & { empresa: string }) | null;
-  empleado: { id: string; nombre: string; numeroEmpleado: string; sucursalId: string } | null;
+  //sucursalId null = la persona ya no esta en SAB
+  empleado: { sabUsuarioId: number; nombre: string; numeroEmpleado: string; sucursalId: number | null } | null;
   area: Ref | null;
-  puesto: (Ref & { area: string }) | null;
+  puesto: Ref | null;
   diasParaCompletar: number | null;
   empleados: number;
   creadoEn: Date;
   creadoPor: string;
-  creadoPorRol: Rol;
+  deSuperusuario: boolean;
 }
 
 //un empleado al que el curso le llega por mas de un destino
 export interface EmpleadoRepetido {
-  id: string;
+  sabUsuarioId: number;
   nombre: string;
   numeroEmpleado: string;
   sucursal: string;
   destinoIds: string[];
 }
 
+interface FilaDestino {
+  id: string;
+  cursoId: string;
+  tipo: TipoDestino;
+  empresaId: number | null;
+  marcaId: number | null;
+  sucursalId: number | null;
+  sabUsuarioId: number | null;
+  areaId: number | null;
+  puestoId: number | null;
+  diasParaCompletar: number | null;
+  empleados: number;
+  creadoEn: Date;
+  creadoPorSabId: number;
+  deSuperusuario: boolean;
+}
+
+//SAB desactiva y no borra, asi que no deberia pasar
+const SIN_SAB = 'No disponible en SAB';
+
 @Injectable()
 export class DestinosRepository {
-  constructor(@InjectRepository(CursoDestino) private readonly repo: Repository<CursoDestino>) {}
+  constructor(
+    @InjectRepository(CursoDestino) private readonly repo: Repository<CursoDestino>,
+    private readonly sab: SabRepository,
+  ) {}
 
-  //los empleados se cuentan aunque el curso siga en borrador, asi se ve a cuantos llegara al publicarlo.
-  //el administrador solo cuenta los de sus sucursales
-  async listarPorCurso(cursoId: string, alcance: Alcance): Promise<DestinoDetalle[]> {
-    return this.consultar('d.curso_id = $1', [cursoId], alcance);
+  //de las personas recibidas se cuenta a cuantas llega, aunque el curso siga en borrador:
+  //asi se ve a cuantas llegara al publicarlo
+  listarPorCurso(cursoId: string, personas: PersonaSab[]): Promise<DestinoDetalle[]> {
+    return this.consultar('d.curso_id = $2', cursoId, personas);
   }
 
-  async buscarDetalle(id: string, alcance: Alcance): Promise<DestinoDetalle | null> {
-    const [destino] = await this.consultar('d.id = $1', [id], alcance);
+  async buscarDetalle(id: string, personas: PersonaSab[]): Promise<DestinoDetalle | null> {
+    const [destino] = await this.consultar('d.id = $2', id, personas);
     return destino ?? null;
   }
 
-  //empleados activos que reciben el curso por mas de un destino: los primeros del limite y el total.
-  //el administrador solo ve los de sus sucursales
-  async repetidos(cursoId: string, alcance: Alcance, limite: number): Promise<{ empleados: EmpleadoRepetido[]; total: number }> {
-    const enAlcance = alcance.sinLimite ? '' : 'AND s.id = ANY($3)';
-    const filas: (EmpleadoRepetido & { total: number })[] = await this.repo.query(
-      `WITH coinciden AS (
-         SELECT d.id AS destino_id, d.creado_en, e.id AS empleado_id
-         FROM cursos_destinos d
-         CROSS JOIN empleados e
-         JOIN usuarios u   ON u.id = e.usuario_id  AND u.activo
-         JOIN sucursales s ON s.id = u.sucursal_id AND s.activo
-         JOIN empresas m   ON m.id = s.empresa_id  AND m.activo
-         JOIN puestos p    ON p.id = e.puesto_id
-         WHERE d.curso_id = $1 AND ${DESTINO_COINCIDE} ${enAlcance}
-       )
-       SELECT e.id, u.numero_empleado AS "numeroEmpleado", s.nombre AS sucursal,
-              concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno) AS nombre,
-              array_agg(c.destino_id ORDER BY c.creado_en) AS "destinoIds",
-              count(*) OVER ()::int AS total
-       FROM coinciden c
-       JOIN empleados e  ON e.id = c.empleado_id
-       JOIN usuarios u   ON u.id = e.usuario_id
-       JOIN sucursales s ON s.id = u.sucursal_id
-       GROUP BY e.id, u.numero_empleado, s.nombre, u.nombres, u.apellido_paterno, u.apellido_materno
+  //de las personas recibidas, las que tienen el curso por mas de un destino: las primeras del limite y el total
+  async repetidos(cursoId: string, personas: PersonaSab[], limite: number): Promise<{ empleados: EmpleadoRepetido[]; total: number }> {
+    const filas: { sabUsuarioId: number; destinoIds: string[]; total: number }[] = await this.repo.query(
+      `WITH ${PERSONAS}
+       SELECT p.sab_usuario_id AS "sabUsuarioId", array_agg(d.id ORDER BY d.creado_en) AS "destinoIds", count(*) OVER ()::int AS total
+       FROM personas p JOIN cursos_destinos d ON d.curso_id = $2 AND ${DESTINO_COINCIDE}
+       GROUP BY p.sab_usuario_id, p.orden
        HAVING count(*) > 1
-       ORDER BY u.apellido_paterno, u.apellido_materno, u.nombres, e.id
-       LIMIT $2`,
-      alcance.sinLimite ? [cursoId, limite] : [cursoId, limite, alcance.sucursalIds],
+       ORDER BY p.orden
+       LIMIT $3`,
+      [personasComoJson(personas), cursoId, limite],
     );
-    const empleados = filas.map((f) => ({
-      id: f.id,
-      nombre: f.nombre,
-      numeroEmpleado: f.numeroEmpleado,
-      sucursal: f.sucursal,
-      destinoIds: f.destinoIds,
-    }));
+    const porId = new Map(personas.map((p) => [p.idUsuario, p]));
+    const empleados = filas.map(({ sabUsuarioId, destinoIds }) => {
+      const persona = porId.get(sabUsuarioId)!;
+      return { sabUsuarioId, nombre: nombreCompleto(persona), numeroEmpleado: String(persona.noEmpleado), sucursal: persona.sucursal, destinoIds };
+    });
     return { empleados, total: filas[0]?.total ?? 0 };
   }
 
@@ -109,82 +113,70 @@ export class DestinosRepository {
     return this.repo.existsBy({ cursoId, diasParaCompletar: Not(IsNull()) });
   }
 
-  //null si no existe; la tabla viene del codigo, nunca del cliente
-  async activoDe(tabla: 'empresas' | 'marcas' | 'sucursales', id: string): Promise<boolean | null> {
-    const [fila]: { activo: boolean }[] = await this.repo.query(`SELECT activo FROM ${tabla} WHERE id = $1`, [id]);
-    return fila ? fila.activo : null;
-  }
-
-  async empleado(id: string): Promise<{ activo: boolean; sucursalId: string } | null> {
-    const [fila]: { activo: boolean; sucursalId: string }[] = await this.repo.query(
-      `SELECT u.activo, u.sucursal_id AS "sucursalId" FROM empleados e JOIN usuarios u ON u.id = e.usuario_id WHERE e.id = $1`,
-      [id],
-    );
-    return fila ?? null;
-  }
-
-  private async consultar(donde: string, params: unknown[], alcance: Alcance): Promise<DestinoDetalle[]> {
-    const enAlcance = alcance.sinLimite ? '' : `AND s.id = ANY($${params.length + 1})`;
-    const filas: Record<string, unknown>[] = await this.repo.query(
-      `SELECT d.id, d.curso_id, d.tipo, d.dias_para_completar, d.creado_en, d.creado_por, cr.rol AS creado_por_rol,
-              concat_ws(' ', cr.nombres, cr.apellido_paterno, cr.apellido_materno) AS creado_por_nombre,
-              de.id AS empresa_id, de.nombre AS empresa_nombre,
-              dm.id AS marca_id, dm.nombre AS marca_nombre,
-              ds.id AS sucursal_id, ds.nombre AS sucursal_nombre, dse.nombre AS sucursal_empresa,
-              dem.id AS empleado_id, deu.numero_empleado AS empleado_numero, deu.sucursal_id AS empleado_sucursal_id,
-              concat_ws(' ', deu.nombres, deu.apellido_paterno, deu.apellido_materno) AS empleado_nombre,
-              da.id AS area_id, da.nombre AS area_nombre,
-              dp.id AS puesto_id, dp.nombre AS puesto_nombre, dpa.nombre AS puesto_area,
-              (SELECT count(*)::int FROM empleados e
-               JOIN usuarios u   ON u.id = e.usuario_id  AND u.activo
-               JOIN sucursales s ON s.id = u.sucursal_id AND s.activo
-               JOIN empresas m   ON m.id = s.empresa_id  AND m.activo
-               JOIN puestos p    ON p.id = e.puesto_id
-               WHERE ${DESTINO_COINCIDE} ${enAlcance}) AS empleados
+  private async consultar(donde: string, id: string, personas: PersonaSab[]): Promise<DestinoDetalle[]> {
+    const filas: FilaDestino[] = await this.repo.query(
+      `WITH ${PERSONAS}
+       SELECT d.id, d.curso_id AS "cursoId", d.tipo, d.sab_empresa_id AS "empresaId", d.sab_marca_id AS "marcaId",
+              d.sab_sucursal_id AS "sucursalId", de.sab_usuario_id AS "sabUsuarioId", d.sab_departamento_id AS "areaId",
+              d.sab_puesto_id AS "puestoId", d.dias_para_completar AS "diasParaCompletar", d.creado_en AS "creadoEn",
+              cr.sab_usuario_id AS "creadoPorSabId", cr.es_superusuario AS "deSuperusuario",
+              (SELECT count(*)::int FROM personas p WHERE ${DESTINO_COINCIDE}) AS empleados
        FROM cursos_destinos d
        JOIN usuarios cr ON cr.id = d.creado_por
-       LEFT JOIN empresas de    ON de.id = d.empresa_id
-       LEFT JOIN marcas dm      ON dm.id = d.marca_id
-       LEFT JOIN sucursales ds  ON ds.id = d.sucursal_id
-       LEFT JOIN empresas dse   ON dse.id = ds.empresa_id
-       LEFT JOIN empleados dem  ON dem.id = d.empleado_id
-       LEFT JOIN usuarios deu   ON deu.id = dem.usuario_id
-       LEFT JOIN areas da       ON da.id = d.area_id
-       LEFT JOIN puestos dp     ON dp.id = d.puesto_id
-       LEFT JOIN areas dpa      ON dpa.id = dp.area_id
+       LEFT JOIN usuarios de ON de.id = d.empleado_id
        WHERE ${donde}
        ORDER BY d.creado_en, d.id`,
-      alcance.sinLimite ? params : [...params, alcance.sucursalIds],
+      [personasComoJson(personas), id],
     );
-    return filas.map(aDetalle);
+    return this.conNombres(filas);
   }
-}
 
-function aDetalle(f: Record<string, unknown>): DestinoDetalle {
-  const ref = (id: unknown, nombre: unknown): Ref | null => (id ? { id: id as string, nombre: nombre as string } : null);
-  return {
-    id: f.id as string,
-    cursoId: f.curso_id as string,
-    tipo: f.tipo as TipoDestino,
-    empresa: ref(f.empresa_id, f.empresa_nombre),
-    marca: ref(f.marca_id, f.marca_nombre),
-    sucursal: f.sucursal_id
-      ? { id: f.sucursal_id as string, nombre: f.sucursal_nombre as string, empresa: f.sucursal_empresa as string }
-      : null,
-    empleado: f.empleado_id
-      ? {
-          id: f.empleado_id as string,
-          nombre: f.empleado_nombre as string,
-          numeroEmpleado: f.empleado_numero as string,
-          sucursalId: f.empleado_sucursal_id as string,
-        }
-      : null,
-    area: ref(f.area_id, f.area_nombre),
-    puesto: f.puesto_id ? { id: f.puesto_id as string, nombre: f.puesto_nombre as string, area: f.puesto_area as string } : null,
-    diasParaCompletar: f.dias_para_completar as number | null,
-    empleados: f.empleados as number,
-    creadoEn: f.creado_en as Date,
-    creadoPor: f.creado_por_nombre as string,
-    creadoPorRol: f.creado_por_rol as Rol,
-  };
+  //solo se leen los catalogos que algun destino usa
+  private async conNombres(filas: FilaDestino[]): Promise<DestinoDetalle[]> {
+    const catalogo = async <T extends ElementoSab>(campo: keyof FilaDestino, listar: () => Promise<T[]>): Promise<Map<number, T>> =>
+      new Map(filas.some((f) => f[campo] !== null) ? (await listar()).map((e) => [e.id, e]) : []);
+    const [sucursales, marcas, areas, puestos, personas] = await Promise.all([
+      catalogo('sucursalId', () => this.sab.listarSucursales()),
+      catalogo('marcaId', () => this.sab.listarMarcas()),
+      catalogo('areaId', () => this.sab.listarDepartamentos()),
+      catalogo('puestoId', () => this.sab.listarPuestos()),
+      this.sab.buscarPersonas([...new Set(filas.flatMap((f) => [f.creadoPorSabId, f.sabUsuarioId]).filter((id) => id !== null))]),
+    ]);
+    //tambien la empresa de cada sucursal
+    const conEmpresa = filas.some((f) => f.empresaId !== null || f.sucursalId !== null);
+    const empresas = new Map(conEmpresa ? (await this.sab.listarEmpresas()).map((e) => [e.id, e]) : []);
+    const porId = new Map(personas.map((p) => [p.idUsuario, p]));
+    const ref = (id: number | null, de: Map<number, ElementoSab>): Ref | null => (id === null ? null : { id, nombre: de.get(id)?.nombre ?? SIN_SAB });
+
+    return filas.map((f) => {
+      const sucursal = ref(f.sucursalId, sucursales);
+      const empresaDeSucursal = empresas.get(sucursales.get(f.sucursalId ?? 0)?.idEmpresa ?? 0);
+      const persona = f.sabUsuarioId === null ? undefined : porId.get(f.sabUsuarioId);
+      const creador = porId.get(f.creadoPorSabId);
+      return {
+        id: f.id,
+        cursoId: f.cursoId,
+        tipo: f.tipo,
+        empresa: ref(f.empresaId, empresas),
+        marca: ref(f.marcaId, marcas),
+        sucursal: sucursal && { ...sucursal, empresa: empresaDeSucursal?.nombre ?? SIN_SAB },
+        empleado:
+          f.sabUsuarioId === null
+            ? null
+            : {
+                sabUsuarioId: f.sabUsuarioId,
+                nombre: persona ? nombreCompleto(persona) : SIN_SAB,
+                numeroEmpleado: persona ? String(persona.noEmpleado) : '',
+                sucursalId: persona?.idSucursal ?? null,
+              },
+        area: ref(f.areaId, areas),
+        puesto: ref(f.puestoId, puestos),
+        diasParaCompletar: f.diasParaCompletar,
+        empleados: f.empleados,
+        creadoEn: f.creadoEn,
+        creadoPor: creador ? nombreCompleto(creador) : SIN_SAB,
+        deSuperusuario: f.deSuperusuario,
+      };
+    });
+  }
 }

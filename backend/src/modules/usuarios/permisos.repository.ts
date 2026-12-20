@@ -26,4 +26,14 @@ export class PermisosRepository {
       await manager.query(`UPDATE usuarios SET actualizado_por = $2, actualizado_en = now() WHERE id = $1`, [usuarioId, actorId]);
     });
   }
+
+  //a quien no esta en la lista le quita los permisos, menos los que conserva cualquiera
+  async quitarSalvoA(sabUsuarioIds: number[], conservan?: Permiso[]): Promise<number> {
+    const [, borradas]: [unknown[], number] = await this.dataSource.query(
+      `DELETE FROM usuarios_permisos up USING usuarios u
+       WHERE u.id = up.usuario_id AND NOT u.sab_usuario_id = ANY($1) AND ($2::text[] IS NULL OR NOT up.permiso = ANY($2))`,
+      [sabUsuarioIds, conservan ?? null],
+    );
+    return borradas;
+  }
 }

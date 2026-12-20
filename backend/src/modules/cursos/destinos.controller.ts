@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
@@ -43,7 +43,7 @@ export class DestinosController {
   @ApiOperation({
     summary: 'Agregar un destino',
     description:
-      'El tipo lleva solo su dato (empresaId, marcaId, sucursalId o empleadoId; ninguno para TODOS) y, salvo EMPLEADO, un área o un puesto opcional. ' +
+      'El tipo lleva solo su dato (empresaId, marcaId, sucursalId o sabUsuarioId, con ids de SAB; ninguno para TODOS) y, salvo EMPLEADO, un área o un puesto opcional. ' +
       'diasParaCompletar da el plazo contado desde que cada empleado recibe el curso; con fecha límite fija en el curso responde 422 DESTINO_DIAS_CON_FECHA_FIJA. ' +
       'Un administrador solo crea destinos SUCURSAL y EMPLEADO de sus sucursales (403 DESTINO_FUERA_DE_ALCANCE). Un destino repetido responde 409 DESTINO_DUPLICADO. ' +
       'Si diasParaCompletar le daría otro plazo a empleados que ya tienen el curso, responde 409 DESTINO_CAMBIA_PLAZOS con detalle ' +
@@ -79,13 +79,13 @@ export class DestinosController {
       'Los cursos publicados que quien consulta puede ver, con asignado = true si el empleado ya los recibe por algún destino. ' +
       'Un empleado fuera de las sucursales del administrador responde 404 EMPLEADO_NO_ENCONTRADO; uno dado de baja, 422 EMPLEADO_INACTIVO.',
   })
-  @Get('empleados/:id/cursos-asignables')
+  @Get('empleados/:sabUsuarioId/cursos-asignables')
   cursosAsignables(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number,
     @Query() query: QueryCursosAsignablesDto,
     @UsuarioActual() actor: UsuarioSesion,
   ): Promise<PaginatedResponseDto<CursoAsignableDto>> {
-    return this.destinosService.cursosAsignables(id, query, actor);
+    return this.destinosService.cursosAsignables(sabUsuarioId, query, actor);
   }
 
   @ApiOperation({
@@ -96,13 +96,13 @@ export class DestinosController {
       'Un empleado fuera de las sucursales del administrador responde 404.',
   })
   @HttpCode(HttpStatus.NO_CONTENT)
-  @Post('empleados/:id/cursos')
+  @Post('empleados/:sabUsuarioId/cursos')
   asignarCursos(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number,
     @Body() dto: AsignarCursosDto,
     @UsuarioActual() actor: UsuarioSesion,
   ): Promise<void> {
-    return this.destinosService.asignarCursos(id, dto, actor);
+    return this.destinosService.asignarCursos(sabUsuarioId, dto, actor);
   }
 
   @ApiOperation({

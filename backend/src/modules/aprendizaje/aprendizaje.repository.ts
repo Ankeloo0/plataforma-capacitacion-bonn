@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
+import { ASIGNADOS, personasComoJson } from '../asignaciones/personas.sql.js';
+import type { PersonaSab } from '../sab/sab.repository.js';
 import type { ResumenEmpleadoDto } from './dto/resumen-empleado.dto.js';
 
 //lo que entra en el avance de un curso: solo temas, materiales y evaluaciones visibles
@@ -40,11 +42,6 @@ export interface EvaluacionDelEmpleado {
 @Injectable()
 export class AprendizajeRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
-
-  async empleadoDe(usuarioId: string): Promise<string | null> {
-    const [fila]: { id: string }[] = await this.dataSource.query(`SELECT id FROM empleados WHERE usuario_id = $1`, [usuarioId]);
-    return fila?.id ?? null;
-  }
 
   //el avance de cada curso en una sola consulta
   async conteos(empleadoId: string, cursoIds: string[]): Promise<Map<string, ConteoAvance>> {
@@ -101,17 +98,17 @@ export class AprendizajeRepository {
   }
 
   //el resumen del empleado en una consulta; los estados siguen los filtros de sus cursos (en proceso = algun material completado)
-  async resumen(empleadoId: string, zonaHoraria: string): Promise<ResumenEmpleadoDto> {
+  async resumen(empleadoId: string, persona: PersonaSab, zonaHoraria: string): Promise<ResumenEmpleadoDto> {
     const [fila] = await this.dataSource.query(
-      `WITH hoy AS (SELECT (now() AT TIME ZONE $2)::date AS dia),
+      `WITH ${ASIGNADOS},
+       hoy AS (SELECT (now() AT TIME ZONE $2)::date AS dia),
        mis AS (
          SELECT v.fecha_limite, c.es_obligatorio,
-                EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id) AS completado,
+                EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = $3 AND ce.curso_id = v.curso_id) AS completado,
                 EXISTS (SELECT 1 FROM progreso_materiales pm
                         JOIN materiales m ON m.id = pm.material_id AND m.activo JOIN temas t ON t.id = m.tema_id AND t.activo
-                        WHERE t.curso_id = v.curso_id AND pm.empleado_id = v.empleado_id AND pm.completado_en IS NOT NULL) AS con_avance
-         FROM v_cursos_asignados v JOIN cursos c ON c.id = v.curso_id
-         WHERE v.empleado_id = $1
+                        WHERE t.curso_id = v.curso_id AND pm.empleado_id = $3 AND pm.completado_en IS NOT NULL) AS con_avance
+         FROM asignados v JOIN cursos c ON c.id = v.curso_id
        ),
        pendiente AS (
          SELECT m.fecha_limite, m.fecha_limite < hoy.dia AS vencido FROM mis m CROSS JOIN hoy
@@ -128,11 +125,11 @@ export class AprendizajeRepository {
               count(*) FILTER (WHERE NOT m.completado AND m.fecha_limite >= hoy.dia)::int AS "porVencer",
               (SELECT to_char(fecha_limite, 'YYYY-MM-DD') FROM pendiente) AS "proximaFecha",
               (SELECT vencido FROM pendiente) AS "proximoVencido",
-              (SELECT count(*)::int FROM certificados ce WHERE ce.empleado_id = $1) AS certificados,
-              (SELECT coalesce(sum(ce.duracion_horas), 0)::float FROM certificados ce WHERE ce.empleado_id = $1) AS horas
+              (SELECT count(*)::int FROM certificados ce WHERE ce.empleado_id = $3) AS certificados,
+              (SELECT coalesce(sum(ce.duracion_horas), 0)::float FROM certificados ce WHERE ce.empleado_id = $3) AS horas
        FROM hoy LEFT JOIN mis m ON true
        GROUP BY hoy.dia`,
-      [empleadoId, zonaHoraria],
+      [personasComoJson([persona]), zonaHoraria, empleadoId],
     );
     const { proximaFecha, proximoVencido, ...conteos } = fila;
     return { ...conteos, proximoVencimiento: proximaFecha ? { fecha: proximaFecha, vencido: proximoVencido } : null };

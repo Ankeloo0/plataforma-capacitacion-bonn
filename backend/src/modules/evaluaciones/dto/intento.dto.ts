@@ -11,8 +11,9 @@ export class ResponderDto {
 }
 
 export class OtorgarIntentosDto {
-  @IsUUID('all', { message: 'El empleado no es válido.' })
-  empleadoId: string;
+  @Type(() => Number)
+  @IsInt({ message: 'El empleado no es válido.' })
+  sabUsuarioId: number;
 
   @Type(() => Number)
   @IsInt({ message: 'La cantidad debe ser un número entero.' })

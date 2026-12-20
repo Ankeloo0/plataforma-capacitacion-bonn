@@ -37,7 +37,7 @@ export class CursoResponseDto {
   actualizadoEn: string;
   actualizadoPor: string | null;
 
-  static desde({ curso, creadoPorNombre, actualizadoPorNombre }: CursoDetalle, acciones: AccionesCurso): CursoResponseDto {
+  static desde({ curso, creadoPorSabId, actualizadoPorSabId }: CursoDetalle, acciones: AccionesCurso, nombres: Map<number, string>): CursoResponseDto {
     return {
       id: curso.id,
       titulo: curso.titulo,
@@ -51,9 +51,9 @@ export class CursoResponseDto {
       publicadoEn: curso.publicadoEn?.toISOString() ?? null,
       ...acciones,
       creadoEn: curso.creadoEn.toISOString(),
-      creadoPor: creadoPorNombre,
+      creadoPor: nombres.get(creadoPorSabId) ?? null,
       actualizadoEn: curso.actualizadoEn.toISOString(),
-      actualizadoPor: curso.actualizadoPor ? actualizadoPorNombre : null,
+      actualizadoPor: actualizadoPorSabId === null ? null : (nombres.get(actualizadoPorSabId) ?? null),
     };
   }
 }

@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { TipoPregunta } from './entities/pregunta.entity.js';
+import { ASIGNADOS, personasComoJson } from '../asignaciones/personas.sql.js';
+import type { PersonaSab } from '../sab/sab.repository.js';
 
 export interface Intento {
   id: string;
@@ -228,14 +230,6 @@ export class IntentosRepository {
     return fila;
   }
 
-  async empleado(id: string): Promise<{ sucursalId: string; activo: boolean } | null> {
-    const [fila]: { sucursalId: string; activo: boolean }[] = await this.dataSource.query(
-      `SELECT u.sucursal_id AS "sucursalId", u.activo FROM empleados e JOIN usuarios u ON u.id = e.usuario_id WHERE e.id = $1`,
-      [id],
-    );
-    return fila ?? null;
-  }
-
   //todos, tambien los de cursos que ya no recibe
   async historial(empleadoId: string, filtros: { offset: number; limit: number }): Promise<{ intentos: IntentoDelHistorial[]; total: number }> {
     const [{ total }]: { total: number }[] = await this.dataSource.query(`SELECT count(*)::int AS total FROM intentos WHERE empleado_id = $1`, [empleadoId]);
@@ -255,26 +249,27 @@ export class IntentosRepository {
   }
 
   //de los cursos que recibe hoy: sin aprobar, sin intento abierto y sin intentos disponibles
-  agotadas(empleadoId: string): Promise<EvaluacionAgotada[]> {
+  agotadas(empleadoId: string, persona: PersonaSab): Promise<EvaluacionAgotada[]> {
     return this.dataSource.query(
-      `SELECT e.id AS "evaluacionId", e.titulo, t.titulo AS tema, c.id AS "cursoId", c.titulo AS curso, i.usados,
+      `WITH ${ASIGNADOS}
+       SELECT e.id AS "evaluacionId", e.titulo, t.titulo AS tema, c.id AS "cursoId", c.titulo AS curso, i.usados,
               (SELECT u.calificacion::float FROM intentos u
-               WHERE u.evaluacion_id = e.id AND u.empleado_id = $1 ORDER BY u.numero DESC LIMIT 1) AS "ultimaCalificacion"
+               WHERE u.evaluacion_id = e.id AND u.empleado_id = $2 ORDER BY u.numero DESC LIMIT 1) AS "ultimaCalificacion"
        FROM evaluaciones e
        LEFT JOIN temas t ON t.id = e.tema_id
        JOIN cursos c ON c.id = coalesce(e.curso_id, t.curso_id)
-       JOIN (SELECT DISTINCT curso_id FROM v_cursos_asignados WHERE empleado_id = $1) v ON v.curso_id = c.id
+       JOIN asignados v ON v.curso_id = c.id
        CROSS JOIN LATERAL (
          SELECT count(*)::int AS usados, coalesce(bool_or(n.aprobado), false) AS aprobada, coalesce(bool_or(n.finalizado_en IS NULL), false) AS abierto
-         FROM intentos n WHERE n.evaluacion_id = e.id AND n.empleado_id = $1
+         FROM intentos n WHERE n.evaluacion_id = e.id AND n.empleado_id = $2
        ) i
        CROSS JOIN LATERAL (
-         SELECT coalesce(sum(a.cantidad), 0)::int AS total FROM intentos_adicionales a WHERE a.evaluacion_id = e.id AND a.empleado_id = $1
+         SELECT coalesce(sum(a.cantidad), 0)::int AS total FROM intentos_adicionales a WHERE a.evaluacion_id = e.id AND a.empleado_id = $2
        ) ad
        WHERE e.max_intentos IS NOT NULL AND (e.curso_id IS NOT NULL OR t.activo)
          AND NOT i.aprobada AND NOT i.abierto AND i.usados >= e.max_intentos + ad.total
        ORDER BY c.titulo, t.orden NULLS LAST`,
-      [empleadoId],
+      [personasComoJson([persona]), empleadoId],
     );
   }
 

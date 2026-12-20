@@ -8,12 +8,13 @@ import {
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type EntityManager } from 'typeorm';
-import { ROLES, usaPermisos } from '../../common/constants/roles.js';
+import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
-import { CatalogoService } from '../catalogo/catalogo.service.js';
+import { type ElementoSab, type PersonaSab, SabRepository } from '../sab/sab.repository.js';
 import { alcanceIncluye } from '../usuarios/alcance.service.js';
+import { UsuariosService } from '../usuarios/usuarios.service.js';
 import { CursosService } from './cursos.service.js';
 import { type DestinoDetalle, DestinosRepository } from './destinos.repository.js';
 import { QueryCursosDto } from './dto/curso.dto.js';
@@ -26,20 +27,20 @@ import {
   type QueryCursosAsignablesDto,
 } from './dto/destino.dto.js';
 import { AsignadoResponseDto, type CursoAsignableDto, DestinoResponseDto, type RepetidosDto } from './dto/destino-response.dto.js';
-import { TIPOS_DESTINO, type TipoDestino } from './entities/curso-destino.entity.js';
+import { type CursoDestino, TIPOS_DESTINO, type TipoDestino } from './entities/curso-destino.entity.js';
 import { ESTADOS_CURSO } from './entities/curso.entity.js';
 
-type ColumnaDestino = 'empresaId' | 'marcaId' | 'sucursalId' | 'empleadoId';
+type ColumnaDestino = 'empresaId' | 'marcaId' | 'sucursalId' | 'sabUsuarioId';
 
 const COLUMNA_DEL_TIPO: Record<TipoDestino, { columna: ColumnaDestino; falta: string } | null> = {
   TODOS: null,
   EMPRESA: { columna: 'empresaId', falta: 'Elige la empresa.' },
   MARCA: { columna: 'marcaId', falta: 'Elige la marca.' },
   SUCURSAL: { columna: 'sucursalId', falta: 'Elige la sucursal.' },
-  EMPLEADO: { columna: 'empleadoId', falta: 'Elige al empleado.' },
+  EMPLEADO: { columna: 'sabUsuarioId', falta: 'Elige al empleado.' },
 };
 
-const COLUMNAS: ColumnaDestino[] = ['empresaId', 'marcaId', 'sucursalId', 'empleadoId'];
+const COLUMNAS: ColumnaDestino[] = ['empresaId', 'marcaId', 'sucursalId', 'sabUsuarioId'];
 
 //cuantos empleados repetidos se devuelven; el total siempre es el real
 const LIMITE_REPETIDOS = 50;
@@ -53,14 +54,15 @@ export class DestinosService {
   constructor(
     private readonly destinosRepository: DestinosRepository,
     private readonly cursosService: CursosService,
-    private readonly catalogoService: CatalogoService,
+    private readonly usuariosService: UsuariosService,
+    private readonly sab: SabRepository,
     private readonly asignacionesService: AsignacionesService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async listar(cursoId: string, actor: UsuarioSesion): Promise<DestinoResponseDto[]> {
     await this.cursosService.buscarVisible(cursoId, actor);
-    const destinos = await this.destinosRepository.listarPorCurso(cursoId, actor.alcance);
+    const destinos = await this.destinosRepository.listarPorCurso(cursoId, await this.sab.personasVigentes(actor.alcance));
     return destinos.map((d) => DestinoResponseDto.desde(d, puedeRetirar(d, actor)));
   }
 
@@ -68,8 +70,7 @@ export class DestinosService {
     const curso = await this.cursosService.buscarVisible(cursoId, actor);
     exigirForma(datos);
     await this.exigirReferencias(datos, actor);
-    if (datos.areaId) await this.catalogoService.exigirAreaActiva(datos.areaId);
-    if (datos.puestoId) await this.catalogoService.exigirPuestoActivo(datos.puestoId);
+    const empleadoId = datos.sabUsuarioId === undefined ? null : (await this.exigirEmpleado(datos.sabUsuarioId, actor)).usuarioId;
 
     const dias = datos.diasParaCompletar ?? null;
     if (dias !== null && curso.fechaLimite) {
@@ -79,28 +80,32 @@ export class DestinosService {
       });
     }
 
+    const personas = await this.asignacionesService.personasVigentes();
+    const enAlcance = personas.filter((p) => alcanceIncluye(actor.alcance, p.idSucursal));
+    const anteriores = dias === null ? [] : await this.destinosRepository.listarPorCurso(cursoId, enAlcance);
+
     //un destino repetido lo rechaza el UNIQUE de la base con 409
     const { destino, nuevos } = await this.dataSource.transaction(async (manager) => {
       const nuevo = await this.destinosRepository.crear(
         {
           cursoId,
           tipo: datos.tipo,
-          empresaId: datos.empresaId ?? null,
-          marcaId: datos.marcaId ?? null,
-          sucursalId: datos.sucursalId ?? null,
-          empleadoId: datos.empleadoId ?? null,
-          areaId: datos.areaId ?? null,
-          puestoId: datos.puestoId ?? null,
+          sabEmpresaId: datos.empresaId ?? null,
+          sabMarcaId: datos.marcaId ?? null,
+          sabSucursalId: datos.sucursalId ?? null,
+          empleadoId,
+          sabDepartamentoId: datos.areaId ?? null,
+          sabPuestoId: datos.puestoId ?? null,
           diasParaCompletar: dias,
           creadoPor: actor.id,
         },
         manager,
       );
-      if (dias !== null) await this.resolverPlazos(nuevo.id, cursoId, dias, datos.plazoExistente, actor, manager);
-      const recibieron = await this.asignacionesService.sincronizar({ cursoId }, manager);
+      if (dias !== null) await this.resolverPlazos(nuevo, dias, datos.plazoExistente, anteriores, personas, actor, manager);
+      const recibieron = await this.asignacionesService.sincronizar(personas, cursoId, manager);
       return { destino: nuevo, nuevos: recibieron.length };
     });
-    const detalle = await this.destinosRepository.buscarDetalle(destino.id, actor.alcance);
+    const detalle = await this.destinosRepository.buscarDetalle(destino.id, enAlcance);
     const respuesta = DestinoResponseDto.desde(detalle!, puedeRetirar(detalle!, actor));
     respuesta.empleadosNuevos = nuevos;
     return respuesta;
@@ -109,14 +114,16 @@ export class DestinosService {
   //quien ya tiene el curso conserva su fecha salvo que se pida otra cosa. Si el destino nuevo le daria otro plazo,
   //quien asigna decide; sin decision responde 409 con a quienes afecta, por que destino y que pasaria al igualar
   private async resolverPlazos(
-    destinoId: string,
-    cursoId: string,
+    nuevo: CursoDestino,
     dias: number,
     decision: PlazoExistente | undefined,
+    anteriores: DestinoDetalle[],
+    personas: PersonaSab[],
     actor: UsuarioSesion,
     manager: EntityManager,
   ): Promise<void> {
-    const afectados = await this.asignacionesService.conOtroPlazo(destinoId, manager);
+    const { cursoId } = nuevo;
+    const afectados = await this.asignacionesService.conOtroPlazo(personas, nuevo.id, manager);
     if (afectados.length === 0 || decision === PLAZOS_EXISTENTES.CONSERVAR) return;
     const idsAfectados = afectados.map((a) => a.empleadoId);
     if (decision === PLAZOS_EXISTENTES.CAMBIAR) {
@@ -126,11 +133,9 @@ export class DestinosService {
 
     //igualar toca los destinos con otros dias, incluidos los sin plazo, y a todos sus empleados
     const chocan = new Set(afectados.flatMap((a) => a.destinoIds));
-    const destinos = (await this.destinosRepository.listarPorCurso(cursoId, actor.alcance)).filter(
-      (d) => chocan.has(d.id) && d.diasParaCompletar !== dias,
-    );
+    const destinos = anteriores.filter((d) => chocan.has(d.id) && d.diasParaCompletar !== dias);
     const idsDestinos = destinos.map((d) => d.id);
-    const empleados = new Set([...idsAfectados, ...(await this.asignacionesService.conCursoPorDestinos(idsDestinos, manager))]);
+    const empleados = new Set([...idsAfectados, ...(await this.asignacionesService.conCursoPorDestinos(personas, idsDestinos, manager))]);
     const permitido = destinos.every((d) => puedeRetirar(d, actor));
 
     if (!decision) {
@@ -164,12 +169,12 @@ export class DestinosService {
   //no se impide: el curso cuenta una vez, pero quien asigna debe saber a quien le llega por varios destinos
   async repetidos(cursoId: string, actor: UsuarioSesion): Promise<RepetidosDto> {
     await this.cursosService.buscarVisible(cursoId, actor);
-    return this.destinosRepository.repetidos(cursoId, actor.alcance, LIMITE_REPETIDOS);
+    return this.destinosRepository.repetidos(cursoId, await this.sab.personasVigentes(actor.alcance), LIMITE_REPETIDOS);
   }
 
   //el avance y los certificados se conservan, solo se quita la fecha de quien ya no lo recibe
   async retirar(id: string, actor: UsuarioSesion): Promise<void> {
-    const destino = await this.destinosRepository.buscarDetalle(id, actor.alcance);
+    const destino = await this.destinosRepository.buscarDetalle(id, []);
     if (!destino) throw new NotFoundException(DESTINO_NO_ENCONTRADO);
     await this.cursosService.buscarVisible(destino.cursoId, actor);
     if (!puedeRetirar(destino, actor)) {
@@ -178,19 +183,20 @@ export class DestinosService {
         code: 'DESTINO_NO_RETIRABLE',
       });
     }
+    const personas = await this.asignacionesService.personasVigentes();
     await this.dataSource.transaction(async (manager) => {
       await this.destinosRepository.eliminar(id, manager);
-      await this.asignacionesService.sincronizar({ cursoId: destino.cursoId }, manager);
+      await this.asignacionesService.sincronizar(personas, destino.cursoId, manager);
     });
   }
 
   //desde el empleado: los publicados que quien asigna puede ver, marcando los que ya recibe
   async cursosAsignables(
-    empleadoId: string,
+    sabUsuarioId: number,
     filtros: QueryCursosAsignablesDto,
     actor: UsuarioSesion,
   ): Promise<PaginatedResponseDto<CursoAsignableDto>> {
-    await this.exigirReferencias({ tipo: TIPOS_DESTINO.EMPLEADO, empleadoId }, actor);
+    const { persona } = await this.exigirEmpleado(sabUsuarioId, actor);
     const consulta = Object.assign(new QueryCursosDto(), {
       page: filtros.page,
       limit: filtros.limit,
@@ -198,7 +204,7 @@ export class DestinosService {
       estado: ESTADOS_CURSO.PUBLICADO,
     });
     const { data, meta } = await this.cursosService.listar(consulta, actor);
-    const asignados = new Set(await this.asignacionesService.cursosQueRecibe(empleadoId, data.map((c) => c.id)));
+    const asignados = new Set(await this.asignacionesService.cursosQueRecibe(persona, data.map((c) => c.id)));
     const cursos = data.map((c) => ({
       id: c.id,
       titulo: c.titulo,
@@ -213,8 +219,8 @@ export class DestinosService {
 
   //un destino EMPLEADO por curso, todos o ninguno. Solo cursos publicados que el empleado todavia no recibe;
   //los dias no aplican a los cursos con fecha limite fija
-  async asignarCursos(empleadoId: string, datos: AsignarCursosDto, actor: UsuarioSesion): Promise<void> {
-    await this.exigirReferencias({ tipo: TIPOS_DESTINO.EMPLEADO, empleadoId }, actor);
+  async asignarCursos(sabUsuarioId: number, datos: AsignarCursosDto, actor: UsuarioSesion): Promise<void> {
+    const { persona, usuarioId } = await this.exigirEmpleado(sabUsuarioId, actor);
     const cursos = await Promise.all(datos.cursoIds.map((id) => this.cursosService.buscarVisible(id, actor)));
 
     const noPublicado = cursos.find((c) => c.estado !== ESTADOS_CURSO.PUBLICADO);
@@ -224,7 +230,7 @@ export class DestinosService {
         code: 'CURSO_NO_PUBLICADO',
       });
     }
-    const yaRecibe = new Set(await this.asignacionesService.cursosQueRecibe(empleadoId, datos.cursoIds));
+    const yaRecibe = new Set(await this.asignacionesService.cursosQueRecibe(persona, datos.cursoIds));
     const repetido = cursos.find((c) => yaRecibe.has(c.id));
     if (repetido) {
       throw new ConflictException({
@@ -240,26 +246,32 @@ export class DestinosService {
           {
             cursoId: curso.id,
             tipo: TIPOS_DESTINO.EMPLEADO,
-            empleadoId,
+            empleadoId: usuarioId,
             diasParaCompletar: curso.fechaLimite ? null : dias,
             creadoPor: actor.id,
           },
           manager,
         );
       }
-      await this.asignacionesService.sincronizar({ empleadoId }, manager);
+      await this.asignacionesService.sincronizar([persona], null, manager);
     });
   }
 
-  //solo hay filas si el curso esta publicado, la vista excluye borradores y archivados
+  //solo hay filas si el curso esta publicado
   async listarAsignados(
     cursoId: string,
     filtros: QueryAsignadosDto,
     actor: UsuarioSesion,
   ): Promise<PaginatedResponseDto<AsignadoResponseDto>> {
     await this.cursosService.buscarVisible(cursoId, actor);
-    const { asignados, total } = await this.asignacionesService.listarAsignados(cursoId, filtros, actor.alcance);
-    return PaginatedResponseDto.crear(asignados.map((a) => AsignadoResponseDto.desde(a)), total, filtros);
+    const personas = await this.sab.personasVigentes(actor.alcance, filtros.search);
+    const { asignados, total } = await this.asignacionesService.listarAsignados(personas, cursoId, filtros);
+    const porId = new Map(personas.map((p) => [p.idUsuario, p]));
+    return PaginatedResponseDto.crear(
+      asignados.map((a) => AsignadoResponseDto.desde(a, porId.get(a.sabUsuarioId)!)),
+      total,
+      filtros,
+    );
   }
 
   //lo elegido existe y esta activo. un administrador solo dirige a sus sucursales y a sus empleados;
@@ -273,30 +285,29 @@ export class DestinosService {
       });
     }
 
-    if (datos.empresaId) {
-      exigirActivo(await this.destinosRepository.activoDe('empresas', datos.empresaId), 'EMPRESA', 'La empresa');
+    if (datos.empresaId !== undefined) exigirActivo(await this.sab.listarEmpresas(), datos.empresaId, 'EMPRESA', 'La empresa');
+    if (datos.marcaId !== undefined) exigirActivo(await this.sab.listarMarcas(), datos.marcaId, 'MARCA', 'La marca');
+    if (datos.sucursalId !== undefined) {
+      const sucursales = await this.sab.listarSucursales();
+      if (!alcanceIncluye(actor.alcance, datos.sucursalId) || !sucursales.some((s) => s.id === datos.sucursalId)) {
+        throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
+      }
+      exigirActivo(sucursales, datos.sucursalId, 'SUCURSAL', 'La sucursal');
     }
-    if (datos.marcaId) {
-      exigirActivo(await this.destinosRepository.activoDe('marcas', datos.marcaId), 'MARCA', 'La marca');
-    }
-    if (datos.sucursalId) await this.exigirSucursal(datos.sucursalId, actor);
-    if (datos.empleadoId) await this.exigirEmpleado(datos.empleadoId, actor);
+    if (datos.areaId !== undefined) exigirActivo(await this.sab.listarDepartamentos(), datos.areaId, 'AREA', 'El área');
+    if (datos.puestoId !== undefined) exigirActivo(await this.sab.listarPuestos(), datos.puestoId, 'PUESTO', 'El puesto');
   }
 
-  private async exigirSucursal(sucursalId: string, actor: UsuarioSesion): Promise<void> {
-    const activo = alcanceIncluye(actor.alcance, sucursalId) ? await this.destinosRepository.activoDe('sucursales', sucursalId) : null;
-    if (activo === null) throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
-    exigirActivo(activo, 'SUCURSAL', 'La sucursal');
-  }
-
-  private async exigirEmpleado(empleadoId: string, actor: UsuarioSesion): Promise<void> {
-    const empleado = await this.destinosRepository.empleado(empleadoId);
-    if (!empleado || !alcanceIncluye(actor.alcance, empleado.sucursalId)) {
-      throw new NotFoundException({ message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' });
-    }
-    if (!empleado.activo) {
+  private async exigirEmpleado(sabUsuarioId: number, actor: UsuarioSesion): Promise<{ persona: PersonaSab; usuarioId: string }> {
+    const persona = await this.usuariosService.personaEnAlcance(sabUsuarioId, actor);
+    if (!persona.activo) {
       throw new UnprocessableEntityException({ message: 'Ese empleado está dado de baja.', code: 'EMPLEADO_INACTIVO' });
     }
+    const usuario = await this.usuariosService.asegurar(sabUsuarioId);
+    if (usuario.esSuperusuario) {
+      throw new UnprocessableEntityException({ message: 'El superusuario no toma cursos.', code: 'SUPERUSUARIO_SIN_CURSOS' });
+    }
+    return { persona, usuarioId: usuario.id };
   }
 }
 
@@ -305,20 +316,27 @@ function exigirForma(datos: CrearDestinoDto): void {
   const delTipo = COLUMNA_DEL_TIPO[datos.tipo];
   const invalido = (message: string) => new BadRequestException({ message, code: 'DESTINO_INVALIDO' });
 
-  if (delTipo && !datos[delTipo.columna]) throw invalido(delTipo.falta);
-  if (COLUMNAS.some((c) => c !== delTipo?.columna && datos[c])) throw invalido('Un destino solo lleva el dato de su tipo.');
-  if (datos.areaId && datos.puestoId) throw invalido('Elige un área o un puesto, no los dos: el puesto ya indica su área.');
-  if (datos.tipo === TIPOS_DESTINO.EMPLEADO && (datos.areaId || datos.puestoId)) {
+  if (delTipo && datos[delTipo.columna] === undefined) throw invalido(delTipo.falta);
+  if (COLUMNAS.some((c) => c !== delTipo?.columna && datos[c] !== undefined)) throw invalido('Un destino solo lleva el dato de su tipo.');
+  if (datos.areaId !== undefined && datos.puestoId !== undefined) throw invalido('Elige un área o un puesto, no los dos: el puesto ya indica su área.');
+  if (datos.tipo === TIPOS_DESTINO.EMPLEADO && (datos.areaId !== undefined || datos.puestoId !== undefined)) {
     throw invalido('Un destino de empleado no lleva área ni puesto.');
   }
 }
 
-function exigirActivo(activo: boolean | null, entidad: 'EMPRESA' | 'MARCA' | 'SUCURSAL', nombre: string): void {
-  if (activo === null) {
-    throw new UnprocessableEntityException({ message: `${nombre} elegida no existe.`, code: `${entidad}_NO_ENCONTRADA` });
+type EntidadSab = 'EMPRESA' | 'MARCA' | 'SUCURSAL' | 'AREA' | 'PUESTO';
+
+function exigirActivo(catalogo: ElementoSab[], id: number, entidad: EntidadSab, nombre: string): void {
+  const o = entidad === 'PUESTO' ? 'o' : 'a';
+  const elegido = catalogo.find((e) => e.id === id);
+  if (!elegido) {
+    throw new UnprocessableEntityException({ message: `${nombre} elegid${o} no existe.`, code: `${entidad}_NO_ENCONTRAD${o.toUpperCase()}` });
   }
-  if (!activo) {
-    throw new UnprocessableEntityException({ message: `${nombre} elegida está desactivada.`, code: `${entidad}_INACTIVA` });
+  if (!elegido.activo) {
+    throw new UnprocessableEntityException({
+      message: `${nombre} elegid${o} está desactivad${o}.`,
+      code: `${entidad}_INACTIV${o.toUpperCase()}`,
+    });
   }
 }
 
@@ -326,8 +344,8 @@ function exigirActivo(activo: boolean | null, entidad: 'EMPRESA' | 'MARCA' | 'SU
 //empleados que haya puesto un administrador o instructor. Los del superusuario los ve pero no los toca
 function puedeRetirar(d: DestinoDetalle, actor: UsuarioSesion): boolean {
   if (actor.rol === ROLES.SUPERUSUARIO) return true;
-  if (!usaPermisos(d.creadoPorRol)) return false;
+  if (d.deSuperusuario) return false;
   if (d.tipo === TIPOS_DESTINO.SUCURSAL) return alcanceIncluye(actor.alcance, d.sucursal!.id);
-  if (d.tipo === TIPOS_DESTINO.EMPLEADO) return alcanceIncluye(actor.alcance, d.empleado!.sucursalId);
-  return false;
+  const sucursalId = d.empleado?.sucursalId ?? null;
+  return sucursalId !== null && alcanceIncluye(actor.alcance, sucursalId);
 }

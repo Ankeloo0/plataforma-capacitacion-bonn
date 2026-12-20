@@ -3,11 +3,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import { Archivo, ESTADOS_ARCHIVO, type EstadoArchivo } from './entities/archivo.entity.js';
 
-//foto: el usuario cuya foto es este archivo y su sucursal (null si no es empleado)
+//foto: el usuario cuya foto es este archivo, con su id de SAB
 //portada y material (tambien una imagen dentro de una pagina): su curso y quien lo creo.
 //visible: false si el material o su tema estan ocultos
 export type UsoDeArchivo =
-  | { tipo: 'FOTO'; duenoId: string; sucursalDelDueno: string | null }
+  | { tipo: 'FOTO'; duenoId: string; duenoSabId: number }
   | { tipo: 'EMPRESA' }
   | { tipo: 'PORTADA' | 'MATERIAL'; cursoId: string; creadorDelCurso: string; visible: boolean };
 
@@ -74,8 +74,8 @@ export class ArchivosRepository {
 
   //Quien usa el archivo decide quien puede verlo
   async buscarUso(id: string): Promise<UsoDeArchivo | null> {
-    const [foto] = await this.repo.query(`SELECT id, sucursal_id FROM usuarios WHERE foto_archivo_id = $1 LIMIT 1`, [id]);
-    if (foto) return { tipo: 'FOTO', duenoId: foto.id, sucursalDelDueno: foto.sucursal_id };
+    const [foto] = await this.repo.query(`SELECT id, sab_usuario_id FROM usuarios WHERE foto_archivo_id = $1 LIMIT 1`, [id]);
+    if (foto) return { tipo: 'FOTO', duenoId: foto.id, duenoSabId: foto.sab_usuario_id };
     const [empresa] = await this.repo.query(`SELECT 1 FROM empresas WHERE logo_archivo_id = $1 OR firma_archivo_id = $1 LIMIT 1`, [id]);
     if (empresa) return { tipo: 'EMPRESA' };
     const [curso] = await this.repo.query(`SELECT id, creado_por FROM cursos WHERE imagen_archivo_id = $1 LIMIT 1`, [id]);

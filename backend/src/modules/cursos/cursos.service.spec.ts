@@ -2,12 +2,14 @@ import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.inter
 import type { DataSource } from 'typeorm';
 import type { ArchivosService } from '../archivos/archivos.service.js';
 import type { AsignacionesService } from '../asignaciones/asignaciones.service.js';
+import type { SabRepository } from '../sab/sab.repository.js';
 import { CursosAccesoService } from './cursos-acceso.service.js';
 import type { CursosRepository } from './cursos.repository.js';
 import { CursosService } from './cursos.service.js';
 import type { DestinosRepository } from './destinos.repository.js';
 
-const alcance = { sinLimite: false, sucursalIds: ['s1'] };
+const alcance = { sinLimite: false, sucursalIds: [1] };
+const cobertura = { sucursalIds: [1], empresaIds: [1], marcaIds: [1], sabUsuarioIds: [] };
 const admin = { id: 'a1', rol: 'ADMIN', permisos: ['CURSOS_GESTIONAR'], alcance } as unknown as UsuarioSesion;
 const superusuario = { id: 's1', rol: 'SUPERUSUARIO', permisos: [], alcance: { sinLimite: true, sucursalIds: [] } } as unknown as UsuarioSesion;
 const publicador = { id: 'a1', rol: 'ADMIN', permisos: ['CURSOS_PUBLICAR'], alcance } as unknown as UsuarioSesion;
@@ -38,7 +40,7 @@ function cursoDe(creadoPor: string, imagenArchivoId: string | null = null, estad
 function crear(curso = cursoDe('a1'), conDias = false) {
   const repo = {
     buscarPorId: vi.fn().mockResolvedValue(curso),
-    buscarDetalle: vi.fn().mockResolvedValue({ curso, creadoPorNombre: 'admin', actualizadoPorNombre: null }),
+    buscarDetalle: vi.fn().mockResolvedValue({ curso, creadoPorSabId: 1, actualizadoPorSabId: null }),
     crear: vi.fn().mockResolvedValue(curso),
     actualizarSiNoCambio: vi.fn().mockResolvedValue(true),
     guardar: vi.fn(),
@@ -54,7 +56,11 @@ function crear(curso = cursoDe('a1'), conDias = false) {
   };
   const archivos = { guardarPortada: vi.fn().mockResolvedValue({ id: 'nueva' }), eliminar: vi.fn() };
   const destinos = { hayConDias: vi.fn().mockResolvedValue(conDias) };
-  const asignaciones = { sincronizar: vi.fn().mockResolvedValue([]) };
+  const asignaciones = {
+    sincronizar: vi.fn().mockResolvedValue([]),
+    personasVigentes: vi.fn().mockResolvedValue([]),
+    cobertura: vi.fn().mockResolvedValue(cobertura),
+  };
   const manager = {};
   const dataSource = { transaction: vi.fn((trabajo: (m: object) => Promise<unknown>) => trabajo(manager)) };
   const servicio = new CursosService(
@@ -63,6 +69,7 @@ function crear(curso = cursoDe('a1'), conDias = false) {
     archivos as unknown as ArchivosService,
     destinos as unknown as DestinosRepository,
     asignaciones as unknown as AsignacionesService,
+    { nombresDe: vi.fn().mockResolvedValue(new Map([[1, 'admin']])) } as unknown as SabRepository,
     dataSource as unknown as DataSource,
   );
   return { servicio, repo, archivos, asignaciones, manager };
@@ -241,15 +248,15 @@ describe('CursosService', () => {
       await expect(compartido.servicio.actualizar('c1', { titulo: 'X', actualizadoEn: '2026-10-07T10:00:00.000Z' }, otroAdmin)).rejects.toMatchObject({
         response: { code: 'CURSO_NO_EDITABLE' },
       });
-      expect(compartido.repo.destinosDe).toHaveBeenCalledWith(['c1'], ['s1']);
+      expect(compartido.repo.destinosDe).toHaveBeenCalledWith(['c1'], cobertura);
     });
 
     it('el listado del administrador filtra por lo que creo y lo que llega a sus sucursales', async () => {
       const { servicio, repo } = crear();
       await servicio.listar({ page: 1, limit: 20, offset: 0 } as never, otroAdmin);
-      expect(repo.listar).toHaveBeenCalledWith(expect.anything(), { actorId: 'a2', sucursalIds: ['s1'] });
+      expect(repo.listar).toHaveBeenCalledWith(expect.anything(), { actorId: 'a2', cobertura }, null);
       await servicio.listar({ page: 1, limit: 20, offset: 0 } as never, superusuario);
-      expect(repo.listar).toHaveBeenLastCalledWith(expect.anything(), null);
+      expect(repo.listar).toHaveBeenLastCalledWith(expect.anything(), null, null);
     });
 
     it('el creador publica cuando el curso llega a sus sucursales', async () => {

@@ -7,6 +7,7 @@ import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.inter
 import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
 import { QueryMisCursosDto } from '../aprendizaje/dto/mis-cursos.dto.js';
+import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
 import { ConfiguracionAsistenteService } from './configuracion-asistente.service.js';
 import { ContenidoRepository, type CursoConsultable } from './contenido.repository.js';
 import { ConversacionesRepository } from './conversaciones.repository.js';
@@ -27,6 +28,7 @@ export class AsistenteService {
     private readonly conversacionesRepository: ConversacionesRepository,
     private readonly contenidoRepository: ContenidoRepository,
     private readonly aprendizajeService: AprendizajeService,
+    private readonly asignacionesService: AsignacionesService,
     private readonly llm: LlmService,
     private readonly config: ConfigService,
   ) {}
@@ -53,13 +55,15 @@ export class AsistenteService {
     const previos = id ? (await this.detalle(id, actor)).mensajes : [];
     const preguntadoEn = new Date();
 
-    const cursos = await this.contenidoRepository.cursosDe(actor);
+    const { sucursalIds } = actor.alcance;
+    const cobertura = actor.rol === ROLES.EMPLEADO ? null : await this.asignacionesService.cobertura((s) => sucursalIds.includes(s.id));
+    const cursos = await this.contenidoRepository.cursosDe(actor, cobertura);
     //"¿y cuanto tarda?" solo se entiende con la pregunta anterior
     const anterior = previos.findLast((m) => m.autor === 'USUARIO')?.contenido ?? '';
     const fragmentos = await this.contenidoRepository.buscar(`${pregunta} ${anterior}`, cursos.map((c) => c.id), MAX_FRAGMENTOS);
 
-    //un administrador no tiene sucursal propia y puede operar varias marcas: solo usa las generales
-    const instruccionesMarca = actor.sucursalId ? await this.contenidoRepository.instruccionesDeMarca(actor.sucursalId) : null;
+    //un administrador puede operar varias marcas: solo usa las generales
+    const instruccionesMarca = cobertura ? null : await this.contenidoRepository.instruccionesDeMarca(actor.persona.idMarca);
     const lista = await this.cursosEnLista(cursos, actor);
     //en-CA escribe AAAA-MM-DD, como las fechas limite
     const hoy = preguntadoEn.toLocaleDateString('en-CA', { timeZone: this.config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA) });

@@ -1,19 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource, EntityManager } from 'typeorm';
-import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
-import { DESTINO_COINCIDE, DESTINO_LLEGA_A_SUCURSAL } from './destino-coincide.js';
-
-//a quienes revisar; sin ningun campo, a todos
-export interface FiltroAsignaciones {
-  cursoId?: string;
-  empleadoId?: string;
-  usuarioId?: string;
-  sucursalId?: string;
-  empresaId?: string;
-  puestoId?: string;
-}
+import type { PersonaSab } from '../sab/sab.repository.js';
+import { ASIGNADOS, type Cobertura, DESTINO_COINCIDE, destinoLlegaDesde, PERSONAS, personasComoJson, valoresDeCobertura } from './personas.sql.js';
 
 export interface AsignacionNueva {
   empleadoId: string;
@@ -25,16 +15,8 @@ export interface EmpleadoConOtroPlazo {
   destinoIds: string[];
 }
 
-export interface EmpleadoAsignado {
-  empleadoId: string;
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno: string | null;
-  numeroEmpleado: string;
-  sucursal: string;
-  empresa: string;
-  puesto: string;
-  area: string;
+export interface PersonaAsignada {
+  sabUsuarioId: number;
   asignadoEn: Date | null;
   fechaLimite: string | null;
   destinoIds: string[];
@@ -75,80 +57,73 @@ export interface FiltroCursosDelEmpleado {
 export class AsignacionesRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  //primero borra a quien ya no coincide con ningun destino y despues agrega a quien recibe el curso
-  //y no tiene fila. Una fila que ya existe no cambia: a nadie se le recorta el plazo
-  async sincronizar(filtro: FiltroAsignaciones, zonaHoraria: string, m: EntityManager): Promise<AsignacionNueva[]> {
-    //para borrar no se mira si el curso esta publicado ni si el empleado esta activo:
-    //archivar y reactivar conserva la fecha
-    const borrar = condiciones(filtro, 'a.curso_id', 1);
+  //solo revisa a las personas que recibe: quien no viene en la respuesta de SAB conserva sus cursos.
+  //primero quita los que ya no le tocan y despues agrega los que le faltan. Una fila que ya existe no cambia:
+  //a nadie se le recorta el plazo
+  async sincronizar(personas: PersonaSab[], cursoId: string | null, zonaHoraria: string, m: EntityManager): Promise<AsignacionNueva[]> {
+    const json = personasComoJson(personas);
     await m.query(
-      `DELETE FROM cursos_asignaciones a
-       USING empleados e
-       JOIN usuarios u ON u.id = e.usuario_id
-       JOIN sucursales s ON s.id = u.sucursal_id
-       JOIN puestos p ON p.id = e.puesto_id
-       WHERE e.id = a.empleado_id ${borrar.sql}
+      `INSERT INTO usuarios (sab_usuario_id) SELECT unnest($1::int[]) ON CONFLICT (sab_usuario_id) DO NOTHING`,
+      [personas.map((p) => p.idUsuario)],
+    );
+
+    //para borrar no se mira si el curso esta publicado: archivar y reactivar conserva la fecha
+    await m.query(
+      `WITH ${PERSONAS}
+       DELETE FROM cursos_asignaciones a
+       USING personas p
+       WHERE p.usuario_id = a.empleado_id AND ($2::uuid IS NULL OR a.curso_id = $2)
          AND NOT EXISTS (SELECT 1 FROM cursos_destinos d WHERE d.curso_id = a.curso_id AND ${DESTINO_COINCIDE})`,
-      borrar.params,
+      [json, cursoId],
     );
 
     //con varios destinos con dias vale el plazo mas corto; con fecha fija del curso no se guarda plazo
-    const agregar = condiciones(filtro, 'v.curso_id', 2);
-    const filas: AsignacionNueva[] = await m.query(
-      `INSERT INTO cursos_asignaciones (empleado_id, curso_id, asignado_en, fecha_limite)
-       SELECT v.empleado_id, v.curso_id, now(),
+    return m.query(
+      `WITH ${PERSONAS}
+       INSERT INTO cursos_asignaciones (empleado_id, curso_id, asignado_en, fecha_limite)
+       SELECT p.usuario_id, c.id, now(),
               CASE WHEN c.fecha_limite IS NULL
-                   THEN (now() AT TIME ZONE $1)::date + min(d.dias_para_completar)::int
+                   THEN (now() AT TIME ZONE $3)::date + min(d.dias_para_completar)::int
               END
-       FROM v_cursos_asignados v
-       JOIN cursos c ON c.id = v.curso_id
-       JOIN empleados e ON e.id = v.empleado_id
-       JOIN sucursales s ON s.id = v.sucursal_id
-       JOIN puestos p ON p.id = e.puesto_id
-       JOIN cursos_destinos d ON d.curso_id = v.curso_id AND ${DESTINO_COINCIDE}
-       WHERE v.asignado_en IS NULL ${agregar.sql}
-       GROUP BY v.empleado_id, v.curso_id, c.fecha_limite
+       FROM personas p
+       JOIN cursos_destinos d ON ${DESTINO_COINCIDE}
+       JOIN cursos c ON c.id = d.curso_id AND c.estado = 'PUBLICADO'
+       WHERE ($2::uuid IS NULL OR c.id = $2)
+       GROUP BY p.usuario_id, c.id
        ON CONFLICT (empleado_id, curso_id) DO NOTHING
        RETURNING empleado_id AS "empleadoId", curso_id AS "cursoId"`,
-      [zonaHoraria, ...agregar.params],
+      [json, cursoId, zonaHoraria],
     );
-    return filas;
   }
 
   //quienes ya tienen el curso y coinciden con el destino, pero su fecha limite no es la que darian sus dias;
   //con los otros destinos por los que lo reciben
-  async conOtroPlazo(destinoId: string, zonaHoraria: string, manager: EntityManager): Promise<EmpleadoConOtroPlazo[]> {
+  async conOtroPlazo(personas: PersonaSab[], destinoId: string, zonaHoraria: string, manager: EntityManager): Promise<EmpleadoConOtroPlazo[]> {
     return manager.query(
-      `SELECT e.id AS "empleadoId",
+      `WITH ${PERSONAS}
+       SELECT p.usuario_id AS "empleadoId",
               ARRAY(SELECT d.id FROM cursos_destinos d
-                    WHERE d.curso_id = a.curso_id AND d.id <> $1 AND ${DESTINO_COINCIDE}
+                    WHERE d.curso_id = a.curso_id AND d.id <> $2 AND ${DESTINO_COINCIDE}
                     ORDER BY d.creado_en) AS "destinoIds"
        FROM cursos_destinos d
        JOIN cursos_asignaciones a ON a.curso_id = d.curso_id
-       JOIN empleados e  ON e.id = a.empleado_id
-       JOIN usuarios u   ON u.id = e.usuario_id  AND u.activo
-       JOIN sucursales s ON s.id = u.sucursal_id AND s.activo
-       JOIN empresas m   ON m.id = s.empresa_id  AND m.activo
-       JOIN puestos p    ON p.id = e.puesto_id
-       WHERE d.id = $1 AND ${DESTINO_COINCIDE}
-         AND a.fecha_limite IS DISTINCT FROM (a.asignado_en AT TIME ZONE $2)::date + d.dias_para_completar`,
-      [destinoId, zonaHoraria],
+       JOIN personas p ON p.usuario_id = a.empleado_id
+       WHERE d.id = $2 AND ${DESTINO_COINCIDE}
+         AND a.fecha_limite IS DISTINCT FROM (a.asignado_en AT TIME ZONE $3)::date + d.dias_para_completar`,
+      [personasComoJson(personas), destinoId, zonaHoraria],
     );
   }
 
-  //empleados activos que ya tienen el curso y coinciden con alguno de estos destinos
-  async conCursoPorDestinos(destinoIds: string[], manager: EntityManager): Promise<string[]> {
+  //quienes ya tienen el curso y coinciden con alguno de estos destinos
+  async conCursoPorDestinos(personas: PersonaSab[], destinoIds: string[], manager: EntityManager): Promise<string[]> {
     const filas: { empleadoId: string }[] = await manager.query(
-      `SELECT DISTINCT e.id AS "empleadoId"
+      `WITH ${PERSONAS}
+       SELECT DISTINCT p.usuario_id AS "empleadoId"
        FROM cursos_destinos d
        JOIN cursos_asignaciones a ON a.curso_id = d.curso_id
-       JOIN empleados e  ON e.id = a.empleado_id
-       JOIN usuarios u   ON u.id = e.usuario_id  AND u.activo
-       JOIN sucursales s ON s.id = u.sucursal_id AND s.activo
-       JOIN empresas m   ON m.id = s.empresa_id  AND m.activo
-       JOIN puestos p    ON p.id = e.puesto_id
-       WHERE d.id = ANY($1) AND ${DESTINO_COINCIDE}`,
-      [destinoIds],
+       JOIN personas p ON p.usuario_id = a.empleado_id
+       WHERE d.id = ANY($2) AND ${DESTINO_COINCIDE}`,
+      [personasComoJson(personas), destinoIds],
     );
     return filas.map((f) => f.empleadoId);
   }
@@ -170,56 +145,40 @@ export class AsignacionesRepository {
     return fecha;
   }
 
-  //quienes reciben el curso y por que destinos; el administrador solo ve los de sus sucursales
+  //de esas personas, quienes reciben el curso y por que destinos, en el mismo orden
   async listarAsignados(
+    personas: PersonaSab[],
     cursoId: string,
-    filtros: { search?: string; offset: number; limit: number },
-    alcance: Alcance,
-  ): Promise<{ asignados: EmpleadoAsignado[]; total: number }> {
-    const params: unknown[] = [cursoId];
-    let donde = 'v.curso_id = $1';
-    if (!alcance.sinLimite) {
-      params.push(alcance.sucursalIds);
-      donde += ` AND v.sucursal_id = ANY($${params.length})`;
-    }
-    if (filtros.search) {
-      params.push(patronBusqueda(filtros.search));
-      donde += ` AND (concat_ws(' ', u.nombres, u.apellido_paterno, u.apellido_materno) ILIKE $${params.length}
-                      OR u.numero_empleado ILIKE $${params.length})`;
-    }
-    const desde = `FROM v_cursos_asignados v
-       JOIN empleados e ON e.id = v.empleado_id
-       JOIN usuarios u ON u.id = e.usuario_id
-       JOIN sucursales s ON s.id = v.sucursal_id
-       JOIN empresas em ON em.id = v.empresa_id
-       JOIN puestos p ON p.id = e.puesto_id
-       JOIN areas ar ON ar.id = p.area_id
-       WHERE ${donde}`;
-
-    const [{ total }] = await this.dataSource.query(`SELECT count(*)::int AS total ${desde}`, params);
-    const asignados: EmpleadoAsignado[] = await this.dataSource.query(
-      `SELECT e.id AS "empleadoId", u.nombres, u.apellido_paterno AS "apellidoPaterno", u.apellido_materno AS "apellidoMaterno",
-              u.numero_empleado AS "numeroEmpleado", s.nombre AS sucursal, em.nombre AS empresa, p.nombre AS puesto,
-              ar.nombre AS area, v.asignado_en AS "asignadoEn", to_char(v.fecha_limite, 'YYYY-MM-DD') AS "fechaLimite",
+    filtros: { offset: number; limit: number },
+  ): Promise<{ asignados: PersonaAsignada[]; total: number }> {
+    const json = personasComoJson(personas);
+    const [{ total }] = await this.dataSource.query(`WITH ${ASIGNADOS} SELECT count(*)::int AS total FROM asignados WHERE curso_id = $2`, [
+      json,
+      cursoId,
+    ]);
+    const asignados: PersonaAsignada[] = await this.dataSource.query(
+      `WITH ${ASIGNADOS}
+       SELECT v.sab_usuario_id AS "sabUsuarioId", v.asignado_en AS "asignadoEn", to_char(v.fecha_limite, 'YYYY-MM-DD') AS "fechaLimite",
               ARRAY(SELECT d.id FROM cursos_destinos d
                     WHERE d.curso_id = v.curso_id AND ${DESTINO_COINCIDE}
                     ORDER BY d.creado_en) AS "destinoIds"
-       ${desde}
-       ORDER BY u.apellido_paterno, u.nombres, e.id
-       OFFSET $${params.length + 1} LIMIT $${params.length + 2}`,
-      [...params, filtros.offset, filtros.limit],
+       FROM asignados v JOIN personas p ON p.sab_usuario_id = v.sab_usuario_id
+       WHERE v.curso_id = $2
+       ORDER BY v.orden
+       OFFSET $3 LIMIT $4`,
+      [json, cursoId, filtros.offset, filtros.limit],
     );
     return { asignados, total };
   }
 
-  //los cursos publicados que recibe un empleado (por su usuario), obligatorios y proximos a vencer primero
+  //los cursos publicados que recibe una persona, obligatorios y proximos a vencer primero
   async cursosDeEmpleado(
-    usuarioId: string,
+    persona: PersonaSab,
     filtros: FiltroCursosDelEmpleado,
     zonaHoraria: string,
   ): Promise<{ cursos: CursoDelEmpleado[]; total: number }> {
-    const params: unknown[] = [usuarioId, zonaHoraria];
-    let donde = 'e.usuario_id = $1';
+    const params: unknown[] = [personasComoJson([persona]), zonaHoraria];
+    let donde = 'true';
     if (filtros.cursoId) {
       params.push(filtros.cursoId);
       donde += ` AND v.curso_id = $${params.length}`;
@@ -229,87 +188,55 @@ export class AsignacionesRepository {
       donde += ` AND c.titulo ILIKE $${params.length}`;
     }
     if (filtros.obligatorio) donde += ' AND c.es_obligatorio';
-    if (filtros.porVencer) donde += ` AND v.fecha_limite >= hoy.dia AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)`;
-    if (filtros.completados) donde += ` AND EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)`;
-    if (filtros.pendientes) donde += ` AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)`;
+    if (filtros.porVencer) donde += ` AND v.fecha_limite >= hoy.dia AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)`;
+    if (filtros.completados) donde += ` AND EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)`;
+    if (filtros.pendientes) donde += ` AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)`;
     if (filtros.enProceso) {
-      donde += ` AND coalesce(v.fecha_limite >= hoy.dia, true) AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id)
+      donde += ` AND coalesce(v.fecha_limite >= hoy.dia, true) AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)
                  AND EXISTS (SELECT 1 FROM progreso_materiales pm
                              JOIN materiales m ON m.id = pm.material_id AND m.activo
                              JOIN temas t ON t.id = m.tema_id AND t.activo
-                             WHERE t.curso_id = v.curso_id AND pm.empleado_id = v.empleado_id AND pm.completado_en IS NOT NULL)`;
+                             WHERE t.curso_id = v.curso_id AND pm.empleado_id = v.usuario_id AND pm.completado_en IS NOT NULL)`;
     }
     //hoy en la zona de la plataforma, no en la del servidor
-    const desde = `FROM v_cursos_asignados v
-       JOIN empleados e ON e.id = v.empleado_id
+    const desde = `FROM asignados v
        JOIN cursos c ON c.id = v.curso_id
        CROSS JOIN (SELECT (now() AT TIME ZONE $2)::date AS dia) hoy
        WHERE ${donde}`;
 
-    const [{ total }] = await this.dataSource.query(`SELECT count(*)::int AS total ${desde}`, params);
+    const [{ total }] = await this.dataSource.query(`WITH ${ASIGNADOS} SELECT count(*)::int AS total ${desde}`, params);
     const cursos: CursoDelEmpleado[] = await this.dataSource.query(
-      `SELECT c.id, c.titulo, c.descripcion, c.imagen_archivo_id AS "imagenArchivoId",
+      `WITH ${ASIGNADOS}
+       SELECT c.id, c.titulo, c.descripcion, c.imagen_archivo_id AS "imagenArchivoId",
               c.duracion_horas::float AS "duracionHoras", c.es_obligatorio AS "esObligatorio",
               to_char(v.fecha_limite, 'YYYY-MM-DD') AS "fechaLimite", v.asignado_en AS "asignadoEn",
               (SELECT count(*)::int FROM temas t WHERE t.curso_id = c.id AND t.activo) AS temas,
               coalesce(v.fecha_limite < hoy.dia, false) AS vencido,
-              EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id) AS completado
+              EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id) AS completado
        ${desde}
-       ORDER BY EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.empleado_id AND ce.curso_id = v.curso_id), c.es_obligatorio DESC, v.fecha_limite ASC NULLS LAST, v.asignado_en DESC NULLS LAST, c.titulo, c.id
+       ORDER BY EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id), c.es_obligatorio DESC, v.fecha_limite ASC NULLS LAST, v.asignado_en DESC NULLS LAST, c.titulo, c.id
        OFFSET $${params.length + 1} LIMIT $${params.length + 2}`,
       [...params, filtros.offset, filtros.limit],
     );
     return { cursos, total };
   }
 
-  //si un empleado (por su usuario) recibe hoy el curso; solo cursos publicados
-  async empleadoTieneCurso(usuarioId: string, cursoId: string): Promise<boolean> {
-    const [fila] = await this.dataSource.query(
-      `SELECT 1 FROM v_cursos_asignados v JOIN empleados e ON e.id = v.empleado_id
-       WHERE e.usuario_id = $1 AND v.curso_id = $2 LIMIT 1`,
-      [usuarioId, cursoId],
-    );
-    return Boolean(fila);
-  }
-
-  //de esos cursos, los que el empleado recibe hoy por algun destino; solo cursos publicados
-  async cursosQueRecibe(empleadoId: string, cursoIds: string[]): Promise<string[]> {
+  //de esos cursos, los que la persona recibe hoy por algun destino; solo cursos publicados
+  async cursosQueRecibe(persona: PersonaSab, cursoIds: string[]): Promise<string[]> {
     if (cursoIds.length === 0) return [];
     const filas: { cursoId: string }[] = await this.dataSource.query(
-      `SELECT DISTINCT curso_id AS "cursoId" FROM v_cursos_asignados WHERE empleado_id = $1 AND curso_id = ANY($2)`,
-      [empleadoId, cursoIds],
+      `WITH ${ASIGNADOS} SELECT curso_id AS "cursoId" FROM asignados WHERE curso_id = ANY($2)`,
+      [personasComoJson([persona]), cursoIds],
     );
     return filas.map((f) => f.cursoId);
   }
 
-  //si algun destino del curso llega a alguna de esas sucursales, en cualquier estado del curso
-  async llegaASucursales(cursoId: string, sucursalIds: string[]): Promise<boolean> {
-    if (sucursalIds.length === 0) return false;
+  //si algun destino del curso llega a esas sucursales, en cualquier estado del curso
+  async llegaA(cursoId: string, cobertura: Cobertura): Promise<boolean> {
     const [fila] = await this.dataSource.query(
-      `SELECT 1 FROM cursos_destinos d JOIN sucursales s ON ${DESTINO_LLEGA_A_SUCURSAL}
-       WHERE d.curso_id = $1 AND s.id = ANY($2) LIMIT 1`,
-      [cursoId, sucursalIds],
+      `SELECT 1 FROM cursos_destinos d WHERE d.curso_id = $1 AND ${destinoLlegaDesde(2)} LIMIT 1`,
+      [cursoId, ...valoresDeCobertura(cobertura)],
     );
     return Boolean(fila);
   }
-}
-
-//condiciones del filtro con sus parametros, numerados desde `desde`
-function condiciones(filtro: FiltroAsignaciones, columnaCurso: string, desde: number): { sql: string; params: string[] } {
-  const columnas: [string | undefined, string][] = [
-    [filtro.cursoId, columnaCurso],
-    [filtro.empleadoId, 'e.id'],
-    [filtro.usuarioId, 'e.usuario_id'],
-    [filtro.sucursalId, 's.id'],
-    [filtro.empresaId, 's.empresa_id'],
-    [filtro.puestoId, 'p.id'],
-  ];
-  const params: string[] = [];
-  let sql = '';
-  for (const [valor, columna] of columnas) {
-    if (valor === undefined) continue;
-    params.push(valor);
-    sql += ` AND ${columna} = $${desde + params.length - 1}`;
-  }
-  return { sql, params };
 }

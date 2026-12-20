@@ -22,23 +22,24 @@ export class CursoDestino {
   @Column({ type: 'varchar', length: 10 })
   tipo: TipoDestino;
 
-  @Column({ name: 'empresa_id', type: 'uuid', nullable: true })
-  empresaId: string | null;
+  @Column({ name: 'sab_empresa_id', type: 'integer', nullable: true })
+  sabEmpresaId: number | null;
 
-  @Column({ name: 'marca_id', type: 'uuid', nullable: true })
-  marcaId: string | null;
+  @Column({ name: 'sab_marca_id', type: 'integer', nullable: true })
+  sabMarcaId: number | null;
 
-  @Column({ name: 'sucursal_id', type: 'uuid', nullable: true })
-  sucursalId: string | null;
+  @Column({ name: 'sab_sucursal_id', type: 'integer', nullable: true })
+  sabSucursalId: number | null;
 
+  //su fila en usuarios
   @Column({ name: 'empleado_id', type: 'uuid', nullable: true })
   empleadoId: string | null;
 
-  @Column({ name: 'area_id', type: 'uuid', nullable: true })
-  areaId: string | null;
+  @Column({ name: 'sab_departamento_id', type: 'integer', nullable: true })
+  sabDepartamentoId: number | null;
 
-  @Column({ name: 'puesto_id', type: 'uuid', nullable: true })
-  puestoId: string | null;
+  @Column({ name: 'sab_puesto_id', type: 'integer', nullable: true })
+  sabPuestoId: number | null;
 
   //null = sin plazo, o el curso usa fecha fija
   @Column({ name: 'dias_para_completar', type: 'smallint', nullable: true })

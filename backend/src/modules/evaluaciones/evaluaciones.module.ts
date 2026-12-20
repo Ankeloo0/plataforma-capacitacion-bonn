@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AprendizajeModule } from '../aprendizaje/aprendizaje.module.js';
 import { CertificadosModule } from '../certificados/certificados.module.js';
 import { CursosModule } from '../cursos/cursos.module.js';
+import { UsuariosModule } from '../usuarios/usuarios.module.js';
 import { Evaluacion } from './entities/evaluacion.entity.js';
 import { Opcion } from './entities/opcion.entity.js';
 import { Pregunta } from './entities/pregunta.entity.js';
@@ -18,7 +19,7 @@ import { PreguntasService } from './preguntas.service.js';
 
 //cursos no importa este modulo: al publicar revisa las evaluaciones con su propio SQL, asi no hay ciclo
 @Module({
-  imports: [TypeOrmModule.forFeature([Evaluacion, Pregunta, Opcion]), CursosModule, AprendizajeModule, CertificadosModule],
+  imports: [TypeOrmModule.forFeature([Evaluacion, Pregunta, Opcion]), CursosModule, AprendizajeModule, CertificadosModule, UsuariosModule],
   controllers: [EvaluacionesController, PreguntasController, IntentosController, IntentosAdicionalesController],
   providers: [EvaluacionesRepository, EvaluacionesService, PreguntasRepository, PreguntasService, IntentosRepository, IntentosService],
 })

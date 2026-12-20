@@ -2,7 +2,8 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ArchivosModule } from '../archivos/archivos.module.js';
 import { AsignacionesModule } from '../asignaciones/asignaciones.module.js';
-import { CatalogoModule } from '../catalogo/catalogo.module.js';
+import { SabModule } from '../sab/sab.module.js';
+import { UsuariosModule } from '../usuarios/usuarios.module.js';
 import { CursosAccesoService } from './cursos-acceso.service.js';
 import { CursosController } from './cursos.controller.js';
 import { CursosRepository } from './cursos.repository.js';
@@ -26,7 +27,8 @@ import { TemasService } from './temas.service.js';
   imports: [
     TypeOrmModule.forFeature([Curso, Tema, Material, MaterialImagen, CursoDestino]),
     ArchivosModule,
-    CatalogoModule,
+    SabModule,
+    UsuariosModule,
     AsignacionesModule,
   ],
   controllers: [CursosController, TemasController, MaterialesController, DestinosController],

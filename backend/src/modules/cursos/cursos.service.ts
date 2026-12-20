@@ -7,8 +7,10 @@ import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
+import type { Cobertura } from '../asignaciones/personas.sql.js';
+import { SabRepository } from '../sab/sab.repository.js';
 import { type CursoConDestinos, CursosAccesoService, type DestinosDelCurso, SIN_DESTINOS } from './cursos-acceso.service.js';
-import { CursosRepository } from './cursos.repository.js';
+import { type CursoDetalle, CursosRepository } from './cursos.repository.js';
 import { DestinosRepository } from './destinos.repository.js';
 import type { ActualizarCursoDto, CrearCursoDto, QueryCursosDto } from './dto/curso.dto.js';
 import { type AccionesCurso, CursoResponseDto } from './dto/curso-response.dto.js';
@@ -37,19 +39,26 @@ export class CursosService {
     private readonly archivosService: ArchivosService,
     private readonly destinosRepository: DestinosRepository,
     private readonly asignacionesService: AsignacionesService,
+    private readonly sab: SabRepository,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   //el administrador ve los que creo y los que llegan a sus sucursales
   async listar(filtros: QueryCursosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<CursoResponseDto>> {
-    const visible = actor.rol === ROLES.SUPERUSUARIO ? null : { actorId: actor.id, sucursalIds: actor.alcance.sucursalIds };
-    const { cursos, total } = await this.cursosRepository.listar(filtros, visible);
+    const cobertura = await this.coberturaDe(actor);
+    const visible = cobertura && { actorId: actor.id, cobertura };
+    const { cursos, total } = await this.cursosRepository.listar(filtros, visible, await this.filtroDeSucursales(filtros));
     const destinos = await this.destinosDe(
       cursos.map((d) => d.curso.id),
-      actor,
+      cobertura,
     );
+    const nombres = await this.nombresDe(cursos);
     const data = cursos.map((detalle) =>
-      CursoResponseDto.desde(detalle, this.acciones({ creadoPor: detalle.curso.creadoPor, destinos: destinos(detalle.curso.id) }, actor)),
+      CursoResponseDto.desde(
+        detalle,
+        this.acciones({ creadoPor: detalle.curso.creadoPor, destinos: destinos(detalle.curso.id) }, actor),
+        nombres,
+      ),
     );
     return PaginatedResponseDto.crear(data, total, filtros);
   }
@@ -58,9 +67,9 @@ export class CursosService {
   async obtener(id: string, actor: UsuarioSesion, empleadosNuevos?: number): Promise<CursoResponseDto> {
     const detalle = await this.cursosRepository.buscarDetalle(id);
     if (!detalle) throw new NotFoundException(CURSO_NO_ENCONTRADO);
-    const curso = { creadoPor: detalle.curso.creadoPor, destinos: (await this.destinosDe([id], actor))(id) };
+    const curso = { creadoPor: detalle.curso.creadoPor, destinos: (await this.destinosDe([id], await this.coberturaDe(actor)))(id) };
     if (!this.acceso.puedeVer(curso, actor)) throw new NotFoundException(CURSO_NO_ENCONTRADO);
-    const respuesta = CursoResponseDto.desde(detalle, this.acciones(curso, actor));
+    const respuesta = CursoResponseDto.desde(detalle, this.acciones(curso, actor), await this.nombresDe([detalle]));
     if (empleadosNuevos !== undefined) respuesta.empleadosNuevos = empleadosNuevos;
     return respuesta;
   }
@@ -197,16 +206,33 @@ export class CursosService {
   private async buscarConDestinos(id: string, actor: UsuarioSesion): Promise<Curso & CursoConDestinos> {
     const curso = await this.cursosRepository.buscarPorId(id);
     if (!curso) throw new NotFoundException(CURSO_NO_ENCONTRADO);
-    const conDestinos = Object.assign(curso, { destinos: (await this.destinosDe([id], actor))(id) });
+    const conDestinos = Object.assign(curso, { destinos: (await this.destinosDe([id], await this.coberturaDe(actor)))(id) });
     if (!this.acceso.puedeVer(conDestinos, actor)) throw new NotFoundException(CURSO_NO_ENCONTRADO);
     return conDestinos;
   }
 
-  //el superusuario no necesita los destinos para decidir
-  private async destinosDe(cursoIds: string[], actor: UsuarioSesion): Promise<(id: string) => DestinosDelCurso> {
-    if (actor.rol === ROLES.SUPERUSUARIO) return () => SIN_DESTINOS;
-    const porCurso = await this.cursosRepository.destinosDe(cursoIds, actor.alcance.sucursalIds);
+  //null = sin limite: el superusuario no necesita los destinos para decidir
+  private async coberturaDe(actor: UsuarioSesion): Promise<Cobertura | null> {
+    if (actor.rol === ROLES.SUPERUSUARIO) return null;
+    const { sucursalIds } = actor.alcance;
+    return this.asignacionesService.cobertura((s) => sucursalIds.includes(s.id));
+  }
+
+  private async filtroDeSucursales({ marcaId, sucursalId }: QueryCursosDto): Promise<Cobertura | null> {
+    if (marcaId === undefined && sucursalId === undefined) return null;
+    return this.asignacionesService.cobertura(
+      (s) => (marcaId === undefined || s.idMarca === marcaId) && (sucursalId === undefined || s.id === sucursalId),
+    );
+  }
+
+  private async destinosDe(cursoIds: string[], cobertura: Cobertura | null): Promise<(id: string) => DestinosDelCurso> {
+    if (!cobertura) return () => SIN_DESTINOS;
+    const porCurso = await this.cursosRepository.destinosDe(cursoIds, cobertura);
     return (id) => porCurso.get(id) ?? SIN_DESTINOS;
+  }
+
+  private nombresDe(cursos: CursoDetalle[]): Promise<Map<number, string>> {
+    return this.sab.nombresDe(cursos.flatMap((c) => [c.creadoPorSabId, c.actualizadoPorSabId]).filter((id) => id !== null));
   }
 
   private acciones(curso: CursoConDestinos, actor: UsuarioSesion): AccionesCurso {
@@ -272,10 +298,11 @@ export class CursosService {
   //al publicar o reactivar, quienes lo reciben obtienen su fecha de asignacion en la misma transaccion
   //devuelve a cuantos empleados les llego por primera vez
   private async cambiarEstado(curso: Curso, desde: EstadoCurso, hacia: EstadoCurso, actor: UsuarioSesion): Promise<number> {
+    const personas = hacia === ESTADOS_CURSO.PUBLICADO ? await this.asignacionesService.personasVigentes() : [];
     return this.dataSource.transaction(async (manager) => {
       if (!(await this.cursosRepository.cambiarEstado(curso.id, desde, hacia, actor.id, manager))) throw estadoInvalido(desde);
       if (hacia !== ESTADOS_CURSO.PUBLICADO) return 0;
-      return (await this.asignacionesService.sincronizar({ cursoId: curso.id }, manager)).length;
+      return (await this.asignacionesService.sincronizar(personas, curso.id, manager)).length;
     });
   }
 }

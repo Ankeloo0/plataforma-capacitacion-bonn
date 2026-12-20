@@ -1,24 +1,21 @@
-import { ReferenciaDto } from '../../../common/dto/referencia.dto.js';
-import type { EmpleadoAsignado } from '../../asignaciones/asignaciones.repository.js';
+import { ReferenciaSabDto } from '../../../common/dto/referencia.dto.js';
+import type { PersonaAsignada } from '../../asignaciones/asignaciones.repository.js';
+import type { PersonaSab } from '../../sab/sab.repository.js';
 import type { DestinoDetalle } from '../destinos.repository.js';
 import type { TipoDestino } from '../entities/curso-destino.entity.js';
 
-export class SucursalDestinoDto extends ReferenciaDto {
+export class SucursalDestinoDto extends ReferenciaSabDto {
   empresa: string;
 }
 
-export class PuestoDestinoDto extends ReferenciaDto {
-  area: string;
-}
-
 export class EmpleadoDestinoDto {
-  id: string;
+  sabUsuarioId: number;
   nombre: string;
   numeroEmpleado: string;
 }
 
 export class EmpleadoRepetidoDto {
-  id: string;
+  sabUsuarioId: number;
   nombre: string;
   numeroEmpleado: string;
   sucursal: string;
@@ -36,12 +33,12 @@ export class RepetidosDto {
 export class DestinoResponseDto {
   id: string;
   tipo: TipoDestino;
-  empresa: ReferenciaDto | null;
-  marca: ReferenciaDto | null;
+  empresa: ReferenciaSabDto | null;
+  marca: ReferenciaSabDto | null;
   sucursal: SucursalDestinoDto | null;
   empleado: EmpleadoDestinoDto | null;
-  area: ReferenciaDto | null;
-  puesto: PuestoDestinoDto | null;
+  area: ReferenciaSabDto | null;
+  puesto: ReferenciaSabDto | null;
   //null = sin plazo, o el curso usa fecha fija
   diasParaCompletar: number | null;
   //empleados activos a los que llega; al administrador solo se le cuentan los de sus sucursales
@@ -60,7 +57,9 @@ export class DestinoResponseDto {
       empresa: d.empresa,
       marca: d.marca,
       sucursal: d.sucursal,
-      empleado: d.empleado ? { id: d.empleado.id, nombre: d.empleado.nombre, numeroEmpleado: d.empleado.numeroEmpleado } : null,
+      empleado: d.empleado
+        ? { sabUsuarioId: d.empleado.sabUsuarioId, nombre: d.empleado.nombre, numeroEmpleado: d.empleado.numeroEmpleado }
+        : null,
       area: d.area,
       puesto: d.puesto,
       diasParaCompletar: d.diasParaCompletar,
@@ -74,23 +73,36 @@ export class DestinoResponseDto {
 
 //un empleado que recibe el curso, con los destinos por los que le llega
 export class AsignadoResponseDto {
-  empleadoId: string;
+  sabUsuarioId: number;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;
   numeroEmpleado: string;
   sucursal: string;
   empresa: string;
-  puesto: string;
-  area: string;
+  puesto: string | null;
+  area: string | null;
   //null solo si falta su fila de asignacion, la tarea diaria la agrega
   asignadoEn: string | null;
   //la que vale para el: la fija del curso o la de su asignacion. null = sin plazo
   fechaLimite: string | null;
   destinoIds: string[];
 
-  static desde(a: EmpleadoAsignado): AsignadoResponseDto {
-    return { ...a, asignadoEn: a.asignadoEn?.toISOString() ?? null };
+  static desde(a: PersonaAsignada, p: PersonaSab): AsignadoResponseDto {
+    return {
+      sabUsuarioId: a.sabUsuarioId,
+      nombres: p.nombres,
+      apellidoPaterno: p.apellidoPaterno,
+      apellidoMaterno: p.apellidoMaterno,
+      numeroEmpleado: String(p.noEmpleado),
+      sucursal: p.sucursal,
+      empresa: p.empresa,
+      puesto: p.puesto,
+      area: p.departamento,
+      asignadoEn: a.asignadoEn?.toISOString() ?? null,
+      fechaLimite: a.fechaLimite,
+      destinoIds: a.destinoIds,
+    };
   }
 }
 

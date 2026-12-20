@@ -8,7 +8,7 @@ const sinSucursales: UsuarioSesion = {
   rol: 'ADMIN',
   permisos: [],
   alcance: { sinLimite: false, sucursalIds: [] },
-  sucursalId: 1,
+  persona: {} as UsuarioSesion['persona'],
 };
 
 describe('EmpleadosService', () => {

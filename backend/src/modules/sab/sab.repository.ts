@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ROLES, type RolConPermisos } from '../../common/constants/roles.js';
+import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
+import { patronBusqueda } from '../../common/utils/busqueda.js';
 import { SabService } from './sab.service.js';
 
 export interface PersonaSab {
@@ -80,11 +82,47 @@ export class SabRepository {
   }
 
   async buscarPersonaPorId(idUsuario: number): Promise<PersonaSab | null> {
-    return (await this.personas('u.idUsuario = ?', [idUsuario]))[0] ?? null;
+    return (await this.buscarPersonas([idUsuario]))[0] ?? null;
+  }
+
+  async buscarPersonas(ids: number[]): Promise<PersonaSab[]> {
+    return ids.length === 0 ? [] : this.personas(`u.idUsuario IN (${marcas(ids)})`, ids);
+  }
+
+  async nombresDe(ids: number[]): Promise<Map<number, string>> {
+    return new Map((await this.buscarPersonas([...new Set(ids)])).map((p) => [p.idUsuario, nombreCompleto(p)]));
+  }
+
+  //quienes pueden recibir cursos, por apellido; search busca en el nombre y el numero
+  async personasVigentes(alcance: Alcance, search?: string): Promise<PersonaSab[]> {
+    if (!alcance.sinLimite && alcance.sucursalIds.length === 0) return [];
+    let condicion = VIGENTE;
+    const parametros: (string | number)[] = [];
+    if (!alcance.sinLimite) {
+      condicion += ` AND s.ID_sucSIIB IN (${marcas(alcance.sucursalIds)})`;
+      parametros.push(...alcance.sucursalIds);
+    }
+    if (search) {
+      condicion += ` AND (CONCAT_WS(' ', u.nombres, u.apellidoPaterno, u.apellidoMaterno) LIKE ? OR u.noEmpleado LIKE ?)`;
+      parametros.push(patronBusqueda(search), patronBusqueda(search));
+    }
+    return this.personas(condicion, parametros);
+  }
+
+  //tambien las dadas de baja
+  async idsDeSucursales(sucursalIds: number[]): Promise<number[]> {
+    if (sucursalIds.length === 0) return [];
+    const filas = await this.sab.consultar<{ id: number }>(
+      `SELECT u.idUsuario AS id FROM tb_user u
+       JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
+       WHERE up.idSucursal IN (${marcas(sucursalIds)})`,
+      sucursalIds,
+    );
+    return filas.map(({ id }) => id);
   }
 
   //activo = persona, asignacion, sucursal y empresa vigentes
-  private async personas(condicion: string, parametros: number[]): Promise<PersonaSab[]> {
+  private async personas(condicion: string, parametros: (string | number)[]): Promise<PersonaSab[]> {
     const filas = await this.sab.consultar<Fila<PersonaSab>>(
       `SELECT u.idUsuario, u.noEmpleado, u.nombres, u.apellidoPaterno, u.apellidoMaterno,
               u.fechaIngresoLaboral AS fechaIngreso,
@@ -99,7 +137,8 @@ export class SabRepository {
        JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
        LEFT JOIN cat_puesto p ON p.idPuesto = up.idPuesto
        LEFT JOIN cat_departamentos d ON d.idDepartamentos = up.idDepartamentoNomina
-       WHERE ${condicion} AND u.noEmpleado > 0`,
+       WHERE ${condicion} AND u.noEmpleado > 0
+       ORDER BY u.apellidoPaterno, u.apellidoMaterno, u.nombres, u.idUsuario`,
       parametros,
     );
     return filas.map(conActivo);
@@ -151,6 +190,23 @@ export class SabRepository {
     };
   }
 
+  //todas las personas con algun rol de la plataforma
+  async listarRoles(): Promise<{ idUsuario: number; rol: RolConPermisos }[]> {
+    const filas = await this.sab.consultar<{ idUsuario: number; rol: string }>(
+      `SELECT pe.idUsuario, r.rol
+       FROM tbl_permisos_especiales pe
+       JOIN tb_user u ON u.idUsuario = pe.idUsuario AND u.estatus = 'A'
+       JOIN cat_aplicaciones a ON a.idAplicacion = pe.idAplicacion AND a.estatus = 'A'
+       JOIN cat_roles_aplicaciones r ON r.idRol = pe.idRol AND r.idAplicacion = a.idAplicacion AND r.estatus = 'A'
+       WHERE a.aplicacion = ? AND pe.estatus = 'A'`,
+      [this.aplicacion],
+    );
+    return filas.flatMap(({ idUsuario, rol }) => {
+      const conocido = ROLES_SAB.get(rol.toUpperCase());
+      return conocido ? [{ idUsuario, rol: conocido }] : [];
+    });
+  }
+
   async buscarSucursales(ids: number[]): Promise<SucursalConEmpresa[]> {
     if (ids.length === 0) return [];
     const filas = await this.sab.consultar<{
@@ -165,7 +221,7 @@ export class SabRepository {
        FROM cat_sucursal s
        JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
        JOIN tbl_marca m ON m.idMarca = s.idMarca
-       WHERE s.ID_sucSIIB IN (${ids.map(() => '?').join(', ')})
+       WHERE s.ID_sucSIIB IN (${marcas(ids)})
        ORDER BY e.nombre, s.Sucursal`,
       ids,
     );
@@ -205,6 +261,14 @@ export class SabRepository {
   private async listar<T extends ElementoSab = ElementoSab>(sql: string): Promise<T[]> {
     return (await this.sab.consultar<Fila<T>>(sql)).map((fila) => conActivo<T>(fila));
   }
+}
+
+function marcas(valores: unknown[]): string {
+  return valores.map(() => '?').join(', ');
+}
+
+export function nombreCompleto({ nombres, apellidoPaterno, apellidoMaterno }: PersonaSab): string {
+  return [nombres, apellidoPaterno, apellidoMaterno].filter(Boolean).join(' ');
 }
 
 function conActivo<T extends { activo: boolean }>(fila: Fila<T>): T {

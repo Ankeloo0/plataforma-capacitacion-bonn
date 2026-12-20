@@ -25,7 +25,7 @@ const admin: UsuarioSesion = {
   rol: ROLES.ADMIN,
   permisos: [],
   alcance: { sinLimite: false, sucursalIds: [1] },
-  sucursalId: 1,
+  persona: {} as UsuarioSesion['persona'],
 };
 
 describe('RolesGuard', () => {

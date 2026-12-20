@@ -9,35 +9,41 @@ const ID_INVALIDO = { message: 'El identificador no es válido.' };
 export const PLAZOS_EXISTENTES = { CONSERVAR: 'CONSERVAR', CAMBIAR: 'CAMBIAR', IGUALAR: 'IGUALAR' } as const;
 export type PlazoExistente = (typeof PLAZOS_EXISTENTES)[keyof typeof PLAZOS_EXISTENTES];
 
-//cada tipo usa solo su columna (EMPRESA -> empresaId...), el servicio revisa la combinacion.
+//ids de SAB. Cada tipo usa solo su dato (EMPRESA -> empresaId..., EMPLEADO -> sabUsuarioId), el servicio revisa la combinacion.
 //area o puesto filtran cualquier tipo menos EMPLEADO
 export class CrearDestinoDto {
   @IsIn(Object.values(TIPOS_DESTINO), { message: 'Elige a quién va dirigido el curso.' })
   tipo: TipoDestino;
 
   @IsOptional()
-  @IsUUID('all', ID_INVALIDO)
-  empresaId?: string;
+  @Type(() => Number)
+  @IsInt(ID_INVALIDO)
+  empresaId?: number;
 
   @IsOptional()
-  @IsUUID('all', ID_INVALIDO)
-  marcaId?: string;
+  @Type(() => Number)
+  @IsInt(ID_INVALIDO)
+  marcaId?: number;
 
   @IsOptional()
-  @IsUUID('all', ID_INVALIDO)
-  sucursalId?: string;
+  @Type(() => Number)
+  @IsInt(ID_INVALIDO)
+  sucursalId?: number;
 
   @IsOptional()
-  @IsUUID('all', ID_INVALIDO)
-  empleadoId?: string;
+  @Type(() => Number)
+  @IsInt(ID_INVALIDO)
+  sabUsuarioId?: number;
 
   @IsOptional()
-  @IsUUID('all', ID_INVALIDO)
-  areaId?: string;
+  @Type(() => Number)
+  @IsInt(ID_INVALIDO)
+  areaId?: number;
 
   @IsOptional()
-  @IsUUID('all', ID_INVALIDO)
-  puestoId?: string;
+  @Type(() => Number)
+  @IsInt(ID_INVALIDO)
+  puestoId?: number;
 
   //contados desde que cada empleado recibe el curso; sin dias el destino no da plazo
   @IsOptional()

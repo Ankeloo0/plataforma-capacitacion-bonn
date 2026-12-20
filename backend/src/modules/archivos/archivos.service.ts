@@ -10,6 +10,7 @@ import { ROLES } from '../../common/constants/roles.js';
 import { esErrorDePostgres, PG_LLAVE_FORANEA } from '../../common/utils/postgres.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { AsignacionesService } from '../asignaciones/asignaciones.service.js';
+import { SabRepository } from '../sab/sab.repository.js';
 import { AlmacenamientoService } from './almacenamiento.service.js';
 import { ArchivosRepository, CARPETA_MATERIALES, type UsoDeArchivo } from './archivos.repository.js';
 import { ArchivoSubidoDto, type TipoArchivoMaterial } from './dto/archivo-subido.dto.js';
@@ -54,6 +55,7 @@ export class ArchivosService {
     private readonly archivosRepository: ArchivosRepository,
     private readonly almacenamiento: AlmacenamientoService,
     private readonly asignacionesService: AsignacionesService,
+    private readonly sab: SabRepository,
     config: ConfigService,
   ) {
     //en produccion nginx envia el archivo; en desarrollo y en pruebas lo envia Node
@@ -326,27 +328,28 @@ export class ArchivosService {
     }
   }
 
-  //la foto de un empleado la ven sus companeros de sucursal y los administradores de esa sucursal;
-  //la de un administrador, solo el y el superusuario
-  //la portada y los materiales de un curso: el administrador que puede ver el curso (su creador o
-  //alguien a cuyas sucursales llega) y el empleado que lo recibe, sin lo oculto
+  //una foto la ven los companeros de sucursal y los administradores de esa sucursal.
+  //la portada y los materiales de un curso: quien lo recibe, sin lo oculto, y el administrador que puede
+  //ver el curso (su creador o alguien a cuyas sucursales llega)
   private async puedeVer(archivoId: string, sesion: UsuarioSesion): Promise<boolean> {
     const uso = await this.archivosRepository.buscarUso(archivoId);
     if (!uso) return false;
     if (sesion.rol === ROLES.SUPERUSUARIO) return true;
     if (uso.tipo === 'EMPRESA') return false;
-    return uso.tipo === 'FOTO' ? puedeVerFoto(uso, sesion) : this.puedeVerDeCurso(uso, sesion);
+    return uso.tipo === 'FOTO' ? this.puedeVerFoto(uso, sesion) : this.puedeVerDeCurso(uso, sesion);
   }
 
   private async puedeVerDeCurso(uso: UsoDeCurso, sesion: UsuarioSesion): Promise<boolean> {
-    if (sesion.rol === ROLES.EMPLEADO) return uso.visible && this.asignacionesService.empleadoTieneCurso(sesion.id, uso.cursoId);
+    if (uso.visible && (await this.asignacionesService.recibeCurso(sesion.persona, uso.cursoId))) return true;
+    if (sesion.rol === ROLES.EMPLEADO) return false;
     if (uso.creadorDelCurso === sesion.id) return true;
     return this.asignacionesService.llegaASucursales(uso.cursoId, sesion.alcance.sucursalIds);
   }
-}
 
-function puedeVerFoto(uso: UsoDeFoto, sesion: UsuarioSesion): boolean {
-  if (uso.duenoId === sesion.id) return true;
-  if (!uso.sucursalDelDueno) return false;
-  return uso.sucursalDelDueno === sesion.sucursalId || sesion.alcance.sucursalIds.includes(uso.sucursalDelDueno);
+  private async puedeVerFoto(uso: UsoDeFoto, sesion: UsuarioSesion): Promise<boolean> {
+    if (uso.duenoId === sesion.id) return true;
+    const sucursalId = (await this.sab.buscarPersonaPorId(uso.duenoSabId))?.idSucursal;
+    if (sucursalId === undefined) return false;
+    return sucursalId === sesion.persona.idSucursal || sesion.alcance.sucursalIds.includes(sucursalId);
+  }
 }

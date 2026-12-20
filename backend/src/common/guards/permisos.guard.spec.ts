@@ -13,7 +13,7 @@ function sesion(rol: Rol, permisos: Permiso[] = []): UsuarioSesion {
     rol,
     permisos,
     alcance: { sinLimite: rol === ROLES.SUPERUSUARIO, sucursalIds: [] },
-    sucursalId: 1,
+    persona: {} as UsuarioSesion['persona'],
   };
 }
 

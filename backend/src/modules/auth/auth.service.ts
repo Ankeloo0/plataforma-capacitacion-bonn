@@ -11,7 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
-import { SabRepository, type PersonaSab } from '../sab/sab.repository.js';
+import { nombreCompleto, type PersonaSab, SabRepository } from '../sab/sab.repository.js';
 import { AlcanceService, alcanceIncluye } from '../usuarios/alcance.service.js';
 import type { Usuario } from '../usuarios/entities/usuario.entity.js';
 import { UsuariosService, type Cuenta } from '../usuarios/usuarios.service.js';
@@ -77,7 +77,7 @@ export class AuthService {
     const sesion: UsuarioSesion = {
       id: usuario.id,
       ...(await this.alcanceService.cargar(usuario)),
-      sucursalId: persona.idSucursal,
+      persona,
     };
     if (!payload.por) return sesion;
 
@@ -88,8 +88,7 @@ export class AuthService {
   //sin contrasena: basta el permiso y que el empleado este en su alcance. solo a empleados activos y sin rol,
   //para que nadie tome los permisos de otro administrador
   async entrarComo(actor: UsuarioSesion, sabUsuarioId: number): Promise<SesionIniciada & { nombrePor: string }> {
-    const persona = await this.sab.buscarPersonaPorId(sabUsuarioId);
-    if (!persona || !alcanceIncluye(actor.alcance, persona.idSucursal)) throw new NotFoundException(EMPLEADO_NO_ENCONTRADO);
+    const persona = await this.usuariosService.personaEnAlcance(sabUsuarioId, actor);
     if (!persona.activo) {
       throw new UnprocessableEntityException({
         message: 'No puedes entrar como un empleado dado de baja o de una sucursal o empresa desactivada.',
@@ -162,8 +161,4 @@ function exigirSinBloqueo({ bloqueadoHasta }: Usuario): void {
     },
     HttpStatus.TOO_MANY_REQUESTS,
   );
-}
-
-function nombreCompleto({ nombres, apellidoPaterno, apellidoMaterno }: PersonaSab): string {
-  return [nombres, apellidoPaterno, apellidoMaterno].filter(Boolean).join(' ');
 }

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import type { AsignacionesService } from '../asignaciones/asignaciones.service.js';
+import type { SabRepository } from '../sab/sab.repository.js';
 import type { AlmacenamientoService } from './almacenamiento.service.js';
 import type { ArchivosRepository } from './archivos.repository.js';
 import { ArchivosService } from './archivos.service.js';
@@ -12,7 +13,7 @@ function crear() {
   const repo = { crear: vi.fn((datos: object) => Promise.resolve({ id: 'a1', ...datos })) };
   const storage = { guardar: vi.fn(), eliminar: vi.fn() };
   const config = { get: () => 'development' } as unknown as ConfigService;
-  const servicio = new ArchivosService(repo as unknown as ArchivosRepository, storage as unknown as AlmacenamientoService, {} as AsignacionesService, config);
+  const servicio = new ArchivosService(repo as unknown as ArchivosRepository, storage as unknown as AlmacenamientoService, {} as AsignacionesService, {} as SabRepository, config);
   return { servicio, repo, storage };
 }
 
@@ -103,7 +104,7 @@ describe('ArchivosService.entregar: quien ve una portada o un material', () => {
     };
     const asignaciones = {
       llegaASucursales: vi.fn().mockResolvedValue(opciones.llega ?? false),
-      empleadoTieneCurso: vi.fn().mockResolvedValue(opciones.tiene ?? false),
+      recibeCurso: vi.fn().mockResolvedValue(opciones.tiene ?? false),
     };
     const storage = { rutaAbsoluta: vi.fn((k: string) => `/storage/${k}`) };
     const config = { get: () => 'development' } as unknown as ConfigService;
@@ -111,13 +112,14 @@ describe('ArchivosService.entregar: quien ve una portada o un material', () => {
       repo as unknown as ArchivosRepository,
       storage as unknown as AlmacenamientoService,
       asignaciones as unknown as AsignacionesService,
+      {} as SabRepository,
       config,
     );
     const res = { setHeader: vi.fn(), end: vi.fn(), sendFile: vi.fn() };
     return { entregar: () => servicio.entregar('a1', sesion as never, res as never), res, asignaciones };
   }
-  const admin = (id: string) => ({ id, rol: 'ADMIN', sucursalId: null, alcance: { sinLimite: false, sucursalIds: ['s1'] } });
-  const empleado = { id: 'e1', rol: 'EMPLEADO', sucursalId: 's1', alcance: { sinLimite: false, sucursalIds: [] } };
+  const admin = (id: string) => ({ id, rol: 'ADMIN', persona: { idUsuario: 1 }, alcance: { sinLimite: false, sucursalIds: [1] } });
+  const empleado = { id: 'e1', rol: 'EMPLEADO', persona: { idUsuario: 2 }, alcance: { sinLimite: false, sucursalIds: [] } };
 
   it('la ve quien creo el curso', async () => {
     const { entregar, res } = crearCon(admin('creador'));
@@ -129,15 +131,21 @@ describe('ArchivosService.entregar: quien ve una portada o un material', () => {
     const { entregar, res, asignaciones } = crearCon(admin('otro'), { llega: true });
     await entregar();
     expect(res.sendFile).toHaveBeenCalled();
-    expect(asignaciones.llegaASucursales).toHaveBeenCalledWith('c1', ['s1']);
+    expect(asignaciones.llegaASucursales).toHaveBeenCalledWith('c1', [1]);
     await expect(crearCon(admin('otro')).entregar()).rejects.toMatchObject({ response: { code: 'ARCHIVO_NO_ENCONTRADO' } });
+  });
+
+  it('un administrador que recibe el curso la ve aunque no llegue a las sucursales que opera', async () => {
+    const { entregar, res } = crearCon(admin('otro'), { tiene: true });
+    await entregar();
+    expect(res.sendFile).toHaveBeenCalled();
   });
 
   it('el empleado la ve si recibe el curso y el material no esta oculto', async () => {
     const { entregar, res, asignaciones } = crearCon(empleado, { tiene: true });
     await entregar();
     expect(res.sendFile).toHaveBeenCalled();
-    expect(asignaciones.empleadoTieneCurso).toHaveBeenCalledWith('e1', 'c1');
+    expect(asignaciones.recibeCurso).toHaveBeenCalledWith(empleado.persona, 'c1');
     await expect(crearCon(empleado).entregar()).rejects.toMatchObject({ response: { code: 'ARCHIVO_NO_ENCONTRADO' } });
     await expect(crearCon(empleado, { tiene: true, visible: false }).entregar()).rejects.toMatchObject({
       response: { code: 'ARCHIVO_NO_ENCONTRADO' },
@@ -146,17 +154,17 @@ describe('ArchivosService.entregar: quien ve una portada o un material', () => {
 });
 
 describe('ArchivosService.entregar', () => {
-  const sesion = { id: 'u1', rol: 'SUPERUSUARIO', sucursalId: null, alcance: { sinLimite: true, sucursalIds: [] } } as never;
+  const sesion = { id: 'u1', rol: 'SUPERUSUARIO', alcance: { sinLimite: true, sucursalIds: [] } } as never;
 
   function crearCon(env: string) {
     const repo = {
       buscarPorId: vi.fn().mockResolvedValue({ id: 'a1', storageKey: 'fotos/2026/10/x.webp', mimeType: 'image/webp' }),
-      buscarUso: vi.fn().mockResolvedValue({ tipo: 'FOTO', duenoId: 'u1', sucursalDelDueno: null }),
+      buscarUso: vi.fn().mockResolvedValue({ tipo: 'FOTO', duenoId: 'u1', duenoSabId: 1 }),
     };
     const storage = { rutaAbsoluta: vi.fn((k: string) => `/storage/${k}`) };
     const config = { get: () => env } as unknown as ConfigService;
     const res = { setHeader: vi.fn(), end: vi.fn(), sendFile: vi.fn() };
-    const servicio = new ArchivosService(repo as unknown as ArchivosRepository, storage as unknown as AlmacenamientoService, {} as AsignacionesService, config);
+    const servicio = new ArchivosService(repo as unknown as ArchivosRepository, storage as unknown as AlmacenamientoService, {} as AsignacionesService, {} as SabRepository, config);
     return { servicio, res };
   }
 

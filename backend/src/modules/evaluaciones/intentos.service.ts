@@ -9,7 +9,7 @@ import { esErrorDePostgres, PG_UNICO_DUPLICADO } from '../../common/utils/postgr
 import { AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
 import { ESTADOS_EVALUACION, type EvaluacionConEstado, intentosRestantes } from '../aprendizaje/avance.js';
 import { CertificadosService } from '../certificados/certificados.service.js';
-import { alcanceIncluye } from '../usuarios/alcance.service.js';
+import { type Cuenta, UsuariosService } from '../usuarios/usuarios.service.js';
 import { barajar, calificar, ordenarOpciones } from './calificacion.js';
 import type { OtorgarIntentosDto } from './dto/intento.dto.js';
 import { EvaluacionAgotadaDto, IntentoDelHistorialDto, IntentoResponseDto, MiEvaluacionResponseDto, ResultadoIntentoDto } from './dto/intento-response.dto.js';
@@ -32,18 +32,19 @@ export class IntentosService {
     private readonly evaluacionesRepository: EvaluacionesRepository,
     private readonly aprendizajeService: AprendizajeService,
     private readonly certificadosService: CertificadosService,
+    private readonly usuariosService: UsuariosService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   async miEvaluacion(id: string, actor: UsuarioSesion): Promise<MiEvaluacionResponseDto> {
-    const { evaluacion, cursoId, empleadoId } = await this.evaluacionDelEmpleado(id, actor);
+    const { evaluacion, cursoId } = await this.evaluacionDelEmpleado(id, actor);
     const datos = await this.intentosRepository.datosPresentacion(id);
-    const certificado = evaluacion.temaId === null ? await this.certificadosService.deCurso(empleadoId, cursoId) : null;
+    const certificado = evaluacion.temaId === null ? await this.certificadosService.deCurso(actor.id, cursoId) : null;
     return MiEvaluacionResponseDto.desde(evaluacion, cursoId, datos, certificado);
   }
 
   async iniciar(id: string, actor: UsuarioSesion): Promise<IntentoResponseDto> {
-    const { evaluacion, empleadoId } = await this.evaluacionDelEmpleado(id, actor);
+    const { evaluacion } = await this.evaluacionDelEmpleado(id, actor);
     if (evaluacion.intentoAbiertoId) return this.obtener(evaluacion.intentoAbiertoId, actor);
     if (evaluacion.estado === ESTADOS_EVALUACION.APROBADA) {
       throw new ConflictException({ message: 'Ya aprobaste esta evaluación.', code: 'EVALUACION_YA_APROBADA' });
@@ -57,7 +58,7 @@ export class IntentosService {
         code: 'INTENTOS_AGOTADOS',
       });
     }
-    return this.obtener(await this.crearOReanudar(id, empleadoId), actor);
+    return this.obtener(await this.crearOReanudar(id, actor.id), actor);
   }
 
   //quien entra como el empleado lo ve sin calificarlo: nada se guarda en su nombre
@@ -121,31 +122,31 @@ export class IntentosService {
     }
   }
 
-  async historial(empleadoId: string, filtros: PaginationQueryDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<IntentoDelHistorialDto>> {
-    await this.exigirEmpleadoEnAlcance(empleadoId, actor);
-    const { intentos, total } = await this.intentosRepository.historial(empleadoId, filtros);
+  async historial(sabUsuarioId: number, filtros: PaginationQueryDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<IntentoDelHistorialDto>> {
+    const { usuario } = await this.cuentaEnAlcance(sabUsuarioId, actor);
+    const { intentos, total } = await this.intentosRepository.historial(usuario.id, filtros);
     return PaginatedResponseDto.crear(intentos.map((i) => IntentoDelHistorialDto.desde(i)), total, filtros);
   }
 
-  async agotadas(empleadoId: string, actor: UsuarioSesion): Promise<EvaluacionAgotadaDto[]> {
-    await this.exigirEmpleadoEnAlcance(empleadoId, actor);
-    return this.intentosRepository.agotadas(empleadoId);
+  async agotadas(sabUsuarioId: number, actor: UsuarioSesion): Promise<EvaluacionAgotadaDto[]> {
+    const { usuario, persona } = await this.cuentaEnAlcance(sabUsuarioId, actor);
+    return this.intentosRepository.agotadas(usuario.id, persona);
   }
 
   async otorgar(evaluacionId: string, datos: OtorgarIntentosDto, actor: UsuarioSesion): Promise<void> {
-    const empleado = await this.exigirEmpleadoEnAlcance(datos.empleadoId, actor);
-    if (!empleado.activo) {
+    const { usuario, persona } = await this.cuentaEnAlcance(datos.sabUsuarioId, actor);
+    if (!persona.activo) {
       throw new UnprocessableEntityException({ message: 'Ese empleado está dado de baja.', code: 'EMPLEADO_INACTIVO' });
     }
-    await this.cerrarVencidosDe(evaluacionId, datos.empleadoId);
-    const agotadas = await this.intentosRepository.agotadas(datos.empleadoId);
+    await this.cerrarVencidosDe(evaluacionId, usuario.id);
+    const agotadas = await this.intentosRepository.agotadas(usuario.id, persona);
     if (!agotadas.some((e) => e.evaluacionId === evaluacionId)) {
       throw new UnprocessableEntityException({
         message: 'Este empleado todavía puede presentar la evaluación, o ya la aprobó.',
         code: 'INTENTOS_NO_AGOTADOS',
       });
     }
-    await this.intentosRepository.otorgar(evaluacionId, datos.empleadoId, datos.cantidad, actor.id);
+    await this.intentosRepository.otorgar(evaluacionId, usuario.id, datos.cantidad, actor.id);
   }
 
   //califica en una transaccion; si ya estaba calificado no lo toca, porque el resultado no cambia.
@@ -181,27 +182,20 @@ export class IntentosService {
   }
 
   //404 si no recibe el curso o el tema esta oculto. Antes cierra su intento vencido, para decidir con su resultado
-  private async evaluacionDelEmpleado(
-    id: string,
-    actor: UsuarioSesion,
-  ): Promise<{ evaluacion: EvaluacionConEstado; cursoId: string; empleadoId: string }> {
+  private async evaluacionDelEmpleado(id: string, actor: UsuarioSesion): Promise<{ evaluacion: EvaluacionConEstado; cursoId: string }> {
     const encontrada = await this.evaluacionesRepository.buscarConCurso(id);
     if (!encontrada) throw new NotFoundException(EVALUACION_NO_ENCONTRADA);
-    const empleadoId = await this.aprendizajeService.exigirEmpleado(actor.id);
-    if (!actor.entradoPor) await this.cerrarVencidosDe(id, empleadoId);
-    const evaluaciones = await this.aprendizajeService.evaluacionesDelCurso(encontrada.cursoId, actor.id);
+    if (!actor.entradoPor) await this.cerrarVencidosDe(id, actor.id);
+    const evaluaciones = await this.aprendizajeService.evaluacionesDelCurso(encontrada.cursoId, actor);
     const evaluacion = evaluaciones?.find((e) => e.id === id);
     if (!evaluacion) throw new NotFoundException(EVALUACION_NO_ENCONTRADA);
-    return { evaluacion, cursoId: encontrada.cursoId, empleadoId };
+    return { evaluacion, cursoId: encontrada.cursoId };
   }
 
   //el intento de otro empleado responde 404, como si no existiera
   private async exigirPropio(id: string, actor: UsuarioSesion): Promise<Intento> {
     const intento = await this.intentosRepository.buscar(id);
-    if (!intento) throw new NotFoundException(INTENTO_NO_ENCONTRADO);
-    if (intento.empleadoId !== (await this.aprendizajeService.exigirEmpleado(actor.id))) {
-      throw new NotFoundException(INTENTO_NO_ENCONTRADO);
-    }
+    if (!intento || intento.empleadoId !== actor.id) throw new NotFoundException(INTENTO_NO_ENCONTRADO);
     return intento;
   }
 
@@ -211,11 +205,8 @@ export class IntentosService {
     return ResultadoIntentoDto.desde(intento, intentosRestantes(conteo), certificado);
   }
 
-  private async exigirEmpleadoEnAlcance(id: string, actor: UsuarioSesion): Promise<{ sucursalId: string; activo: boolean }> {
-    const empleado = await this.intentosRepository.empleado(id);
-    if (!empleado || !alcanceIncluye(actor.alcance, empleado.sucursalId)) {
-      throw new NotFoundException({ message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' });
-    }
-    return empleado;
+  private async cuentaEnAlcance(sabUsuarioId: number, actor: UsuarioSesion): Promise<Cuenta> {
+    const persona = await this.usuariosService.personaEnAlcance(sabUsuarioId, actor);
+    return { persona, usuario: await this.usuariosService.asegurar(sabUsuarioId) };
   }
 }

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ROLES } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
+import { PermisoNoRequerido } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
 import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
@@ -10,8 +11,10 @@ import type { ResumenEmpleadoDto } from './dto/resumen-empleado.dto.js';
 import type { MiCursoDetalleResponseDto, MiCursoResponseDto } from './dto/mi-curso-response.dto.js';
 import { PosicionVideoDto, QueryMisCursosDto } from './dto/mis-cursos.dto.js';
 
+//todos toman cursos menos el superusuario
 @ApiTags('Mis cursos')
-@Roles(ROLES.EMPLEADO)
+@Roles(...ROLES_CON_PERMISOS, ROLES.EMPLEADO)
+@PermisoNoRequerido()
 @Controller('mis-cursos')
 export class AprendizajeController {
   constructor(private readonly aprendizajeService: AprendizajeService) {}

@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
-import { RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
+import { PermisoNoRequerido, RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
 import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
@@ -13,7 +13,8 @@ import { OtorgarIntentosDto, ResponderDto } from './dto/intento.dto.js';
 import { IntentosService } from './intentos.service.js';
 
 @ApiTags('Presentar evaluaciones')
-@Roles(ROLES.EMPLEADO)
+@Roles(...ROLES_CON_PERMISOS, ROLES.EMPLEADO)
+@PermisoNoRequerido()
 @Controller()
 export class IntentosController {
   constructor(private readonly intentosService: IntentosService) {}
@@ -93,22 +94,22 @@ export class IntentosAdicionalesController {
       'Con "Ver empleados"; 404 si el empleado está fuera del alcance.',
   })
   @RequierePermiso(PERMISOS.EMPLEADOS_VER)
-  @Get('empleados/:empleadoId/intentos')
+  @Get('empleados/:sabUsuarioId/intentos')
   historial(
-    @Param('empleadoId', ParseUUIDPipe) empleadoId: string,
+    @Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number,
     @Query() query: PaginationQueryDto,
     @UsuarioActual() actor: UsuarioSesion,
   ): Promise<PaginatedResponseDto<IntentoDelHistorialDto>> {
-    return this.intentosService.historial(empleadoId, query, actor);
+    return this.intentosService.historial(sabUsuarioId, query, actor);
   }
 
   @ApiOperation({
     summary: 'Evaluaciones con intentos agotados de un empleado',
     description: 'De los cursos que recibe hoy: sin aprobar, sin intento abierto y sin intentos disponibles. 404 si el empleado está fuera del alcance.',
   })
-  @Get('empleados/:empleadoId/evaluaciones-agotadas')
-  agotadas(@Param('empleadoId', ParseUUIDPipe) empleadoId: string, @UsuarioActual() actor: UsuarioSesion): Promise<EvaluacionAgotadaDto[]> {
-    return this.intentosService.agotadas(empleadoId, actor);
+  @Get('empleados/:sabUsuarioId/evaluaciones-agotadas')
+  agotadas(@Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number, @UsuarioActual() actor: UsuarioSesion): Promise<EvaluacionAgotadaDto[]> {
+    return this.intentosService.agotadas(sabUsuarioId, actor);
   }
 
   @ApiOperation({

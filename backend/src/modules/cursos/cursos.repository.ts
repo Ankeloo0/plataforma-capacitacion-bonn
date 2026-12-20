@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import type { EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
 import { patronBusqueda } from '../../common/utils/busqueda.js';
-import { DESTINO_LLEGA_A_SUCURSAL } from '../asignaciones/destino-coincide.js';
+import { type Cobertura, destinoLlegaA, destinoLlegaDesde, valoresDeCobertura } from '../asignaciones/personas.sql.js';
 import type { DestinosDelCurso } from './cursos-acceso.service.js';
 import type { QueryCursosDto } from './dto/curso.dto.js';
 import { Curso, ESTADOS_CURSO, type EstadoCurso } from './entities/curso.entity.js';
@@ -11,13 +11,24 @@ import { Curso, ESTADOS_CURSO, type EstadoCurso } from './entities/curso.entity.
 //lo que puede ver un administrador: lo que creo y lo que llega a sus sucursales
 export interface VisibleParaAdmin {
   actorId: string;
-  sucursalIds: string[];
+  cobertura: Cobertura;
 }
 
-//algun destino del curso c llega a una sucursal s que cumple la condicion
-const llegaA = (condicion: string) =>
-  `EXISTS (SELECT 1 FROM cursos_destinos d JOIN sucursales s ON ${DESTINO_LLEGA_A_SUCURSAL}
-           WHERE d.curso_id = c.id AND ${condicion})`;
+//algun destino del curso c llega a esas sucursales; el prefijo separa los parametros de cada condicion
+const llegaA = (prefijo: string) =>
+  `EXISTS (SELECT 1 FROM cursos_destinos d WHERE d.curso_id = c.id AND ${destinoLlegaA({
+    sucursalIds: `:${prefijo}Sucursales`,
+    empresaIds: `:${prefijo}Empresas`,
+    marcaIds: `:${prefijo}Marcas`,
+    sabUsuarioIds: `:${prefijo}Personas`,
+  })})`;
+
+const parametrosDe = (prefijo: string, c: Cobertura) => ({
+  [`${prefijo}Sucursales`]: c.sucursalIds,
+  [`${prefijo}Empresas`]: c.empresaIds,
+  [`${prefijo}Marcas`]: c.marcaIds,
+  [`${prefijo}Personas`]: c.sabUsuarioIds,
+});
 
 export interface EvaluacionIncompleta {
   titulo: string;
@@ -27,27 +38,31 @@ export interface EvaluacionIncompleta {
 
 export interface CursoDetalle {
   curso: Curso;
-  creadoPorNombre: string | null;
-  actualizadoPorNombre: string | null;
+  //sus ids en SAB, de donde sale el nombre
+  creadoPorSabId: number;
+  actualizadoPorSabId: number | null;
 }
 
 @Injectable()
 export class CursosRepository {
   constructor(@InjectRepository(Curso) private readonly repo: Repository<Curso>) {}
 
-  //visible: null = todos los cursos (superusuario)
-  async listar(filtros: QueryCursosDto, visible: VisibleParaAdmin | null): Promise<{ cursos: CursoDetalle[]; total: number }> {
+  //visible: null = todos los cursos (superusuario). Las sucursales del filtro van aparte, porque salen de SAB
+  async listar(
+    filtros: QueryCursosDto,
+    visible: VisibleParaAdmin | null,
+    filtroSucursales: Cobertura | null,
+  ): Promise<{ cursos: CursoDetalle[]; total: number }> {
     const consulta = this.repo.createQueryBuilder('c');
     if (visible) {
-      consulta.andWhere(`(c.creado_por = :actorId OR ${llegaA('s.id = ANY(:sucursalIds)')})`, {
+      consulta.andWhere(`(c.creado_por = :actorId OR ${llegaA('alcance')})`, {
         actorId: visible.actorId,
-        sucursalIds: visible.sucursalIds,
+        ...parametrosDe('alcance', visible.cobertura),
       });
     }
     if (filtros.search) consulta.andWhere('c.titulo ILIKE :patron', { patron: patronBusqueda(filtros.search) });
     if (filtros.estado) consulta.andWhere('c.estado = :estado', { estado: filtros.estado });
-    if (filtros.marcaId) consulta.andWhere(llegaA('s.marca_id = :marcaId'), { marcaId: filtros.marcaId });
-    if (filtros.sucursalId) consulta.andWhere(llegaA('s.id = :sucursalId'), { sucursalId: filtros.sucursalId });
+    if (filtroSucursales) consulta.andWhere(llegaA('filtro'), parametrosDe('filtro', filtroSucursales));
 
     const total = await consulta.getCount();
     const resultado = await this.conAuditoria(consulta)
@@ -65,21 +80,18 @@ export class CursosRepository {
 
   //los destinos de cada curso vistos desde esas sucursales: cuantos hay, cuantos son de ellas
   //(SUCURSAL o EMPLEADO) y si alguno llega a ellas
-  async destinosDe(cursoIds: string[], sucursalIds: string[]): Promise<Map<string, DestinosDelCurso>> {
+  async destinosDe(cursoIds: string[], cobertura: Cobertura): Promise<Map<string, DestinosDelCurso>> {
     if (cursoIds.length === 0) return new Map();
     const filas: { id: string; total: number; en_alcance: number; llega: boolean }[] = await this.repo.query(
       `SELECT c.id,
-              count(cd.id)::int AS total,
-              count(cd.id) FILTER (
-                WHERE (cd.tipo = 'SUCURSAL' AND cd.sucursal_id = ANY($2))
-                   OR (cd.tipo = 'EMPLEADO' AND cu.sucursal_id = ANY($2)))::int AS en_alcance,
-              ${llegaA('s.id = ANY($2)')} AS llega
+              count(d.id)::int AS total,
+              count(d.id) FILTER (WHERE d.sab_sucursal_id = ANY($2) OR u.sab_usuario_id = ANY($5))::int AS en_alcance,
+              coalesce(bool_or(${destinoLlegaDesde(2)}), false) AS llega
        FROM unnest($1::uuid[]) AS c(id)
-       LEFT JOIN cursos_destinos cd ON cd.curso_id = c.id
-       LEFT JOIN empleados ce ON ce.id = cd.empleado_id
-       LEFT JOIN usuarios cu ON cu.id = ce.usuario_id
+       LEFT JOIN cursos_destinos d ON d.curso_id = c.id
+       LEFT JOIN usuarios u ON u.id = d.empleado_id
        GROUP BY c.id`,
-      [cursoIds, sucursalIds],
+      [cursoIds, ...valoresDeCobertura(cobertura)],
     );
     return new Map(filas.map((f) => [f.id, { total: f.total, enAlcance: f.en_alcance, llegaAAlcance: f.llega }]));
   }
@@ -205,14 +217,8 @@ export class CursosRepository {
     return consulta
       .leftJoin('usuarios', 'creador', 'creador.id = c.creado_por')
       .leftJoin('usuarios', 'editor', 'editor.id = c.actualizado_por')
-      .addSelect(
-        `concat_ws(' ', creador.nombres, creador.apellido_paterno, creador.apellido_materno)`,
-        'creado_por_nombre',
-      )
-      .addSelect(
-        `concat_ws(' ', editor.nombres, editor.apellido_paterno, editor.apellido_materno)`,
-        'actualizado_por_nombre',
-      );
+      .addSelect('creador.sab_usuario_id', 'creado_por_sab_id')
+      .addSelect('editor.sab_usuario_id', 'actualizado_por_sab_id');
   }
 }
 
@@ -221,8 +227,8 @@ function combinar({ entities, raw }: { entities: Curso[]; raw: Record<string, un
     const fila = raw.find((r) => r.c_id === curso.id)!;
     return {
       curso,
-      creadoPorNombre: (fila.creado_por_nombre as string) || null,
-      actualizadoPorNombre: (fila.actualizado_por_nombre as string) || null,
+      creadoPorSabId: fila.creado_por_sab_id as number,
+      actualizadoPorSabId: fila.actualizado_por_sab_id as number | null,
     };
   });
 }

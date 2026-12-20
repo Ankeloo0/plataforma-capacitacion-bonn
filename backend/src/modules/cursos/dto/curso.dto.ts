@@ -1,6 +1,7 @@
 import { PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsInt,
   IsBoolean,
   IsIn,
   IsISO8601,
@@ -8,7 +9,6 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -32,12 +32,14 @@ export class QueryCursosDto extends PaginationQueryDto {
 
   //cursos con algun destino que llega a esa marca o sucursal
   @IsOptional()
-  @IsUUID('all', { message: 'La marca no es válida.' })
-  marcaId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La marca no es válida.' })
+  marcaId?: number;
 
   @IsOptional()
-  @IsUUID('all', { message: 'La sucursal no es válida.' })
-  sucursalId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La sucursal no es válida.' })
+  sucursalId?: number;
 }
 
 //el estado no se envia: el curso nace en borrador y cambia con publicar y archivar.

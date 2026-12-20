@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
-import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
-import { DESTINO_LLEGA_A_SUCURSAL } from '../asignaciones/destino-coincide.js';
+import { ASIGNADOS, type Cobertura, destinoLlegaDesde, personasComoJson, valoresDeCobertura } from '../asignaciones/personas.sql.js';
 
 export interface CursoConsultable {
   id: string;
@@ -29,31 +28,31 @@ const PASAJES = 'StartSel="", StopSel="", MaxFragments=3, MaxWords=120, MinWords
 export class ContenidoRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
-  //el empleado, los que tiene asignados; el administrador, los que creo y los que llegan a sus sucursales
-  cursosDe(actor: UsuarioSesion): Promise<CursoConsultable[]> {
-    if (actor.rol === ROLES.EMPLEADO) {
+  //los que recibe; con cobertura (administrador e instructor), tambien los que creo y los que llegan a sus sucursales
+  cursosDe(actor: UsuarioSesion, cobertura: Cobertura | null): Promise<CursoConsultable[]> {
+    const persona = personasComoJson([actor.persona]);
+    if (!cobertura) {
       return this.dataSource.query(
-        `SELECT DISTINCT c.id, c.titulo FROM v_cursos_asignados v
-         JOIN empleados e ON e.id = v.empleado_id JOIN cursos c ON c.id = v.curso_id
-         WHERE e.usuario_id = $1 ORDER BY c.titulo`,
-        [actor.id],
+        `WITH ${ASIGNADOS}
+         SELECT c.id, c.titulo FROM asignados v JOIN cursos c ON c.id = v.curso_id ORDER BY c.titulo`,
+        [persona],
       );
     }
     return this.dataSource.query(
-      `SELECT c.id, c.titulo FROM cursos c
-       WHERE c.creado_por = $1
-          OR EXISTS (SELECT 1 FROM cursos_destinos d JOIN sucursales s ON ${DESTINO_LLEGA_A_SUCURSAL}
-                     WHERE d.curso_id = c.id AND s.id = ANY($2))
+      `WITH ${ASIGNADOS}
+       SELECT c.id, c.titulo FROM cursos c
+       WHERE c.creado_por = $2
+          OR c.id IN (SELECT curso_id FROM asignados)
+          OR EXISTS (SELECT 1 FROM cursos_destinos d WHERE d.curso_id = c.id AND ${destinoLlegaDesde(3)})
        ORDER BY c.titulo`,
-      [actor.id, actor.alcance.sucursalIds],
+      [persona, actor.id, ...valoresDeCobertura(cobertura)],
     );
   }
 
-  async instruccionesDeMarca(sucursalId: string): Promise<string | null> {
-    const [marca] = await this.dataSource.query(
-      `SELECT m.instrucciones_asistente AS instrucciones FROM sucursales s JOIN marcas m ON m.id = s.marca_id WHERE s.id = $1`,
-      [sucursalId],
-    );
+  async instruccionesDeMarca(sabMarcaId: number): Promise<string | null> {
+    const [marca] = await this.dataSource.query(`SELECT instrucciones_asistente AS instrucciones FROM marcas WHERE sab_marca_id = $1`, [
+      sabMarcaId,
+    ]);
     return marca?.instrucciones ?? null;
   }
 
