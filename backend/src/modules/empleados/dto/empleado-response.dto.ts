@@ -1,56 +1,49 @@
-import { ReferenciaConEstadoDto, ReferenciaDto } from '../../../common/dto/referencia.dto.js';
+import type { Rol } from '../../../common/constants/roles.js';
+import { ReferenciaSabDto } from '../../../common/dto/referencia.dto.js';
 import { urlArchivo } from '../../archivos/url-archivo.js';
-import type { EmpleadoDetalle } from '../empleados.repository.js';
+import type { PersonaSab } from '../../sab/sab.repository.js';
+import { referencia } from '../../usuarios/dto/perfil-response.dto.js';
+import type { Usuario } from '../../usuarios/entities/usuario.entity.js';
 
-//id es el del empleado, usuarioId se usa en /usuarios/:id (activar, desactivar, restablecer y desbloquear)
+//los datos personales y laborales son los de SAB; foto, bloqueo y ultimo acceso, de la plataforma
 export class EmpleadoResponseDto {
-  id: string;
-  usuarioId: string;
+  sabUsuarioId: number;
   numeroEmpleado: string;
   fechaIngreso: string;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;
   fotoUrl: string | null;
+  rol: Rol;
   activo: boolean;
   bloqueadoHasta: string | null;
-  debeCambiarPassword: boolean;
   ultimoAccesoEn: string | null;
-  puesto: ReferenciaDto;
-  area: ReferenciaDto;
-  sucursal: ReferenciaConEstadoDto;
-  empresa: ReferenciaDto;
-  marca: ReferenciaDto;
-  //quien lo dio de alta y quien lo modifico por ultima vez
-  creadoEn: string;
-  creadoPor: string | null;
-  actualizadoEn: string;
-  actualizadoPor: string | null;
+  puesto: ReferenciaSabDto | null;
+  area: ReferenciaSabDto | null;
+  sucursal: ReferenciaSabDto;
+  empresa: ReferenciaSabDto;
+  marca: ReferenciaSabDto;
 
-  static desde(e: EmpleadoDetalle): EmpleadoResponseDto {
-    const bloqueado = e.bloqueadoHasta && e.bloqueadoHasta > new Date() ? e.bloqueadoHasta : null;
+  //sin usuario: la persona todavia no tiene fila en la plataforma
+  static desde(persona: PersonaSab, usuario: Usuario | undefined, rol: Rol): EmpleadoResponseDto {
+    const bloqueadoHasta = usuario?.bloqueadoHasta && usuario.bloqueadoHasta > new Date() ? usuario.bloqueadoHasta : null;
     return {
-      id: e.id,
-      usuarioId: e.usuarioId,
-      numeroEmpleado: e.numeroEmpleado,
-      fechaIngreso: e.fechaIngreso,
-      nombres: e.nombres,
-      apellidoPaterno: e.apellidoPaterno,
-      apellidoMaterno: e.apellidoMaterno,
-      fotoUrl: urlArchivo(e.fotoArchivoId),
-      activo: e.activo,
-      bloqueadoHasta: bloqueado ? bloqueado.toISOString() : null,
-      debeCambiarPassword: e.debeCambiarPassword,
-      ultimoAccesoEn: e.ultimoAccesoEn?.toISOString() ?? null,
-      puesto: e.puesto,
-      area: e.area,
-      sucursal: e.sucursal,
-      empresa: e.empresa,
-      marca: e.marca,
-      creadoEn: e.creadoEn.toISOString(),
-      creadoPor: e.creadoPor,
-      actualizadoEn: e.actualizadoEn.toISOString(),
-      actualizadoPor: e.actualizadoPor,
+      sabUsuarioId: persona.idUsuario,
+      numeroEmpleado: String(persona.noEmpleado),
+      fechaIngreso: persona.fechaIngreso,
+      nombres: persona.nombres,
+      apellidoPaterno: persona.apellidoPaterno,
+      apellidoMaterno: persona.apellidoMaterno,
+      fotoUrl: urlArchivo(usuario?.fotoArchivoId ?? null),
+      rol,
+      activo: persona.activo,
+      bloqueadoHasta: bloqueadoHasta?.toISOString() ?? null,
+      ultimoAccesoEn: usuario?.ultimoAccesoEn?.toISOString() ?? null,
+      puesto: referencia(persona.idPuesto, persona.puesto),
+      area: referencia(persona.idDepartamento, persona.departamento),
+      sucursal: { id: persona.idSucursal, nombre: persona.sucursal },
+      empresa: { id: persona.idEmpresa, nombre: persona.empresa },
+      marca: { id: persona.idMarca, nombre: persona.marca },
     };
   }
 }

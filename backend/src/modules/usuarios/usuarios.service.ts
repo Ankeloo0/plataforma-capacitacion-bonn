@@ -30,6 +30,15 @@ export class UsuariosService {
     return this.usuariosRepository.asegurar(sabUsuarioId);
   }
 
+  //solo quienes ya tienen fila
+  buscarPorSabIds(sabUsuarioIds: number[]): Promise<Usuario[]> {
+    return this.usuariosRepository.buscarPorSabIds(sabUsuarioIds);
+  }
+
+  buscarSuperusuario(): Promise<Usuario | null> {
+    return this.usuariosRepository.buscarSuperusuario();
+  }
+
   //para abrir a una persona por su id de SAB; sin datos en SAB no se crea su fila
   async asegurarCuenta(sabUsuarioId: number): Promise<Cuenta> {
     const persona = await this.sab.buscarPersonaPorId(sabUsuarioId);

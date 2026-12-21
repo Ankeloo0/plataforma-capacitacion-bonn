@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Repository } from 'typeorm';
+import { In, type Repository } from 'typeorm';
 import { Usuario } from './entities/usuario.entity.js';
 
 @Injectable()
@@ -13,6 +13,14 @@ export class UsuariosRepository {
 
   buscarPorSabId(sabUsuarioId: number): Promise<Usuario | null> {
     return this.repo.findOneBy({ sabUsuarioId });
+  }
+
+  buscarPorSabIds(sabUsuarioIds: number[]): Promise<Usuario[]> {
+    return this.repo.findBy({ sabUsuarioId: In(sabUsuarioIds) });
+  }
+
+  buscarSuperusuario(): Promise<Usuario | null> {
+    return this.repo.findOneBy({ esSuperusuario: true });
   }
 
   //la fila de una persona de SAB, que se crea la primera vez que hace falta

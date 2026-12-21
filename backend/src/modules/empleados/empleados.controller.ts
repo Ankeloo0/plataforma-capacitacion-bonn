@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
@@ -21,7 +21,7 @@ export class EmpleadosController {
 
   @ApiOperation({
     summary: 'Listar empleados',
-    description: 'Solo los de las sucursales del alcance. Búsqueda por nombre o número, filtros de sucursal, área, puesto y estado.',
+    description: 'Solo los de las sucursales del alcance. Búsqueda por nombre o número, filtros de empresa, marca, sucursal, área, puesto, rol y estado.',
   })
   @RequierePermiso(PERMISOS.EMPLEADOS_VER)
   @Get()
@@ -34,15 +34,15 @@ export class EmpleadosController {
     description: 'Sus obligatorios, sus cursos por estado a hoy, y sus certificados y horas acumulados. Solo de las sucursales del alcance.',
   })
   @RequierePermiso(PERMISOS.EMPLEADOS_VER)
-  @Get(':id/resumen')
-  resumen(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
-    return this.empleadosService.resumen(id, actor);
+  @Get(':sabUsuarioId/resumen')
+  resumen(@Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number, @UsuarioActual() actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
+    return this.empleadosService.resumen(sabUsuarioId, actor);
   }
 
-  @ApiOperation({ summary: 'Ver la ficha de un empleado' })
+  @ApiOperation({ summary: 'Ver la ficha de un empleado', description: '`sabUsuarioId` es su ID en SAB.' })
   @RequierePermiso(PERMISOS.EMPLEADOS_VER)
-  @Get(':id')
-  obtener(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() actor: UsuarioSesion): Promise<EmpleadoResponseDto> {
-    return this.empleadosService.obtener(id, actor);
+  @Get(':sabUsuarioId')
+  obtener(@Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number, @UsuarioActual() actor: UsuarioSesion): Promise<EmpleadoResponseDto> {
+    return this.empleadosService.obtener(sabUsuarioId, actor);
   }
 }

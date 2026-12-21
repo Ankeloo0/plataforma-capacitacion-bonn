@@ -60,6 +60,6 @@ export class PerfilResponseDto {
   }
 }
 
-function referencia(id: number | null, nombre: string | null): ReferenciaSabDto | null {
+export function referencia(id: number | null, nombre: string | null): ReferenciaSabDto | null {
   return id !== null && nombre !== null ? { id, nombre } : null;
 }

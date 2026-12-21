@@ -1,19 +1,13 @@
-import sharp from 'sharp';
 import request from 'supertest';
 import { PERMISOS } from '../src/common/constants/permisos.js';
+import { ROLES } from '../src/common/constants/roles.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import {
-  crearAdministrador,
-  crearDosSucursales,
-  crearEmpleado,
-  crearPuesto,
-  crearSucursal,
-  obtenerSuperusuario,
-  PASSWORD_PRUEBA,
-} from './e2e/fabricas.js';
+import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, PUESTOS, vigentes } from './e2e/fabricas.js';
+import { PERSONAS } from './e2e/personas-sab.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
+//los datos de las personas son los de la SAB simulada (infra/dev/sab/02-datos.sql)
 describe('Empleados', () => {
   let e2e: AppE2e;
   let superCookie: string;
@@ -25,7 +19,7 @@ describe('Empleados', () => {
 
   beforeEach(async () => {
     await limpiarBase(e2e.dataSource);
-    superCookie = await iniciarSesion(e2e.app, (await obtenerSuperusuario(e2e.dataSource)));
+    superCookie = await iniciarSesion(e2e.app, await obtenerSuperusuario(e2e.dataSource));
   });
 
   afterAll(async () => {
@@ -33,274 +27,152 @@ describe('Empleados', () => {
     await e2e.app.close();
   });
 
-  // Dos empresas con una sucursal cada una; adminA opera solo la sucursal A
-  async function escenario() {
-    const base = await crearDosSucursales(e2e.dataSource);
-    const puesto = await crearPuesto(e2e.dataSource, { nombre: 'Asesor de servicio' });
-    const cookieA = await iniciarSesion(e2e.app, base.adminA);
-    return { ...base, puesto, cookieA };
+  interface Fila {
+    sabUsuarioId: number;
+    rol: string;
+    activo: boolean;
+    sucursal: { id: number };
   }
 
-  function datosAlta(sucursalId: string, puestoId: string, cambios: Record<string, unknown> = {}) {
-    return {
-      sucursalId,
-      puestoId,
-      nombres: 'Ana',
-      apellidoPaterno: 'Ruiz',
-      numeroEmpleado: '1024',
-      fechaIngreso: '2026-03-01',
-      passwordTemporal: 'Temporal2026',
-      ...cambios,
-    };
-  }
+  const listar = async (query = '', cookie = superCookie): Promise<{ data: Fila[]; meta: { total: number } }> =>
+    (await http().get(`/api/v1/empleados?${query}`).set('Cookie', cookie).expect(200)).body;
+  const ids = async (query: string, cookie?: string) => (await listar(query, cookie)).data.map((e) => e.sabUsuarioId);
+  const ver = (sabUsuarioId: number, cookie = superCookie) => http().get(`/api/v1/empleados/${sabUsuarioId}`).set('Cookie', cookie);
 
-  describe('Alta', () => {
-    it('crea la cuenta con su número y los datos laborales; el empleado entra con su empresa y su número', async () => {
-      const { sucursalA, empresaA, puesto, cookieA } = await escenario();
+  describe('Listado', () => {
+    it('cada administrador ve solo a los de sus sucursales, y un filtro no amplía su alcance', async () => {
+      const { sucursalA, sucursalB, adminA } = await crearDosSucursales(e2e.dataSource);
+      const cookie = await iniciarSesion(e2e.app, adminA);
 
-      const creado = await http().post('/api/v1/empleados').set('Cookie', cookieA).send(datosAlta(sucursalA.id, puesto.id)).expect(201);
-      expect(creado.body).toMatchObject({
-        numeroEmpleado: '1024',
-        fechaIngreso: '2026-03-01',
-        nombres: 'Ana',
-        activo: true,
-        debeCambiarPassword: true,
-        puesto: { id: puesto.id, nombre: 'Asesor de servicio' },
-        area: { id: puesto.areaId },
-        sucursal: { id: sucursalA.id },
-        empresa: { id: empresaA.id },
-        creadoPor: 'Usuario Pruebas',
-        actualizadoPor: null,
-      });
-      expect(JSON.stringify(creado.body)).not.toMatch(/passwordHash|password_hash|passwordTemporal|Temporal2026/i);
-
-      const [usuario] = await e2e.dataSource.query('SELECT empresa_id, numero_empleado, rol FROM usuarios WHERE id = $1', [
-        creado.body.usuarioId,
-      ]);
-      expect(usuario).toEqual({ empresa_id: empresaA.id, numero_empleado: '1024', rol: 'EMPLEADO' });
-
-      const login = await http()
-        .post('/api/v1/auth/login')
-        .send({ empresaId: empresaA.id, numeroEmpleado: '1024', password: 'Temporal2026' })
-        .expect(200);
-      expect(login.body).toMatchObject({ rol: 'EMPLEADO', debeCambiarPassword: true });
+      const { data, meta } = await listar('limit=100', cookie);
+      expect(data.every((e) => e.sucursal.id === sucursalA.id)).toBe(true);
+      expect(meta.total).toBe((await listar(`sucursalId=${sucursalA.id}`)).meta.total);
+      expect((await listar(`sucursalId=${sucursalB.id}`, cookie)).meta.total).toBe(0);
+      expect((await listar()).meta.total).toBeGreaterThan(meta.total);
     });
 
-    it('rechaza un número repetido en la empresa (409) sin dejar una cuenta a medias; otra empresa sí puede usarlo', async () => {
-      const { sucursalA, sucursalB, puesto } = await escenario();
-      const otraDeA = await crearSucursal(e2e.dataSource, { empresaId: sucursalA.empresaId });
-      await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, numeroEmpleado: 'VW-1' });
-      const [{ antes }] = await e2e.dataSource.query(`SELECT count(*)::int AS antes FROM usuarios`);
-
-      const repetido = await http()
-        .post('/api/v1/empleados')
-        .set('Cookie', superCookie)
-        .send(datosAlta(otraDeA.id, puesto.id, { numeroEmpleado: 'vw-1' }))
-        .expect(409);
-      expect(repetido.body.code).toBe('EMPLEADO_NUMERO_DUPLICADO');
-      const [{ despues }] = await e2e.dataSource.query(`SELECT count(*)::int AS despues FROM usuarios`);
-      expect(despues).toBe(antes);
-
-      await http().post('/api/v1/empleados').set('Cookie', superCookie).send(datosAlta(sucursalB.id, puesto.id, { numeroEmpleado: 'VW-1' })).expect(201);
+    it('sin sucursales la lista está vacía', async () => {
+      const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.EMPLEADOS_VER] });
+      expect(await listar('', await iniciarSesion(e2e.app, admin))).toMatchObject({ data: [], meta: { total: 0 } });
     });
 
-    it('un administrador no da de alta en una sucursal fuera de su alcance (404) ni con un puesto inactivo (422)', async () => {
-      const { sucursalA, sucursalB, cookieA } = await escenario();
-      const inactivo = await crearPuesto(e2e.dataSource, { activo: false });
-      const activo = await crearPuesto(e2e.dataSource);
-
-      const ajena = await http().post('/api/v1/empleados').set('Cookie', cookieA).send(datosAlta(sucursalB.id, activo.id)).expect(404);
-      expect(ajena.body.code).toBe('SUCURSAL_NO_ENCONTRADA');
-      const puesto = await http().post('/api/v1/empleados').set('Cookie', cookieA).send(datosAlta(sucursalA.id, inactivo.id)).expect(422);
-      expect(puesto.body.code).toBe('PUESTO_INACTIVO');
+    it('busca por nombre completo o número', async () => {
+      expect(await ids('search=9001')).toEqual([9001]);
+      expect(await ids(`search=${encodeURIComponent('Persona Trasladada')}`)).toEqual([9004]);
+      expect(await ids(`search=${encodeURIComponent('%')}`)).toEqual([]);
     });
 
-    it('ni el superusuario da de alta en una sucursal desactivada (422)', async () => {
-      const { sucursalA, puesto } = await escenario();
-      await http().post(`/api/v1/sucursales/${sucursalA.id}/desactivar`).set('Cookie', superCookie).expect(200);
+    it('filtra por empresa, marca, sucursal, área, puesto y estado', async () => {
+      //el superusuario tambien esta en SAB, y vigentes() no lo cuenta
+      const total = async (query: string) => (await listar(`${query}&activo=true&search=1`)).meta.total;
+      const esperado = async (cumple: Parameters<typeof vigentes>[1]) =>
+        (await vigentes(e2e.app, (p) => String(p.noEmpleado).includes('1') && cumple!(p))).length;
 
-      const respuesta = await http().post('/api/v1/empleados').set('Cookie', superCookie).send(datosAlta(sucursalA.id, puesto.id)).expect(422);
-      expect(respuesta.body.code).toBe('SUCURSAL_INACTIVA');
+      expect(await total('empresaId=1')).toBe(await esperado((p) => p.idEmpresa === 1));
+      expect(await total('marcaId=3')).toBe(await esperado((p) => p.idMarca === 3));
+      expect(await total('sucursalId=4')).toBe(await esperado((p) => p.idSucursal === 4));
+      expect(await total(`areaId=${PUESTOS.vendedor.areaId}`)).toBe(await esperado((p) => p.idDepartamento === PUESTOS.vendedor.areaId));
+      expect(await total(`puestoId=${PUESTOS.jefe.id}`)).toBe(await esperado((p) => p.idPuesto === PUESTOS.jefe.id));
+      expect(await ids('activo=false&search=9003')).toEqual([9003]);
+      expect(await ids('activo=true&search=9003')).toEqual([]);
     });
 
-    it('valida los datos y rechaza campos que no existen, como empresaId o creadoPor', async () => {
-      const { sucursalA, puesto, cookieA } = await escenario();
-      const enviar = (cambios: Record<string, unknown>) =>
-        http().post('/api/v1/empleados').set('Cookie', cookieA).send(datosAlta(sucursalA.id, puesto.id, cambios));
+    it('pagina sin repetir a nadie, con las bajas al final', async () => {
+      const { meta } = await listar('limit=1');
+      const primera = await listar('limit=50&page=1');
+      const segunda = await listar('limit=50&page=2');
+      const ultima = await listar(`limit=50&page=${Math.ceil(meta.total / 50)}`);
+      expect(new Set([...primera.data, ...segunda.data].map((e) => e.sabUsuarioId)).size).toBe(100);
+      expect(primera.data.every((e) => e.activo)).toBe(true);
+      expect(ultima.data.length).toBeGreaterThan(0);
+      expect(ultima.data.every((e) => !e.activo)).toBe(true);
+    });
 
-      await enviar({ empresaId: sucursalA.empresaId }).expect(400);
-      await enviar({ creadoPor: sucursalA.id }).expect(400);
-      await enviar({ fechaIngreso: '2026-02-30' }).expect(400);
-      await enviar({ numeroEmpleado: 'número con espacios' }).expect(400);
-      await enviar({ passwordTemporal: 'corta' }).expect(400);
+    it('filtra por rol; un rol retirado, vacío o de otra aplicación cuenta como empleado', async () => {
+      expect((await ids('rol=ADMIN')).sort((a, b) => a - b)).toEqual([9016, 9018, 9019]);
+      expect(await ids('rol=INSTRUCTOR')).toEqual([9017]);
+      const empleados = await listar(`rol=EMPLEADO&limit=100&search=${encodeURIComponent('Capacitación')}`);
+      expect(empleados.data.map((e) => e.sabUsuarioId).sort((a, b) => a - b)).toEqual([9020, 9021, 9022, 9023]);
+      expect(await ids('rol=EMPLEADO&search=9002')).toEqual([]);
+      expect((await listar('search=9002')).data[0].rol).toBe(ROLES.SUPERUSUARIO);
+    });
+
+    it('rechaza filtros inválidos', async () => {
+      for (const query of ['sucursalId=abc', 'rol=SUPERUSUARIO', 'activo=quizas']) {
+        await http().get(`/api/v1/empleados?${query}`).set('Cookie', superCookie).expect(400);
+      }
     });
   });
 
-  describe('Listado y ficha', () => {
-    it('cada administrador ve solo los empleados de sus sucursales; el superusuario ve todos', async () => {
-      const { sucursalA, sucursalB, cookieA } = await escenario();
-      const propio = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, numeroEmpleado: 'A-1' });
-      const ajeno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id, numeroEmpleado: 'B-1' });
-
-      const lista = await http().get('/api/v1/empleados').set('Cookie', cookieA).expect(200);
-      expect(lista.body.data.map((e: { id: string }) => e.id)).toEqual([propio.empleadoId]);
-      expect(lista.body.meta).toMatchObject({ total: 1, page: 1 });
-
-      // Pedir la sucursal ajena como filtro no la agrega al alcance
-      const filtrada = await http().get(`/api/v1/empleados?sucursalId=${sucursalB.id}`).set('Cookie', cookieA).expect(200);
-      expect(filtrada.body.data).toEqual([]);
-
-      const todos = await http().get('/api/v1/empleados').set('Cookie', superCookie).expect(200);
-      expect(todos.body.meta.total).toBe(2);
-
-      await http().get(`/api/v1/empleados/${ajeno.empleadoId}`).set('Cookie', cookieA).expect(404);
-      await http().patch(`/api/v1/empleados/${ajeno.empleadoId}`).set('Cookie', cookieA).send({ nombres: 'X' }).expect(404);
-      await http().get(`/api/v1/empleados/${propio.empleadoId}`).set('Cookie', cookieA).expect(200);
-    });
-
-    it('busca por nombre o número y filtra por puesto, área y estado', async () => {
-      const { sucursalA } = await escenario();
-      const puesto = await crearPuesto(e2e.dataSource);
-      const buscado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, numeroEmpleado: 'X-77', puestoId: puesto.id });
-      const inactivo = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-      await e2e.dataSource.query('UPDATE usuarios SET activo = false WHERE id = $1', [inactivo.id]);
-
-      const ids = async (query: string) =>
-        (await http().get(`/api/v1/empleados?${query}`).set('Cookie', superCookie).expect(200)).body.data.map((e: { id: string }) => e.id);
-
-      expect(await ids('search=x-77')).toEqual([buscado.empleadoId]);
-      expect(await ids(`puestoId=${puesto.id}`)).toEqual([buscado.empleadoId]);
-      expect(await ids(`areaId=${puesto.areaId}`)).toEqual([buscado.empleadoId]);
-      expect(await ids('activo=false')).toEqual([inactivo.empleadoId]);
-    });
-
-    it('un administrador con solo EMPLEADOS_VER consulta, pero no da de alta ni edita (403)', async () => {
-      const { sucursalA, puesto } = await escenario();
-      const lector = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.EMPLEADOS_VER], sucursalIds: [sucursalA.id] });
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-      const cookie = await iniciarSesion(e2e.app, lector);
-
-      await http().get('/api/v1/empleados').set('Cookie', cookie).expect(200);
-      await http().post('/api/v1/empleados').set('Cookie', cookie).send(datosAlta(sucursalA.id, puesto.id)).expect(403);
-      await http().patch(`/api/v1/empleados/${empleado.empleadoId}`).set('Cookie', cookie).send({ nombres: 'X' }).expect(403);
-    });
-  });
-
-  describe('Edición y traslado', () => {
-    it('edita datos, número y puesto, y registra quién lo modificó', async () => {
-      const { sucursalA, cookieA } = await escenario();
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-      const nuevoPuesto = await crearPuesto(e2e.dataSource, { nombre: 'Jefe de taller' });
-
-      const editado = await http()
-        .patch(`/api/v1/empleados/${empleado.empleadoId}`)
-        .set('Cookie', cookieA)
-        .send({ nombres: 'Luis', apellidoMaterno: '', numeroEmpleado: 'A-500', puestoId: nuevoPuesto.id })
-        .expect(200);
-      expect(editado.body).toMatchObject({
-        nombres: 'Luis',
+  describe('Ficha', () => {
+    it('une los datos de SAB con los de la plataforma, también de quien nunca ha entrado', async () => {
+      const { body } = await ver(9001).expect(200);
+      expect(body).toEqual({
+        sabUsuarioId: 9001,
+        numeroEmpleado: '9001',
+        fechaIngreso: '2020-03-01',
+        nombres: 'Gerente',
+        apellidoPaterno: 'Con rol Papeleta',
         apellidoMaterno: null,
-        numeroEmpleado: 'A-500',
-        puesto: { id: nuevoPuesto.id, nombre: 'Jefe de taller' },
-        actualizadoPor: 'Usuario Pruebas',
+        fotoUrl: null,
+        rol: ROLES.EMPLEADO,
+        activo: true,
+        bloqueadoHasta: null,
+        ultimoAccesoEn: null,
+        puesto: { id: 4, nombre: 'Gerente de servicio' },
+        area: { id: 1, nombre: 'Servicio' },
+        sucursal: { id: 1, nombre: 'Volkswagen Bonn Oaxaca' },
+        empresa: { id: 1, nombre: 'Automotriz Bonn' },
+        marca: { id: 1, nombre: 'Volkswagen' },
       });
+      //consultar no crea su fila
+      expect(await e2e.dataSource.query('SELECT 1 FROM usuarios WHERE sab_usuario_id = 9001')).toEqual([]);
+
+      await iniciarSesion(e2e.app, PERSONAS.empleado);
+      await e2e.dataSource.query(`UPDATE usuarios SET bloqueado_hasta = now() + interval '5 minutes' WHERE sab_usuario_id = 9001`);
+      expect((await ver(9001).expect(200)).body).toMatchObject({ ultimoAccesoEn: expect.any(String), bloqueadoHasta: expect.any(String) });
+      await e2e.dataSource.query(`UPDATE usuarios SET bloqueado_hasta = now() - interval '1 minute' WHERE sab_usuario_id = 9001`);
+      expect((await ver(9001).expect(200)).body.bloqueadoHasta).toBeNull();
     });
 
-    it('traslada a otra sucursal de la misma empresa; a otra empresa no', async () => {
-      const { sucursalA, sucursalB } = await escenario();
-      const otraDeA = await crearSucursal(e2e.dataSource, { empresaId: sucursalA.empresaId });
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-
-      const trasladado = await http()
-        .patch(`/api/v1/empleados/${empleado.empleadoId}`)
-        .set('Cookie', superCookie)
-        .send({ sucursalId: otraDeA.id })
-        .expect(200);
-      expect(trasladado.body.sucursal.id).toBe(otraDeA.id);
-
-      const otraEmpresa = await http()
-        .patch(`/api/v1/empleados/${empleado.empleadoId}`)
-        .set('Cookie', superCookie)
-        .send({ sucursalId: sucursalB.id })
-        .expect(422);
-      expect(otraEmpresa.body.code).toBe('TRASLADO_OTRA_EMPRESA');
+    it('muestra a quien está de baja, a quien no tiene puesto y el rol que aplica', async () => {
+      expect((await ver(9003).expect(200)).body.activo).toBe(false);
+      expect((await ver(9010).expect(200)).body).toMatchObject({ puesto: null, area: null });
+      expect((await ver(9018).expect(200)).body.rol).toBe(ROLES.ADMIN);
     });
 
-    it('un administrador no traslada a una sucursal fuera de su alcance, aunque sea de la misma empresa (404)', async () => {
-      const { sucursalA, cookieA } = await escenario();
-      const otraDeA = await crearSucursal(e2e.dataSource, { empresaId: sucursalA.empresaId });
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-
-      await http().patch(`/api/v1/empleados/${empleado.empleadoId}`).set('Cookie', cookieA).send({ sucursalId: otraDeA.id }).expect(404);
-    });
-
-    it('no repite un número de la empresa al editar (409)', async () => {
-      const { sucursalA } = await escenario();
-      await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, numeroEmpleado: 'A-1' });
-      const otro = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, numeroEmpleado: 'A-2' });
-
-      const respuesta = await http()
-        .patch(`/api/v1/empleados/${otro.empleadoId}`)
-        .set('Cookie', superCookie)
-        .send({ numeroEmpleado: 'a-1' })
-        .expect(409);
-      expect(respuesta.body.code).toBe('EMPLEADO_NUMERO_DUPLICADO');
-    });
-  });
-
-  describe('Cuenta del empleado', () => {
-    it('al darlo de baja ya no entra; al restablecer su contraseña debe cambiarla', async () => {
-      const { sucursalA, cookieA } = await escenario();
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-      const credenciales = { empresaId: empleado.empresaId, numeroEmpleado: empleado.numeroEmpleado };
-
-      await http().post(`/api/v1/usuarios/${empleado.id}/restablecer-password`).set('Cookie', cookieA).send({ passwordTemporal: 'Reinicio2026' }).expect(200);
-      const login = await http().post('/api/v1/auth/login').send({ ...credenciales, password: 'Reinicio2026' }).expect(200);
-      expect(login.body.debeCambiarPassword).toBe(true);
-
-      await http().post(`/api/v1/usuarios/${empleado.id}/desactivar`).set('Cookie', cookieA).expect(200);
-      await http().post('/api/v1/auth/login').send({ ...credenciales, password: 'Reinicio2026' }).expect(401);
-      const ficha = await http().get(`/api/v1/empleados/${empleado.empleadoId}`).set('Cookie', cookieA).expect(200);
-      expect(ficha.body.activo).toBe(false);
-    });
-
-    it('el administrador cambia y quita la foto de un empleado de su sucursal', async () => {
-      const { sucursalA, sucursalB, cookieA } = await escenario();
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+    it('fuera del alcance o inexistente, 404', async () => {
+      const { sucursalA, sucursalB, adminA } = await crearDosSucursales(e2e.dataSource);
+      const propio = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
       const ajeno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
-      const foto = await sharp({ create: { width: 600, height: 600, channels: 3, background: '#225380' } }).png().toBuffer();
+      const cookie = await iniciarSesion(e2e.app, adminA);
 
-      const conFoto = await http().put(`/api/v1/empleados/${empleado.empleadoId}/foto`).set('Cookie', cookieA).attach('foto', foto, 'a.png').expect(200);
-      expect(conFoto.body.fotoUrl).toMatch(/^\/api\/v1\/archivos\//);
-      await http().put(`/api/v1/empleados/${ajeno.empleadoId}/foto`).set('Cookie', cookieA).attach('foto', foto, 'a.png').expect(404);
+      await ver(propio.sabUsuarioId, cookie).expect(200);
+      expect((await ver(ajeno.sabUsuarioId, cookie).expect(404)).body.code).toBe('EMPLEADO_NO_ENCONTRADO');
+      await http().get(`/api/v1/empleados/${ajeno.sabUsuarioId}/resumen`).set('Cookie', cookie).expect(404);
+      await ver(999_999).expect(404);
+    });
 
-      const sinFoto = await http().delete(`/api/v1/empleados/${empleado.empleadoId}/foto`).set('Cookie', cookieA).expect(200);
-      expect(sinFoto.body.fotoUrl).toBeNull();
+    it('el resumen cuenta los cursos que recibe, aunque nunca haya entrado', async () => {
+      const curso = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO' });
+      await e2e.dataSource.query(`INSERT INTO cursos_destinos (curso_id, tipo, creado_por) SELECT id, 'TODOS', creado_por FROM cursos WHERE id = $1`, [
+        curso.id,
+      ]);
+      const { body } = await http().get('/api/v1/empleados/9001/resumen').set('Cookie', superCookie).expect(200);
+      expect(body).toMatchObject({ asignados: 1, sinIniciar: 1, completados: 0, certificados: 0 });
     });
   });
 
-  describe('Panel del empleado', () => {
-    it('el empleado entra y ve su sesión, pero no las rutas de administración', async () => {
-      const { sucursalA } = await escenario();
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-      const cookie = await iniciarSesion(e2e.app, empleado);
-
-      const me = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
-      expect(me.body).toMatchObject({ rol: 'EMPLEADO', numeroEmpleado: empleado.numeroEmpleado, sucursal: { id: sucursalA.id } });
+  it('hace falta "Ver empleados", y un empleado no entra; altas y ediciones ya no existen', async () => {
+    const { sucursalA } = await crearDosSucursales(e2e.dataSource);
+    const sinPermiso = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
+    const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
+    for (const persona of [sinPermiso, empleado]) {
+      const cookie = await iniciarSesion(e2e.app, persona);
       await http().get('/api/v1/empleados').set('Cookie', cookie).expect(403);
-    });
-
-    it('con contraseña temporal, el empleado solo puede cambiarla', async () => {
-      const { sucursalA } = await escenario();
-      const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, debeCambiarPassword: true });
-      const cookie = await iniciarSesion(e2e.app, empleado);
-
-      await http().get('/api/v1/perfil').set('Cookie', cookie).expect(403);
-      await http()
-        .post('/api/v1/auth/cambiar-password')
-        .set('Cookie', cookie)
-        .send({ passwordActual: PASSWORD_PRUEBA, passwordNueva: 'MiClave2026' })
-        .expect(200);
-    });
+      await ver(empleado.sabUsuarioId, cookie).expect(403);
+    }
+    await http().post('/api/v1/empleados').set('Cookie', superCookie).send({}).expect(404);
+    await http().patch(`/api/v1/empleados/${empleado.sabUsuarioId}`).set('Cookie', superCookie).send({}).expect(404);
   });
 });

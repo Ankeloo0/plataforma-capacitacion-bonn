@@ -58,11 +58,11 @@ const RUTAS_DEL_INSTRUCTOR = [
   'GET dashboard/tendencias',
   'GET dashboard/tiempos',
   'GET empleados',
+  'GET empleados/:sabUsuarioId',
   'GET empleados/:sabUsuarioId/evaluaciones-agotadas',
   'GET empleados/:sabUsuarioId/intentos',
-  'GET empleados/:id',
   'GET empleados/:sabUsuarioId/cursos-asignables',
-  'GET empleados/:id/resumen',
+  'GET empleados/:sabUsuarioId/resumen',
   'GET evaluaciones/:id',
   'GET notificaciones',
   'GET notificaciones/no-leidas/total',
@@ -140,7 +140,7 @@ describe('Rol instructor', () => {
     const me = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
     expect(me.body.sucursales.map((s: { id: string }) => s.id)).toEqual([sucursalA.id]);
     const lista = await http().get('/api/v1/empleados').set('Cookie', cookie).expect(200);
-    expect(lista.body.meta.total).toBe(1);
+    expect(new Set(lista.body.data.map((e: { sucursal: { id: number } }) => e.sucursal.id))).toEqual(new Set([sucursalA.id]));
     await http().get(`/api/v1/empleados/${propio.sabUsuarioId}`).set('Cookie', cookie).expect(200);
     await http().get(`/api/v1/empleados/${ajeno.sabUsuarioId}`).set('Cookie', cookie).expect(404);
     for (const ruta of ['dashboard/resumen', 'certificados', 'notificaciones', 'areas', 'puestos', 'sucursales']) {

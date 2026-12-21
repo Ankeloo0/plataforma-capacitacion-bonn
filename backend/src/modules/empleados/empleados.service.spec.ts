@@ -1,22 +1,38 @@
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import type { AprendizajeService } from '../aprendizaje/aprendizaje.service.js';
-import type { EmpleadosRepository } from './empleados.repository.js';
+import type { SabRepository } from '../sab/sab.repository.js';
+import type { UsuariosService } from '../usuarios/usuarios.service.js';
 import { EmpleadosService } from './empleados.service.js';
 
-const sinSucursales: UsuarioSesion = {
-  id: 'a1',
-  rol: 'ADMIN',
-  permisos: [],
-  alcance: { sinLimite: false, sucursalIds: [] },
-  persona: {} as UsuarioSesion['persona'],
-};
+const actor = { alcance: { sinLimite: true, sucursalIds: [] } } as unknown as UsuarioSesion;
 
 describe('EmpleadosService', () => {
-  it('a un administrador sin sucursales le devuelve una lista vacía sin consultar', async () => {
-    const repo = { listar: vi.fn() };
-    const servicio = new EmpleadosService(repo as unknown as EmpleadosRepository, {} as AprendizajeService);
-    const respuesta = await servicio.listar({ page: 1, limit: 20, offset: 0 } as never, sinSucursales);
-    expect(respuesta.meta.total).toBe(0);
-    expect(repo.listar).not.toHaveBeenCalled();
+  const listarPersonas = vi.fn().mockResolvedValue({ personas: [], total: 0 });
+  const sab = {
+    listarPersonas,
+    //el 3 tiene los dos roles y el 4 es ademas el superusuario
+    listarRoles: () =>
+      Promise.resolve([
+        { idUsuario: 1, rol: 'ADMIN' },
+        { idUsuario: 2, rol: 'INSTRUCTOR' },
+        { idUsuario: 3, rol: 'ADMIN' },
+        { idUsuario: 3, rol: 'INSTRUCTOR' },
+        { idUsuario: 4, rol: 'ADMIN' },
+      ]),
+  };
+  const usuarios = { buscarSuperusuario: () => Promise.resolve({ sabUsuarioId: 4 }), buscarPorSabIds: () => Promise.resolve([]) };
+  const servicio = new EmpleadosService(
+    sab as unknown as SabRepository,
+    usuarios as unknown as UsuariosService,
+    {} as AprendizajeService,
+  );
+
+  it.each([
+    ['ADMIN', { ids: [1, 3] }],
+    ['INSTRUCTOR', { ids: [2] }],
+    ['EMPLEADO', { sinIds: [1, 2, 3, 4] }],
+  ])('filtra por rol %s con el rol que aplica a cada persona', async (rol, esperado) => {
+    await servicio.listar({ page: 1, limit: 20, offset: 0, rol } as never, actor);
+    expect(listarPersonas).toHaveBeenLastCalledWith(expect.objectContaining(esperado), actor.alcance);
   });
 });

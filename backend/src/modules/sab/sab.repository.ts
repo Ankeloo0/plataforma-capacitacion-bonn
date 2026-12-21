@@ -52,12 +52,39 @@ export interface SucursalConEmpresa {
   marca: { id: number; nombre: string };
 }
 
+export interface FiltroPersonas {
+  search?: string;
+  empresaId?: number;
+  marcaId?: number;
+  sucursalId?: number;
+  areaId?: number;
+  puestoId?: number;
+  activo?: boolean;
+  //solo estas personas, o todas menos estas
+  ids?: number[];
+  sinIds?: number[];
+  offset: number;
+  limit: number;
+}
+
 const ROLES_SAB = new Map<string, RolConPermisos>([
   ['ADMINISTRADOR', ROLES.ADMIN],
   ['INSTRUCTOR', ROLES.INSTRUCTOR],
 ]);
 
 const VIGENTE = `u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus = 'A' AND e.estatus = 'A'`;
+
+const DESDE_PERSONAS = `FROM tb_user u
+       JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
+       JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
+       JOIN tbl_marca m ON m.idMarca = s.idMarca
+       JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
+       LEFT JOIN cat_puesto p ON p.idPuesto = up.idPuesto
+       LEFT JOIN cat_departamentos d ON d.idDepartamentos = up.idDepartamentoNomina`;
+
+const POR_APELLIDO = 'u.apellidoPaterno, u.apellidoMaterno, u.nombres, u.idUsuario';
+
+const COINCIDE_TEXTO = `(CONCAT_WS(' ', u.nombres, u.apellidoPaterno, u.apellidoMaterno) LIKE ? OR u.noEmpleado LIKE ?)`;
 
 @Injectable()
 export class SabRepository {
@@ -103,10 +130,40 @@ export class SabRepository {
       parametros.push(...alcance.sucursalIds);
     }
     if (search) {
-      condicion += ` AND (CONCAT_WS(' ', u.nombres, u.apellidoPaterno, u.apellidoMaterno) LIKE ? OR u.noEmpleado LIKE ?)`;
+      condicion += ` AND ${COINCIDE_TEXTO}`;
       parametros.push(patronBusqueda(search), patronBusqueda(search));
     }
     return this.personas(condicion, parametros);
+  }
+
+  //tambien las dadas de baja, al final
+  async listarPersonas(filtros: FiltroPersonas, alcance: Alcance): Promise<{ personas: PersonaSab[]; total: number }> {
+    if (!alcance.sinLimite && alcance.sucursalIds.length === 0) return { personas: [], total: 0 };
+    if (filtros.ids?.length === 0) return { personas: [], total: 0 };
+    const condiciones: string[] = ['u.noEmpleado > 0'];
+    const parametros: (string | number)[] = [];
+    const agregar = (condicion: string, ...valores: (string | number)[]) => {
+      condiciones.push(condicion);
+      parametros.push(...valores);
+    };
+    if (!alcance.sinLimite) agregar(`s.ID_sucSIIB IN (${marcas(alcance.sucursalIds)})`, ...alcance.sucursalIds);
+    if (filtros.search) agregar(COINCIDE_TEXTO, patronBusqueda(filtros.search), patronBusqueda(filtros.search));
+    if (filtros.empresaId !== undefined) agregar('s.idEmpresa = ?', filtros.empresaId);
+    if (filtros.marcaId !== undefined) agregar('s.idMarca = ?', filtros.marcaId);
+    if (filtros.sucursalId !== undefined) agregar('s.ID_sucSIIB = ?', filtros.sucursalId);
+    if (filtros.areaId !== undefined) agregar('up.idDepartamentoNomina = ?', filtros.areaId);
+    if (filtros.puestoId !== undefined) agregar('up.idPuesto = ?', filtros.puestoId);
+    if (filtros.activo !== undefined) agregar(filtros.activo ? `(${VIGENTE})` : `NOT (${VIGENTE})`);
+    if (filtros.ids) agregar(`u.idUsuario IN (${marcas(filtros.ids)})`, ...filtros.ids);
+    if (filtros.sinIds?.length) agregar(`u.idUsuario NOT IN (${marcas(filtros.sinIds)})`, ...filtros.sinIds);
+
+    const condicion = condiciones.join(' AND ');
+    const [[{ total }], personas] = await Promise.all([
+      this.sab.consultar<{ total: number }>(`SELECT COUNT(*) AS total ${DESDE_PERSONAS} WHERE ${condicion}`, parametros),
+      //MySQL no acepta en LIMIT los numeros como los envia mysql2: van como texto
+      this.personas(condicion, [...parametros, String(filtros.limit), String(filtros.offset)], `activo DESC, ${POR_APELLIDO} LIMIT ? OFFSET ?`),
+    ]);
+    return { personas, total };
   }
 
   //tambien las dadas de baja
@@ -122,7 +179,7 @@ export class SabRepository {
   }
 
   //activo = persona, asignacion, sucursal y empresa vigentes
-  private async personas(condicion: string, parametros: (string | number)[]): Promise<PersonaSab[]> {
+  private async personas(condicion: string, parametros: (string | number)[], orden = POR_APELLIDO): Promise<PersonaSab[]> {
     const filas = await this.sab.consultar<Fila<PersonaSab>>(
       `SELECT u.idUsuario, u.noEmpleado, u.nombres, u.apellidoPaterno, u.apellidoMaterno,
               u.fechaIngresoLaboral AS fechaIngreso,
@@ -130,15 +187,9 @@ export class SabRepository {
               s.ID_sucSIIB AS idSucursal, s.Sucursal AS sucursal,
               m.idMarca, m.nombreMarca AS marca, e.idEmpresa, e.nombre AS empresa,
               (${VIGENTE}) AS activo
-       FROM tb_user u
-       JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
-       JOIN cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
-       JOIN tbl_marca m ON m.idMarca = s.idMarca
-       JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa
-       LEFT JOIN cat_puesto p ON p.idPuesto = up.idPuesto
-       LEFT JOIN cat_departamentos d ON d.idDepartamentos = up.idDepartamentoNomina
+       ${DESDE_PERSONAS}
        WHERE ${condicion} AND u.noEmpleado > 0
-       ORDER BY u.apellidoPaterno, u.apellidoMaterno, u.nombres, u.idUsuario`,
+       ORDER BY ${orden}`,
       parametros,
     );
     return filas.map(conActivo);
