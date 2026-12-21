@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
@@ -6,6 +6,9 @@ import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { DashboardService } from '../dashboard/dashboard.service.js';
 import type { DashboardFiltrosDto, Periodo } from '../dashboard/dto/dashboard.dto.js';
 import type { NivelDesglose } from '../dashboard/dto/desglose.dto.js';
+import { nombreCompleto, type PersonaSab, SabRepository, type SucursalConEmpresa } from '../sab/sab.repository.js';
+import { alcanceIncluye } from '../usuarios/alcance.service.js';
+import { UsuariosService } from '../usuarios/usuarios.service.js';
 import type { ListasEjecutivo } from './reporte-secciones.js';
 import {
   indicadores,
@@ -34,7 +37,7 @@ import type {
 } from './dto/reporte.dto.js';
 import { ReporteExcelService } from './reporte-excel.service.js';
 import { ReportePdfService } from './reporte-pdf.service.js';
-import { type DatosEmpleado, type NombresDeFiltros, ReportesRepository, type SucursalIncluida } from './reportes.repository.js';
+import { ReportesRepository } from './reportes.repository.js';
 
 //un pdf mas largo pesa y nadie lo lee: para eso esta el excel.
 //el excel tambien tiene tope, para no armar en memoria un libro sin fin
@@ -81,7 +84,13 @@ const fecha = (texto: string) => texto.split('-').reverse().join('/');
 interface Contenido {
   titulo?: string;
   secciones: SeccionReporte[];
-  empleado?: DatosEmpleado;
+  empleado?: PersonaSab;
+}
+
+interface NombresDeFiltros {
+  area?: string;
+  puesto?: string;
+  curso?: string | null;
 }
 
 interface Contexto {
@@ -99,6 +108,8 @@ export class ReportesService {
   constructor(
     private readonly reportesRepository: ReportesRepository,
     private readonly dashboardService: DashboardService,
+    private readonly sab: SabRepository,
+    private readonly usuariosService: UsuariosService,
     private readonly reportePdfService: ReportePdfService,
     private readonly reporteExcelService: ReporteExcelService,
     config: ConfigService,
@@ -107,9 +118,17 @@ export class ReportesService {
     this.diasAntesDeVencer = config.get<number>('notificaciones.diasAntesDeVencer', 7);
   }
 
-  buscarEmpleados({ buscar, ...sucursales }: BuscarEmpleadoDto, actor: UsuarioSesion): Promise<EmpleadoEncontradoDto[]> {
+  //los activos primero
+  async buscarEmpleados({ buscar, ...sucursales }: BuscarEmpleadoDto, actor: UsuarioSesion): Promise<EmpleadoEncontradoDto[]> {
     this.dashboardService.exigirSucursalEnAlcance(sucursales, actor);
-    return this.reportesRepository.buscarEmpleados(buscar, sucursales, actor.alcance, EMPLEADOS_ENCONTRADOS);
+    const { personas } = await this.sab.listarPersonas({ search: buscar, ...sucursales }, actor.alcance, { offset: 0, limit: EMPLEADOS_ENCONTRADOS });
+    return personas.map((p) => ({
+      sabUsuarioId: p.idUsuario,
+      numero: String(p.noEmpleado),
+      nombre: nombreCompleto(p),
+      sucursal: p.sucursal,
+      activo: p.activo,
+    }));
   }
 
   async generar(
@@ -138,33 +157,38 @@ export class ReportesService {
     };
   }
 
-  private contenido(tipo: TipoReporte, ctx: Contexto): Promise<Contenido> {
+  private async contenido(tipo: TipoReporte, ctx: Contexto): Promise<Contenido> {
     const { f, actor, periodo } = ctx;
     const repo = this.reportesRepository;
     const z = this.zonaHoraria;
-    const alcance = actor.alcance;
+    const personas = () => this.dashboardService.personas(f, actor);
+    const activas = async () => (await personas()).filter((p) => p.activo);
     //una fila de mas para saber si se pasa del limite
     const limite = LIMITE_FILAS[f.formato] + 1;
-    const bajas = f.incluirBajas ?? false;
     switch (tipo) {
       case 'ejecutivo':
         return this.ejecutivo(f, actor);
-      case 'avance-empleados':
-        return repo.avanceEmpleados(f, alcance, z, limite).then((filas) => ({ secciones: [tablaAvanceEmpleados(this.dentroDelLimite(filas, f.formato))] }));
+      case 'avance-empleados': {
+        const porSucursal = (await activas()).sort((a, b) => a.sucursal.localeCompare(b.sucursal, 'es'));
+        const filas = await repo.avanceEmpleados(porSucursal, f, z, limite);
+        return { secciones: [tablaAvanceEmpleados(this.dentroDelLimite(filas, f.formato))] };
+      }
       case 'avance-areas':
         return this.dashboardService.desglose('area', f, actor).then((filas) => ({ secciones: [tablaDesglose('area', filas)] }));
-      case 'evaluaciones':
-        return repo
-          .resultadosEvaluaciones(f, alcance, z, periodo, bajas, limite)
-          .then((filas) => ({ secciones: seccionesEvaluaciones(this.dentroDelLimite(filas, f.formato)) }));
+      case 'evaluaciones': {
+        const filas = await repo.resultadosEvaluaciones(f.incluirBajas ? await personas() : await activas(), f, z, periodo, limite);
+        return { secciones: seccionesEvaluaciones(this.dentroDelLimite(filas, f.formato)) };
+      }
       case 'cursos-completados':
-        return repo.cursosCompletados(f, alcance, z, periodo).then((filas) => ({ secciones: [tablaCursos(filas)] }));
-      case 'pendientes':
-        return repo.pendientes(f, alcance, z, limite).then((filas) => ({ secciones: [tablaPendientes(this.dentroDelLimite(filas, f.formato))] }));
-      case 'certificados':
-        return repo
-          .certificados(f, alcance, z, periodo, bajas, limite)
-          .then((filas) => ({ secciones: seccionesCertificados(this.dentroDelLimite(filas, f.formato)) }));
+        return { secciones: [tablaCursos(await repo.cursosCompletados(await personas(), f, z, periodo))] };
+      case 'pendientes': {
+        const filas = await repo.pendientes(await activas(), f, z, limite);
+        return { secciones: [tablaPendientes(this.dentroDelLimite(filas, f.formato))] };
+      }
+      case 'certificados': {
+        const filas = await repo.certificados(f.incluirBajas ? await personas() : await activas(), f, z, periodo, limite);
+        return { secciones: seccionesCertificados(this.dentroDelLimite(filas, f.formato)) };
+      }
       case 'historial-empleado':
         return this.historial(f, actor);
       case 'comparativo': {
@@ -204,17 +228,18 @@ export class ReportesService {
 
   //el empleado puede estar dado de baja; fuera del alcance, 404 para no revelar que existe
   private async historial(f: ReporteQueryDto, actor: UsuarioSesion): Promise<Contenido> {
-    if (!f.empleadoId) {
+    if (f.sabUsuarioId === undefined) {
       throw new UnprocessableEntityException({ message: 'Elige un empleado.', code: 'EMPLEADO_REQUERIDO' });
     }
-    const empleado = await this.reportesRepository.empleado(f.empleadoId, actor.alcance);
-    if (!empleado) throw new NotFoundException({ message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' });
+    const empleado = await this.usuariosService.personaEnAlcance(f.sabUsuarioId, actor);
+    //sin fila en la plataforma no tiene evaluaciones ni certificados
+    const [usuario] = await this.usuariosService.buscarPorSabIds([empleado.idUsuario]);
     const [cursos, intentos, certificados] = await Promise.all([
-      this.reportesRepository.cursosDelEmpleado(empleado.id, this.zonaHoraria),
-      this.reportesRepository.intentosDelEmpleado(empleado.id, this.zonaHoraria),
-      this.reportesRepository.certificadosDelEmpleado(empleado.id, this.zonaHoraria),
+      empleado.activo ? this.reportesRepository.cursosDelEmpleado(empleado, this.zonaHoraria) : [],
+      usuario ? this.reportesRepository.intentosDelEmpleado(usuario.id, this.zonaHoraria) : [],
+      usuario ? this.reportesRepository.certificadosDelEmpleado(usuario.id, this.zonaHoraria) : [],
     ]);
-    return { titulo: `Historial de ${empleado.nombre}`, secciones: seccionesHistorial(empleado, cursos, intentos, certificados), empleado };
+    return { titulo: `Historial de ${nombreCompleto(empleado)}`, secciones: seccionesHistorial(empleado, cursos, intentos, certificados), empleado };
   }
 
   private dentroDelLimite<T>(filas: T[], formato: FormatoReporte): T[] {
@@ -229,24 +254,44 @@ export class ReportesService {
     return filas;
   }
 
-  private async encabezado(tipo: TipoReporte, ctx: Contexto, empleado?: DatosEmpleado): Promise<EncabezadoReporte> {
+  private async encabezado(tipo: TipoReporte, ctx: Contexto, empleado?: PersonaSab): Promise<EncabezadoReporte> {
     const { f, actor, periodo } = ctx;
     const [nombres, sucursales] = await Promise.all([
-      this.reportesRepository.nombres(actor.id, f),
-      empleado
-        ? Promise.resolve<SucursalIncluida[]>([{ empresa: empleado.empresa, marca: empleado.marca, sucursal: empleado.sucursal }])
-        : this.reportesRepository.sucursalesIncluidas(filtroDeSucursales(tipo, f), actor.alcance),
+      this.nombres(f),
+      empleado ? this.sab.buscarSucursales([empleado.idSucursal]) : this.sucursalesIncluidas(filtroDeSucursales(tipo, f), actor),
     ]);
-    const variasEmpresas = new Set(sucursales.map((s) => s.empresa)).size > 1;
+    const empresas = [...new Set(sucursales.map((s) => s.empresa.nombre))];
     return {
       generadoEn: new Date(),
-      generadoPor: nombres.generadoPor,
+      generadoPor: nombreCompleto(actor.persona),
       filtros: filtrosDelEncabezado(FILTROS[tipo], f, periodo, nombres),
-      empresas: [...new Set(sucursales.map((s) => s.empresa))],
-      marcas: [...new Set(sucursales.flatMap((s) => (s.marca ? [s.marca] : [])))].sort((a, b) => a.localeCompare(b, 'es')),
+      empresas,
+      marcas: [...new Set(sucursales.map((s) => s.marca.nombre))].sort((a, b) => a.localeCompare(b, 'es')),
       //con varias empresas, dos sucursales pueden llamarse igual
-      sucursales: sucursales.map((s) => (variasEmpresas ? `${s.sucursal} (${s.empresa})` : s.sucursal)),
+      sucursales: sucursales.map((s) => (empresas.length > 1 ? `${s.nombre} (${s.empresa.nombre})` : s.nombre)),
     };
+  }
+
+  private async nombres(f: ReporteQueryDto): Promise<NombresDeFiltros> {
+    const [areas, puestos, curso] = await Promise.all([
+      f.areaId === undefined ? [] : this.sab.listarDepartamentos(),
+      f.puestoId === undefined ? [] : this.sab.listarPuestos(),
+      f.cursoId ? this.reportesRepository.tituloDeCurso(f.cursoId) : null,
+    ]);
+    return { area: areas.find((a) => a.id === f.areaId)?.nombre, puesto: puestos.find((p) => p.id === f.puestoId)?.nombre, curso };
+  }
+
+  //las activas del alcance con lo elegido en la barra superior
+  private async sucursalesIncluidas(f: DashboardFiltrosDto, { alcance }: UsuarioSesion): Promise<SucursalConEmpresa[]> {
+    const incluidas = (await this.sab.listarSucursales()).filter(
+      (s) =>
+        s.activo &&
+        alcanceIncluye(alcance, s.id) &&
+        (f.empresaId === undefined || s.idEmpresa === f.empresaId) &&
+        (f.marcaId === undefined || s.idMarca === f.marcaId) &&
+        (f.sucursalId === undefined || s.id === f.sucursalId),
+    );
+    return this.sab.buscarSucursales(incluidas.map((s) => s.id));
   }
 }
 

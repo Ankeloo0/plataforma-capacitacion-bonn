@@ -1,6 +1,7 @@
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { PickType } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { ABooleano, Recortar } from '../../../common/utils/transformaciones.js';
-import type { FiltroSucursales } from '../../../common/utils/filtro-sucursales.js';
 import { DashboardFiltrosDto } from '../../dashboard/dto/dashboard.dto.js';
 
 const TIPOS_REPORTE = [
@@ -38,10 +39,11 @@ export class ReporteQueryDto extends DashboardFiltrosDto {
   @IsBoolean({ message: 'incluirBajas debe ser true o false' })
   incluirBajas?: boolean;
 
-  //el historial es de un empleado
+  //el historial es de una persona, por su id de SAB
   @IsOptional()
-  @IsUUID('all', { message: 'El empleado no es válido.' })
-  empleadoId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'El empleado no es válido.' })
+  sabUsuarioId?: number;
 
   //el comparativo: entre empresas, entre marcas o entre sucursales
   @IsOptional()
@@ -50,29 +52,17 @@ export class ReporteQueryDto extends DashboardFiltrosDto {
 }
 
 //buscar al empleado del historial: tambien los dados de baja
-export class BuscarEmpleadoDto implements FiltroSucursales {
+export class BuscarEmpleadoDto extends PickType(DashboardFiltrosDto, ['empresaId', 'marcaId', 'sucursalId'] as const) {
   @Recortar()
   @IsString({ message: 'Escribe un nombre o un número de empleado.' })
   @MinLength(2, { message: 'Escribe al menos 2 letras.' })
   @MaxLength(100, { message: 'La búsqueda no puede tener más de 100 caracteres.' })
   buscar: string;
-
-  @IsOptional()
-  @IsUUID('all', { message: 'La empresa no es válida.' })
-  empresaId?: string;
-
-  @IsOptional()
-  @IsUUID('all', { message: 'La marca no es válida.' })
-  marcaId?: string;
-
-  @IsOptional()
-  @IsUUID('all', { message: 'La sucursal no es válida.' })
-  sucursalId?: string;
 }
 
 export class EmpleadoEncontradoDto {
-  id: string;
-  numero: string | null;
+  sabUsuarioId: number;
+  numero: string;
   nombre: string;
   sucursal: string;
   activo: boolean;

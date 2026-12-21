@@ -168,3 +168,38 @@ export async function vigentes(app: INestApplication, cumple: (p: PersonaSab) =>
   const todas = await app.get(SabRepository).personasVigentes({ sinLimite: true, sucursalIds: [] });
   return todas.filter((p) => p.idUsuario !== PERSONAS.superusuario.sabUsuarioId && cumple(p));
 }
+
+// Con un destino TODOS hay casi dos mil personas. La consulta a SAB es la real; de lo que devuelve solo se dejan
+// las del escenario, para poder contar a mano. darDeBaja las deja inactivas, porque SAB es de solo lectura
+export function soloEstasPersonas(app: INestApplication) {
+  const sab = app.get(SabRepository);
+  const incluidas = new Set<number>();
+  const bajas = new Set<number>();
+  const conBajas = (p: PersonaSab): PersonaSab => (bajas.has(p.idUsuario) ? { ...p, activo: false } : p);
+  const personasDe = sab.personasDe.bind(sab);
+  sab.personasDe = async (...args) => (await personasDe(...args)).filter((p) => incluidas.has(p.idUsuario)).map(conBajas);
+  const buscarPersonas = sab.buscarPersonas.bind(sab);
+  sab.buscarPersonas = async (ids) => (await buscarPersonas(ids)).map(conBajas);
+  return {
+    incluir: (...personas: UsuarioCreado[]) => personas.forEach((p) => incluidas.add(p.sabUsuarioId)),
+    darDeBaja: (persona: UsuarioCreado) => bajas.add(persona.sabUsuarioId),
+    reiniciar: () => {
+      incluidas.clear();
+      bajas.clear();
+    },
+  };
+}
+
+// La evaluacion final aprobada con 100 y su certificado, con SQL: emitirlo se prueba en certificados.e2e-spec.ts
+export async function registrarAprobacion(ds: DataSource, empleado: UsuarioCreado, cursoId: string): Promise<void> {
+  await ds.query(
+    `INSERT INTO intentos (evaluacion_id, empleado_id, numero, finalizado_en, calificacion, aprobado)
+     SELECT id, $2, 1, now(), 100, true FROM evaluaciones WHERE curso_id = $1`,
+    [cursoId, empleado.id],
+  );
+  await ds.query(
+    `INSERT INTO certificados (folio, empleado_id, curso_id, nombre_empleado, nombre_empresa, nombre_sucursal, nombre_marca, titulo_curso, duracion_horas, calificacion_final)
+     SELECT $3, $2, id, $4, 'Empresa', 'Sucursal', 'Marca', titulo, duracion_horas, 100 FROM cursos WHERE id = $1`,
+    [cursoId, empleado.id, `PRUEBA-${sufijo()}`, empleado.nombre],
+  );
+}

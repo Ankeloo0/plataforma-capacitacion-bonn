@@ -10,9 +10,10 @@ import {
   crearEmpleado,
   obtenerSuperusuario,
   PUESTOS,
+  registrarAprobacion,
+  soloEstasPersonas,
   type UsuarioCreado,
 } from './e2e/fabricas.js';
-import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 describe('Dashboard: KPIs y gráficas', () => {
@@ -20,20 +21,16 @@ describe('Dashboard: KPIs y gráficas', () => {
   let superCookie: string;
   const http = () => request(e2e.app.getHttpServer());
   const ds = () => e2e.dataSource;
-  //la consulta a SAB es la real; de lo que devuelve solo se dejan las personas del escenario, para contar a mano
-  let incluidas: Set<number>;
-  const incluir = (...personas: UsuarioCreado[]) => personas.forEach((p) => incluidas.add(p.sabUsuarioId));
+  let personas: ReturnType<typeof soloEstasPersonas>;
 
   beforeAll(async () => {
     e2e = await crearAppE2e();
-    const sab = e2e.app.get(SabRepository);
-    const personasDe = sab.personasDe.bind(sab);
-    sab.personasDe = async (...args) => (await personasDe(...args)).filter((p) => incluidas.has(p.idUsuario));
+    personas = soloEstasPersonas(e2e.app);
   });
 
   beforeEach(async () => {
     await limpiarBase(ds());
-    incluidas = new Set();
+    personas.reiniciar();
     superCookie = await iniciarSesion(e2e.app, await obtenerSuperusuario(ds()));
   });
 
@@ -60,19 +57,9 @@ describe('Dashboard: KPIs y gráficas', () => {
     return cookie;
   }
 
-  //con SQL: emitir el certificado se prueba en certificados.e2e-spec.ts
   async function aprobar(empleado: UsuarioCreado, cursoId: string): Promise<void> {
     await completarMaterial(empleado, cursoId);
-    await ds().query(
-      `INSERT INTO intentos (evaluacion_id, empleado_id, numero, finalizado_en, calificacion, aprobado)
-       SELECT id, $2, 1, now(), 100, true FROM evaluaciones WHERE curso_id = $1`,
-      [cursoId, empleado.id],
-    );
-    await ds().query(
-      `INSERT INTO certificados (folio, empleado_id, curso_id, nombre_empleado, nombre_empresa, nombre_sucursal, nombre_marca, titulo_curso, duracion_horas, calificacion_final)
-       SELECT 'PRUEBA-1', $2, id, 'Persona', 'Empresa', 'Sucursal', 'Marca', titulo, duracion_horas, 100 FROM cursos WHERE id = $1`,
-      [cursoId, empleado.id],
-    );
+    await registrarAprobacion(ds(), empleado, cursoId);
   }
 
   //sucursal A: e1 y e2 en Servicio, e3 en Ventas. Sucursal B: e4 en Ventas.
@@ -87,7 +74,7 @@ describe('Dashboard: KPIs y gráficas', () => {
     const e3 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: vendedor.id });
     //en la sucursal B no hay vendedores; este puesto tambien es de Ventas
     const e4 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalB.id, puestoId: 7 });
-    incluir(e1, e2, e3, e4);
+    personas.incluir(e1, e2, e3, e4);
     const seguridad = await publicarParaTodos('Seguridad', { obligatorio: true, horas: 2.5 });
     const extra = await publicarParaTodos('Extra');
     await aprobar(e1, seguridad);
@@ -311,14 +298,9 @@ describe('Dashboard: KPIs y gráficas', () => {
 
   it('los certificados e intentos de quien está de baja cuentan; él ya no', async () => {
     const { e1 } = await escenario();
-    const sab = e2e.app.get(SabRepository);
-    const personasDe = sab.personasDe.bind(sab);
-    const conBaja = vi
-      .spyOn(sab, 'personasDe')
-      .mockImplementation(async (...args) => (await personasDe(...args)).map((p) => (p.idUsuario === e1.sabUsuarioId ? { ...p, activo: false } : p)));
+    personas.darDeBaja(e1);
     const resumen = (await pedir('resumen', superCookie).expect(200)).body;
     const areas = (await pedir('desglose', superCookie, { nivel: 'area' }).expect(200)).body;
-    conBaja.mockRestore();
     expect(resumen).toMatchObject({ contexto: { empleadosActivos: 3 }, cumplimientoObligatorios: { parte: 0, total: 3 }, certificados: { actual: 1 } });
     expect(resumen.aprobacionPrimerIntento.actual).toEqual({ parte: 1, total: 1 });
     expect(areas[0]).toMatchObject({ nombre: 'Servicio', participacion: { parte: 1, total: 1 }, certificados: 1, horas: 2.5 });
@@ -349,7 +331,7 @@ describe('Dashboard: KPIs y gráficas', () => {
     it('menor finalización: solo cursos con al menos 5 asignaciones, de menor a mayor', async () => {
       const { sucursalA, jefe, seguridad, extra } = await escenario();
       expect(await lista('menor-finalizacion')).toEqual([]);
-      incluir(await crearEmpleado(ds(), { sucursalId: sucursalA.id, puestoId: jefe.id }));
+      personas.incluir(await crearEmpleado(ds(), { sucursalId: sucursalA.id, puestoId: jefe.id }));
       expect(await lista('menor-finalizacion')).toEqual([
         { id: extra, titulo: 'Extra', completadas: 0, asignadas: 5 },
         { id: seguridad, titulo: 'Seguridad', completadas: 1, asignadas: 5 },

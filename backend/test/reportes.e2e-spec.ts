@@ -9,34 +9,39 @@ import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import {
   crearAdministrador,
-  crearArea,
   crearContenidoMinimo,
   crearCurso,
   crearDosSucursales,
   crearEmpleado,
-  crearPuesto,
   obtenerSuperusuario,
-  type EmpleadoCreado,
+  PUESTOS,
+  registrarAprobacion,
+  soloEstasPersonas,
+  type UsuarioCreado,
 } from './e2e/fabricas.js';
+import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 describe('Reportes en PDF y Excel', () => {
   let e2e: AppE2e;
   let superCookie: string;
   let superusuario: UsuarioSesion;
+  let personas: ReturnType<typeof soloEstasPersonas>;
   const http = () => request(e2e.app.getHttpServer());
   const ds = () => e2e.dataSource;
   const servicio = () => e2e.app.get(ReportesService);
 
   beforeAll(async () => {
     e2e = await crearAppE2e();
+    personas = soloEstasPersonas(e2e.app);
   });
 
   beforeEach(async () => {
     await limpiarBase(ds());
+    personas.reiniciar();
     const su = await obtenerSuperusuario(ds());
     superCookie = await iniciarSesion(e2e.app, su);
-    superusuario = sesion(su.id, ROLES.SUPERUSUARIO, { sinLimite: true, sucursalIds: [] });
+    superusuario = await sesion(su, ROLES.SUPERUSUARIO, { sinLimite: true, sucursalIds: [] });
   });
 
   afterAll(async () => {
@@ -44,11 +49,16 @@ describe('Reportes en PDF y Excel', () => {
     await e2e.app.close();
   });
 
-  function sesion(id: string, rol: UsuarioSesion['rol'], alcance: UsuarioSesion['alcance']): UsuarioSesion {
-    return { id, rol, alcance, permisos: [], debeCambiarPassword: false, sucursalId: null };
+  async function sesion(
+    { id, sabUsuarioId }: { id: string; sabUsuarioId: number },
+    rol: UsuarioSesion['rol'],
+    alcance: UsuarioSesion['alcance'],
+  ): Promise<UsuarioSesion> {
+    const persona = await e2e.app.get(SabRepository).buscarPersonaPorId(sabUsuarioId);
+    return { id, rol, alcance, permisos: [], persona: persona! };
   }
 
-  const descargar = (tipo: string, cookie: string, query: Record<string, string> = {}) =>
+  const descargar = (tipo: string, cookie: string, query: Record<string, string | number> = {}) =>
     http()
       .get(`/api/v1/reportes/${tipo}`)
       .query({ formato: 'pdf', ...query })
@@ -75,42 +85,33 @@ describe('Reportes en PDF y Excel', () => {
     return curso.id;
   }
 
-  async function completarMaterial(empleado: EmpleadoCreado, cursoId: string): Promise<string> {
+  async function completarMaterial(empleado: UsuarioCreado, cursoId: string): Promise<string> {
     const cookie = await iniciarSesion(e2e.app, empleado);
     const [{ id }] = await ds().query(`SELECT m.id FROM materiales m JOIN temas t ON t.id = m.tema_id WHERE t.curso_id = $1`, [cursoId]);
     await http().post(`/api/v1/mis-cursos/materiales/${id}/completar`).set('Cookie', cookie).expect(204);
     return cookie;
   }
 
-  async function aprobar(empleado: EmpleadoCreado, cursoId: string): Promise<void> {
-    const cookie = await completarMaterial(empleado, cursoId);
-    const [{ id: finalId }] = await ds().query(`SELECT id FROM evaluaciones WHERE curso_id = $1`, [cursoId]);
-    const intento = (await http().post(`/api/v1/evaluaciones/${finalId}/intentos`).set('Cookie', cookie).expect(201)).body;
-    for (const p of intento.preguntas as { id: string; opciones: { id: string; texto: string }[] }[]) {
-      const correcta = p.opciones.find((o) => o.texto === 'Sí')!;
-      await http().put(`/api/v1/intentos/${intento.id}/respuestas/${p.id}`).set('Cookie', cookie).send({ opcionIds: [correcta.id] }).expect(204);
-    }
-    await http().post(`/api/v1/intentos/${intento.id}/enviar`).set('Cookie', cookie).expect(200);
+  async function aprobar(empleado: UsuarioCreado, cursoId: string): Promise<void> {
+    await completarMaterial(empleado, cursoId);
+    await registrarAprobacion(ds(), empleado, cursoId);
   }
 
-  //sucursal A: e1 y e2 en Servicio, e3 en Ventas. Sucursal B: e4 en Ventas.
+  //sucursal A: e1 y e2 en Servicio, e3 en Ventas. Sucursal B: e4.
   //"Seguridad" es obligatorio y vencio ayer: e1 lo aprobo, e2 lo empezo. "Extra" es opcional y nadie lo abre
   async function escenario() {
     const sucursales = await crearDosSucursales(ds());
-    const servicioArea = await crearArea(ds(), { nombre: 'Servicio' });
-    const ventas = await crearArea(ds(), { nombre: 'Ventas' });
-    const asesor = await crearPuesto(ds(), { areaId: servicioArea.id, nombre: 'Asesor' });
-    const vendedor = await crearPuesto(ds(), { areaId: ventas.id, nombre: 'Vendedor' });
-    const e1 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: asesor.id, numeroEmpleado: '101' });
-    const e2 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: asesor.id, numeroEmpleado: '102' });
-    const e3 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: vendedor.id, numeroEmpleado: '103' });
-    const e4 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalB.id, puestoId: vendedor.id, numeroEmpleado: '104' });
+    const e1 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: PUESTOS.jefe.id });
+    const e2 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: PUESTOS.jefe.id });
+    const e3 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: PUESTOS.vendedor.id });
+    const e4 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalB.id });
+    personas.incluir(e1, e2, e3, e4);
     const seguridad = await publicarParaTodos('Seguridad', { obligatorio: true, horas: 2.5 });
     const extra = await publicarParaTodos('Extra');
     await aprobar(e1, seguridad);
     await completarMaterial(e2, seguridad);
     await ds().query(`UPDATE cursos SET fecha_limite = (now() AT TIME ZONE 'America/Mexico_City')::date - 1 WHERE id = $1`, [seguridad]);
-    const adminA = sesion(sucursales.adminA.id, ROLES.ADMIN, { sinLimite: false, sucursalIds: [sucursales.sucursalA.id] });
+    const adminA = await sesion(sucursales.adminA, ROLES.ADMIN, { sinLimite: false, sucursalIds: [sucursales.sucursalA.id] });
     return { ...sucursales, adminA, cookieA: await iniciarSesion(e2e.app, sucursales.adminA), e1, e2, e3, e4, seguridad, extra };
   }
 
@@ -123,14 +124,14 @@ describe('Reportes en PDF y Excel', () => {
       expect(res.headers['content-disposition']).toMatch(new RegExp(`^attachment; filename="reporte-${tipo}-\\d{4}-\\d{2}-\\d{2}\\.pdf"$`));
       expect((res.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     }
-    const historial = await descargar('historial-empleado', superCookie, { empleadoId: e1.empleadoId }).expect(200);
+    const historial = await descargar('historial-empleado', superCookie, { sabUsuarioId: e1.sabUsuarioId }).expect(200);
     expect((historial.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
   });
 
   it('los mismos reportes salen en Excel; el ejecutivo, una hoja por sección', async () => {
     const { e1 } = await escenario();
     const tipos = ['ejecutivo', 'avance-empleados', 'avance-areas', 'evaluaciones', 'cursos-completados', 'pendientes', 'certificados', 'comparativo'];
-    const leer = async (tipo: string, query: Record<string, string> = {}) => {
+    const leer = async (tipo: string, query: Record<string, string | number> = {}) => {
       const res = await descargar(tipo, superCookie, { formato: 'xlsx', ...query }).expect(200);
       expect(res.headers['content-type']).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       expect(res.headers['content-disposition']).toMatch(new RegExp(`filename="reporte-${tipo}-\\d{4}-\\d{2}-\\d{2}\\.xlsx"$`));
@@ -153,7 +154,7 @@ describe('Reportes en PDF y Excel', () => {
       'Materiales más consultados',
       'Empleados con mayor avance',
     ]);
-    expect((await leer('historial-empleado', { empleadoId: e1.empleadoId })).worksheets).toHaveLength(5);
+    expect((await leer('historial-empleado', { sabUsuarioId: e1.sabUsuarioId })).worksheets).toHaveLength(5);
 
     const hoja = (await leer('certificados')).worksheets[0];
     const titulos = Number(/\d+/.exec(hoja.autoFilter as string)?.[0]);
@@ -161,27 +162,27 @@ describe('Reportes en PDF y Excel', () => {
   });
 
   it('el encabezado lleva quién lo generó, los filtros y las empresas, marcas y sucursales incluidas', async () => {
-    const { empresaA, marca, sucursalA, adminA } = await escenario();
+    const { adminA } = await escenario();
     const reporte = await datos('certificados', adminA, { desde: '2026-01-01', hasta: '2026-12-31' });
     expect(reporte.titulo).toBe('Certificados emitidos');
-    expect(reporte.encabezado.generadoPor).toEqual(expect.any(String));
+    expect(reporte.encabezado.generadoPor).toBe([adminA.persona.nombres, adminA.persona.apellidoPaterno, adminA.persona.apellidoMaterno].filter(Boolean).join(' '));
     expect(reporte.encabezado.filtros).toEqual([
       ['Periodo', '01/01/2026 al 31/12/2026'],
       ['Empleados dados de baja', 'No incluidos'],
     ]);
-    expect(reporte.encabezado.empresas).toEqual([empresaA.nombre]);
-    expect(reporte.encabezado.marcas).toEqual([marca.nombre]);
-    expect(reporte.encabezado.sucursales).toEqual([sucursalA.nombre]);
+    expect(reporte.encabezado.empresas).toEqual(['Automotriz Bonn']);
+    expect(reporte.encabezado.marcas).toEqual(['Volkswagen']);
+    expect(reporte.encabezado.sucursales).toEqual(['Volkswagen Bonn Oaxaca']);
   });
 
   it('avance por empleado: una fila por empleado activo, con el avance como lo ve el empleado', async () => {
-    await escenario();
+    const { e1, e2, e3 } = await escenario();
     const [tabla] = tablas((await datos('avance-empleados', superusuario)).secciones);
     //num, empleado, sucursal, area, puesto, asignados, completados, en proceso, sin iniciar, vencidos, avance
     const porNumero = Object.fromEntries(tabla.filas.map((f) => [f[0], f.slice(5)]));
-    expect(porNumero['101']).toEqual([2, 1, 0, 1, 0, 50]);
-    expect(porNumero['102']).toEqual([2, 0, 1, 1, 1, 25]);
-    expect(porNumero['103']).toEqual([2, 0, 0, 2, 1, 0]);
+    expect(porNumero[e1.numeroEmpleado]).toEqual([2, 1, 0, 1, 0, 50]);
+    expect(porNumero[e2.numeroEmpleado]).toEqual([2, 0, 1, 1, 1, 25]);
+    expect(porNumero[e3.numeroEmpleado]).toEqual([2, 0, 0, 2, 1, 0]);
     expect(tabla.filas).toHaveLength(4);
   });
 
@@ -203,14 +204,14 @@ describe('Reportes en PDF y Excel', () => {
     const resumenCertificados = async (incluirBajas?: boolean) => pares((await datos('certificados', superusuario, { incluirBajas })).secciones[0]);
     expect(await resumenCertificados()).toEqual({ Certificados: '1', Horas: '2.5' });
 
-    await ds().query(`UPDATE usuarios SET activo = false WHERE id = $1`, [e1.id]);
+    personas.darDeBaja(e1);
     expect(await resumenCertificados()).toEqual({ Certificados: '0', Horas: '0' });
     expect(await resumenCertificados(true)).toEqual({ Certificados: '1', Horas: '2.5' });
 
     const [sinBajas] = tablas((await datos('evaluaciones', superusuario)).secciones);
     const [conBajas] = tablas((await datos('evaluaciones', superusuario, { incluirBajas: true })).secciones);
     expect(sinBajas.filas).toHaveLength(0);
-    expect(conBajas.filas.map((f) => [f[0], f[4], f[6], f[7], f[8]])).toEqual([['101', 'Evaluación final', 1, 100, 'Aprobado']]);
+    expect(conBajas.filas.map((f) => [f[0], f[4], f[6], f[7], f[8]])).toEqual([[e1.numeroEmpleado, 'Evaluación final', 1, 100, 'Aprobado']]);
   });
 
   it('cursos completados: finalización a hoy y certificados del periodo', async () => {
@@ -223,11 +224,22 @@ describe('Reportes en PDF y Excel', () => {
     ]);
   });
 
+  it('el historial de quien nunca ha entrado sale con sus cursos, y los filtros llevan su nombre de SAB', async () => {
+    await escenario();
+    const historial = await datos('historial-empleado', superusuario, { sabUsuarioId: 9001 });
+    expect(pares(historial.secciones[1])).toMatchObject({ 'Cursos asignados': '2', Certificados: '0' });
+    const { encabezado } = await datos('pendientes', superusuario, { areaId: PUESTOS.vendedor.areaId, puestoId: PUESTOS.vendedor.id });
+    expect(encabezado.filtros).toEqual([
+      ['Área', 'Ventas'],
+      ['Puesto', PUESTOS.vendedor.nombre],
+    ]);
+  });
+
   it('historial de un empleado, también dado de baja; fuera del alcance es 404', async () => {
     const { e1, e4, adminA } = await escenario();
-    await ds().query(`UPDATE usuarios SET activo = false WHERE id = $1`, [e1.id]);
-    const reporte = await datos('historial-empleado', adminA, { empleadoId: e1.empleadoId });
-    expect(pares(reporte.secciones[0])).toEqual(expect.objectContaining({ 'Número de empleado': '101', Estado: 'Dado de baja' }));
+    personas.darDeBaja(e1);
+    const reporte = await datos('historial-empleado', adminA, { sabUsuarioId: e1.sabUsuarioId });
+    expect(pares(reporte.secciones[0])).toEqual(expect.objectContaining({ 'Número de empleado': e1.numeroEmpleado, Estado: 'Dado de baja' }));
     expect(pares(reporte.secciones[1])).toEqual(expect.objectContaining({ Certificados: '1', 'Horas acumuladas': '2.5', 'Cursos asignados': '0' }));
     const [cursos, intentos, certificados] = tablas(reporte.secciones);
     expect(cursos.filas).toEqual([]);
@@ -235,30 +247,31 @@ describe('Reportes en PDF y Excel', () => {
     expect(certificados.filas.map((f) => f[1])).toEqual(['Seguridad']);
     expect(reporte.encabezado.filtros).toEqual([]);
 
-    await expect(datos('historial-empleado', adminA, { empleadoId: e4.empleadoId })).rejects.toMatchObject({ status: 404 });
+    await expect(datos('historial-empleado', adminA, { sabUsuarioId: e4.sabUsuarioId })).rejects.toMatchObject({ status: 404 });
     await expect(datos('historial-empleado', adminA)).rejects.toMatchObject({ status: 422 });
   });
 
   it('el administrador solo obtiene sus sucursales; una sucursal ajena es 404 y el comparativo, 403', async () => {
-    const { adminA, cookieA, sucursalB, e1 } = await escenario();
+    const { adminA, cookieA, sucursalB, e1, e2, e3 } = await escenario();
     const [tabla] = tablas((await datos('avance-empleados', adminA)).secciones);
-    expect(tabla.filas.map((f) => String(f[0])).sort((a, b) => a.localeCompare(b))).toEqual(['101', '102', '103']);
+    expect(new Set(tabla.filas.map((f) => f[0]))).toEqual(new Set([e1, e2, e3].map((e) => e.numeroEmpleado)));
 
     await descargar('avance-empleados', cookieA, { sucursalId: sucursalB.id }).expect(404);
     const res = await http().get('/api/v1/reportes/comparativo').query({ formato: 'pdf' }).set('Cookie', cookieA).expect(403);
     expect(res.body.code).toBe('REPORTE_NO_PERMITIDO');
-    await descargar('historial-empleado', cookieA, { empleadoId: e1.empleadoId }).expect(200);
+    await descargar('historial-empleado', cookieA, { sabUsuarioId: e1.sabUsuarioId }).expect(200);
   });
 
   it('comparativo del superusuario por empresa, marca o sucursal', async () => {
     const { empresaA, empresaB } = await escenario();
     const porEmpresa = await datos('comparativo', superusuario);
     expect(porEmpresa.titulo).toBe('Comparativo entre empresas');
-    expect(tablas(porEmpresa.secciones)[0].filas.map((f) => [f[0], f[1]])).toEqual(
-      [
-        [empresaA.nombre, 3],
-        [empresaB.nombre, 1],
-      ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    const nombres = new Map((await e2e.app.get(SabRepository).listarEmpresas()).map((e) => [e.id, e.nombre]));
+    expect(new Map(tablas(porEmpresa.secciones)[0].filas.map((f) => [f[0], f[1]]))).toEqual(
+      new Map([
+        [nombres.get(empresaA.id), 3],
+        [nombres.get(empresaB.id), 1],
+      ]),
     );
     const porSucursal = await datos('comparativo', superusuario, { nivel: 'sucursal', empresaId: empresaA.id });
     expect(porSucursal.titulo).toBe('Comparativo entre sucursales');
@@ -284,13 +297,13 @@ describe('Reportes en PDF y Excel', () => {
   });
 
   it('el buscador del historial solo encuentra empleados del alcance, también dados de baja', async () => {
-    const { cookieA, sucursalB, e3 } = await escenario();
-    await ds().query(`UPDATE usuarios SET activo = false WHERE id = $1`, [e3.id]);
-    const buscar = (query: Record<string, string>) => http().get('/api/v1/reportes/empleados').query(query).set('Cookie', cookieA);
-    const encontrados = (await buscar({ buscar: '10' }).expect(200)).body as { numero: string; activo: boolean }[];
+    const { cookieA, sucursalB } = await escenario();
+    const buscar = (query: Record<string, string | number>) => http().get('/api/v1/reportes/empleados').query(query).set('Cookie', cookieA);
+    //las personas de prueba con ese nombre trabajan en varias sucursales; en la A, dos activas y una baja
+    const encontrados = (await buscar({ buscar: 'Capacitación' }).expect(200)).body as { sabUsuarioId: number }[];
+    expect(encontrados.map((e) => e.sabUsuarioId)).toEqual([9016, 9017, 9023]);
     //los activos primero; la baja, al final
-    expect(encontrados.at(-1)).toMatchObject({ numero: '103', activo: false });
-    expect(encontrados.map((e) => e.numero).sort((a, b) => a.localeCompare(b))).toEqual(['101', '102', '103']);
+    expect(encontrados[2]).toEqual({ sabUsuarioId: 9023, numero: '9023', nombre: 'Capacitación Administrador de baja', sucursal: 'Volkswagen Bonn Oaxaca', activo: false });
     await buscar({ buscar: '10', sucursalId: sucursalB.id }).expect(404);
     await buscar({ buscar: 'a' }).expect(400);
   });

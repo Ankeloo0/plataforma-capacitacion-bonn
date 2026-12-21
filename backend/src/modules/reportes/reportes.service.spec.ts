@@ -2,6 +2,8 @@ import { ConfigService } from '@nestjs/config';
 import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import type { DashboardService } from '../dashboard/dashboard.service.js';
+import type { SabRepository } from '../sab/sab.repository.js';
+import type { UsuariosService } from '../usuarios/usuarios.service.js';
 import type { ReportePdfService } from './reporte-pdf.service.js';
 import type { ReportesRepository } from './reportes.repository.js';
 import type { ReporteExcelService } from './reporte-excel.service.js';
@@ -11,18 +13,22 @@ const LIMITE_FILAS_PDF = LIMITE_FILAS.pdf;
 
 const config = { get: (_: string, porDefecto: unknown) => porDefecto } as unknown as ConfigService;
 const superusuario = { id: 'su', rol: ROLES.SUPERUSUARIO, alcance: { sinLimite: true, sucursalIds: [] } } as unknown as UsuarioSesion;
-const admin = { id: 'ad', rol: ROLES.ADMIN, alcance: { sinLimite: false, sucursalIds: ['s1'] } } as unknown as UsuarioSesion;
+const admin = { id: 'ad', rol: ROLES.ADMIN, alcance: { sinLimite: false, sucursalIds: [1] }, persona: { nombres: 'Ana' } } as unknown as UsuarioSesion;
+
+//las bajas no llegan a los reportes que son a hoy
+const ACTIVAS = [{ idUsuario: 1, activo: true }];
 
 describe('ReportesService', () => {
   function crear(filas: number) {
     const pendientes = vi.fn().mockResolvedValue(Array.from({ length: filas }, () => ({ diasAtraso: null })));
-    const repo = {
-      pendientes,
-      nombres: vi.fn().mockResolvedValue({ generadoPor: 'Ana', area: null, puesto: null, curso: null }),
-      sucursalesIncluidas: vi.fn().mockResolvedValue([]),
-    } as unknown as ReportesRepository;
-    const dashboard = { exigirSucursalEnAlcance: vi.fn(), periodo: () => ({ desde: '2026-11-01', hasta: '2026-11-30' }) } as unknown as DashboardService;
-    return { servicio: new ReportesService(repo, dashboard, {} as ReportePdfService, {} as ReporteExcelService, config), pendientes };
+    const repo = { pendientes } as unknown as ReportesRepository;
+    const sab = { listarSucursales: () => Promise.resolve([]), buscarSucursales: () => Promise.resolve([]) } as unknown as SabRepository;
+    const dashboard = {
+      exigirSucursalEnAlcance: vi.fn(),
+      periodo: () => ({ desde: '2026-11-01', hasta: '2026-11-30' }),
+      personas: () => Promise.resolve([{ idUsuario: 1, activo: true }, { idUsuario: 2, activo: false }]),
+    } as unknown as DashboardService;
+    return { servicio: new ReportesService(repo, dashboard, sab, {} as UsuariosService, {} as ReportePdfService, {} as ReporteExcelService, config), pendientes };
   }
 
   it('un pdf de más de 2,000 filas se rechaza con 422 y pide una fila de más', async () => {
@@ -31,7 +37,7 @@ describe('ReportesService', () => {
       status: 422,
       response: { code: 'REPORTE_DEMASIADO_GRANDE' },
     });
-    expect(pendientes).toHaveBeenCalledWith({ formato: 'pdf' }, admin.alcance, expect.any(String), LIMITE_FILAS_PDF + 1);
+    expect(pendientes).toHaveBeenCalledWith(ACTIVAS, { formato: 'pdf' }, expect.any(String), LIMITE_FILAS_PDF + 1);
   });
 
   it('en excel el límite es de 20,000 filas y el pdf sugiere descargarlo en excel', async () => {
@@ -40,7 +46,7 @@ describe('ReportesService', () => {
       response: { message: expect.stringContaining('Descárgalo en Excel') },
     });
     await servicio.datos('pendientes', { formato: 'xlsx' }, admin);
-    expect(pendientes).toHaveBeenLastCalledWith({ formato: 'xlsx' }, admin.alcance, expect.any(String), LIMITE_FILAS.xlsx + 1);
+    expect(pendientes).toHaveBeenLastCalledWith(ACTIVAS, { formato: 'xlsx' }, expect.any(String), LIMITE_FILAS.xlsx + 1);
   });
 
   it('justo en el límite sí se genera', async () => {
@@ -57,9 +63,9 @@ describe('ReportesService', () => {
   it('el ejecutivo se desglosa por el nivel siguiente a lo elegido', () => {
     expect(nivelDelEjecutivo({}, superusuario)).toBe('empresa');
     expect(nivelDelEjecutivo({}, admin)).toBe('sucursal');
-    expect(nivelDelEjecutivo({ marcaId: 'm' }, superusuario)).toBe('sucursal');
-    expect(nivelDelEjecutivo({ sucursalId: 's' }, admin)).toBe('area');
-    expect(nivelDelEjecutivo({ sucursalId: 's', areaId: 'a' }, admin)).toBe('puesto');
-    expect(nivelDelEjecutivo({ areaId: 'a', puestoId: 'p' }, admin)).toBeNull();
+    expect(nivelDelEjecutivo({ marcaId: 1 }, superusuario)).toBe('sucursal');
+    expect(nivelDelEjecutivo({ sucursalId: 1 }, admin)).toBe('area');
+    expect(nivelDelEjecutivo({ sucursalId: 1, areaId: 1 }, admin)).toBe('puesto');
+    expect(nivelDelEjecutivo({ areaId: 1, puestoId: 1 }, admin)).toBeNull();
   });
 });

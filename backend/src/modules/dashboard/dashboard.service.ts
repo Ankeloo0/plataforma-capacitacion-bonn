@@ -148,7 +148,7 @@ export class DashboardService {
   }
 
   //tambien las dadas de baja
-  private personas({ empresaId, marcaId, sucursalId, areaId, puestoId }: DashboardFiltrosDto, actor: UsuarioSesion): Promise<PersonaSab[]> {
+  personas({ empresaId, marcaId, sucursalId, areaId, puestoId }: DashboardFiltrosDto, actor: UsuarioSesion): Promise<PersonaSab[]> {
     return this.sab.personasDe({ empresaId, marcaId, sucursalId, areaId, puestoId }, actor.alcance);
   }
 

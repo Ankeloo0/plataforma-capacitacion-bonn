@@ -9,8 +9,9 @@ import type {
   EvaluacionReprobacion,
   MaterialConsultado,
 } from '../dashboard/listas.repository.js';
+import { nombreCompleto, type PersonaSab } from '../sab/sab.repository.js';
 import type { SeccionDatos, SeccionTabla } from './dto/reporte.dto.js';
-import type { CursoDelEmpleado, DatosEmpleado, FilaAvanceEmpleado, FilaCertificado, FilaCurso, FilaIntento, FilaPendiente } from './reportes.repository.js';
+import type { CursoDelEmpleado, FilaAvanceEmpleado, FilaCertificado, FilaCurso, FilaIntento, FilaPendiente } from './reportes.repository.js';
 
 //convierte las filas de las consultas en las secciones que dibujan el pdf y el excel
 
@@ -319,7 +320,7 @@ function estadoCurso(c: CursoDelEmpleado): string {
 }
 
 export function seccionesHistorial(
-  e: DatosEmpleado,
+  e: PersonaSab,
   cursos: CursoDelEmpleado[],
   intentos: Omit<FilaIntento, 'numero' | 'nombre' | 'sucursal'>[],
   certificados: Omit<FilaCertificado, 'numero' | 'nombre' | 'sucursal'>[],
@@ -330,13 +331,13 @@ export function seccionesHistorial(
       tipo: 'datos',
       titulo: 'Empleado',
       datos: [
-        ['Número de empleado', e.numero ?? '—'],
-        ['Nombre', e.nombre],
+        ['Número de empleado', String(e.noEmpleado)],
+        ['Nombre', nombreCompleto(e)],
         ['Empresa', e.empresa],
-        ['Marca', e.marca ?? '—'],
+        ['Marca', e.marca],
         ['Sucursal', e.sucursal],
-        ['Área', e.area],
-        ['Puesto', e.puesto],
+        ['Área', e.departamento ?? '—'],
+        ['Puesto', e.puesto ?? '—'],
         ['Fecha de ingreso', e.fechaIngreso.split('-').reverse().join('/')],
         ['Estado', e.activo ? 'Activo' : 'Dado de baja'],
       ],
