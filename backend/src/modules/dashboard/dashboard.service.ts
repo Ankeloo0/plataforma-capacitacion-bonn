@@ -3,9 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { ROLES } from '../../common/constants/roles.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
+import { type PersonaSab, SabRepository } from '../sab/sab.repository.js';
 import { alcanceIncluye } from '../usuarios/alcance.service.js';
 import { DashboardRepository } from './dashboard.repository.js';
-import { DesgloseRepository } from './desglose.repository.js';
+import { agruparPor, DesgloseRepository, sinEje } from './desglose.repository.js';
 import type {
   CursoTiempoDto,
   DashboardFiltrosDto,
@@ -29,6 +30,7 @@ export class DashboardService {
   private readonly diasAntesDeVencer: number;
 
   constructor(
+    private readonly sab: SabRepository,
     private readonly dashboardRepository: DashboardRepository,
     private readonly listasRepository: ListasRepository,
     private readonly desgloseRepository: DesgloseRepository,
@@ -43,13 +45,14 @@ export class DashboardService {
     this.exigirSucursalEnAlcance(f, actor);
     const periodo = this.periodo(f);
     const anterior = periodoAnterior(periodo);
-    const { alcance } = actor;
+    const personas = await this.personas(f, actor);
+    const activas = personas.filter((p) => p.activo);
     const [estado, contexto, certificados, intentos, dias] = await Promise.all([
-      this.dashboardRepository.estadoAsignaciones(f, alcance, this.zonaHoraria),
-      this.dashboardRepository.contexto(f, alcance),
-      this.dashboardRepository.certificados(f, alcance, this.zonaHoraria, [periodo, anterior]),
-      this.dashboardRepository.primerIntento(f, alcance, this.zonaHoraria, [periodo, anterior]),
-      this.dashboardRepository.diasParaCompletar(f, alcance, this.zonaHoraria, periodo),
+      this.dashboardRepository.estadoAsignaciones(activas, f, this.zonaHoraria),
+      this.dashboardRepository.contexto(activas),
+      this.dashboardRepository.certificados(personas, f, this.zonaHoraria, [periodo, anterior]),
+      this.dashboardRepository.primerIntento(personas, f, this.zonaHoraria, [periodo, anterior]),
+      this.dashboardRepository.diasParaCompletar(personas, f, this.zonaHoraria, periodo),
     ]);
     return {
       periodo,
@@ -75,7 +78,15 @@ export class DashboardService {
       throw new ForbiddenException({ message: 'Solo el superusuario compara empresas y marcas.', code: 'NIVEL_NO_PERMITIDO' });
     }
     this.exigirSucursalEnAlcance(f, actor);
-    const filas = await this.desgloseRepository.porNivel(nivel, f, actor.alcance, this.zonaHoraria, this.periodo(f));
+    const periodo = this.periodo(f);
+    const filtro = sinEje(f, nivel);
+    const personas = await this.personas(filtro, actor);
+    const activas = personas.filter((p) => p.activo);
+    const [estado, flujo] = await Promise.all([
+      this.desgloseRepository.estado(nivel, activas, filtro, this.zonaHoraria),
+      this.desgloseRepository.flujo(nivel, personas, filtro, this.zonaHoraria, periodo),
+    ]);
+    const filas = agruparPor(nivel, activas, estado, flujo);
     return filas.map((g) => ({
       id: g.id,
       nombre: g.nombre,
@@ -92,36 +103,53 @@ export class DashboardService {
 
   async tendencias(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<MesDashboardDto[]> {
     this.exigirSucursalEnAlcance(f, actor);
-    return this.dashboardRepository.porMes(f, actor.alcance, this.zonaHoraria, this.periodo(f).hasta);
+    const { hasta } = this.periodo(f);
+    return this.dashboardRepository.porMes(await this.personas(f, actor), f, this.zonaHoraria, hasta);
   }
 
   async cursosMasLentos(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<CursoTiempoDto[]> {
     this.exigirSucursalEnAlcance(f, actor);
-    const filas = await this.dashboardRepository.cursosMasLentos(f, actor.alcance, this.zonaHoraria, this.periodo(f), CURSOS_MAS_LENTOS);
+    const periodo = this.periodo(f);
+    const personas = await this.personas(f, actor);
+    const filas = await this.dashboardRepository.cursosMasLentos(personas, f, this.zonaHoraria, periodo, CURSOS_MAS_LENTOS);
     return filas.map((c) => ({ ...c, diasPromedio: Math.round(c.diasPromedio * 10) / 10 }));
   }
 
   //las listas para actuar: cada una con sus filtros; solo la de reprobacion usa el periodo
-  lista(tipo: TipoLista, f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<unknown[]> {
+  async lista(tipo: TipoLista, f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<unknown[]> {
     this.exigirSucursalEnAlcance(f, actor);
-    const { alcance } = actor;
+    const todas = await this.personas(f, actor);
+    const activas = todas.filter((p) => p.activo);
     const repo = this.listasRepository;
     const z = this.zonaHoraria;
+    //reprobacion y consultados cuentan lo que ya ocurrio: incluyen a quien esta de baja
     const consultas: Record<TipoLista, () => Promise<unknown[]>> = {
-      'por-vencer': () => repo.porVencer(f, alcance, z, this.diasAntesDeVencer),
-      rezagados: () => repo.rezagados(f, alcance, z),
-      'menor-finalizacion': () => repo.menorFinalizacion(f, alcance, z),
-      abandono: () => repo.abandono(f, alcance, z),
-      reprobacion: () => repo.reprobacion(f, alcance, z, this.periodo(f)),
-      consultados: () => repo.consultados(f, alcance),
-      'mayor-avance': () => repo.mayorAvance(f, alcance, z),
+      'por-vencer': () => repo.porVencer(activas, f, z, this.diasAntesDeVencer),
+      rezagados: () => repo.rezagados(activas, f, z),
+      'menor-finalizacion': () => repo.menorFinalizacion(activas, f, z),
+      abandono: () => repo.abandono(activas, f, z),
+      reprobacion: () => repo.reprobacion(todas, f, z, this.periodo(f)),
+      consultados: () => repo.consultados(todas, f),
+      'mayor-avance': () => repo.mayorAvance(activas, f, z),
     };
     return consultas[tipo]();
   }
 
-  opciones(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<OpcionesDashboardDto> {
+  //areas y puestos con alguien activo en las sucursales elegidas. Los cursos siguen al area y al puesto elegidos;
+  //el curso elegido no se filtra a si mismo
+  async opciones(f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<OpcionesDashboardDto> {
     this.exigirSucursalEnAlcance(f, actor);
-    return this.dashboardRepository.opciones(f, actor.alcance);
+    const { empresaId, marcaId, sucursalId, areaId, puestoId } = f;
+    const personas = await this.personas({ empresaId, marcaId, sucursalId }, actor);
+    const elegidas = personas.filter(
+      (p) => (areaId === undefined || p.idDepartamento === areaId) && (puestoId === undefined || p.idPuesto === puestoId),
+    );
+    return { ...areasYPuestos(personas.filter((p) => p.activo)), cursos: await this.dashboardRepository.cursosConDatos(elegidas) };
+  }
+
+  //tambien las dadas de baja
+  private personas({ empresaId, marcaId, sucursalId, areaId, puestoId }: DashboardFiltrosDto, actor: UsuarioSesion): Promise<PersonaSab[]> {
+    return this.sab.personasDe({ empresaId, marcaId, sucursalId, areaId, puestoId }, actor.alcance);
   }
 
   //sin fechas, el mes en curso; con una sola, se rechaza para no adivinar la otra
@@ -142,8 +170,25 @@ export class DashboardService {
 
   //404 y no 403, para no revelar que la sucursal existe
   exigirSucursalEnAlcance(f: DashboardFiltrosDto, actor: UsuarioSesion): void {
-    if (f.sucursalId && !alcanceIncluye(actor.alcance, f.sucursalId)) {
+    if (f.sucursalId !== undefined && !alcanceIncluye(actor.alcance, f.sucursalId)) {
       throw new NotFoundException({ message: 'La sucursal no existe.', code: 'SUCURSAL_NO_ENCONTRADA' });
     }
   }
+}
+
+function areasYPuestos(personas: PersonaSab[]): Pick<OpcionesDashboardDto, 'areas' | 'puestos'> {
+  const areas = new Map<number, string>();
+  const puestos = new Map<number, { nombre: string; areaIds: Set<number> }>();
+  for (const p of personas) {
+    if (p.idDepartamento !== null) areas.set(p.idDepartamento, p.departamento!);
+    if (p.idPuesto === null) continue;
+    const puesto = puestos.get(p.idPuesto) ?? { nombre: p.puesto!, areaIds: new Set() };
+    if (p.idDepartamento !== null) puesto.areaIds.add(p.idDepartamento);
+    puestos.set(p.idPuesto, puesto);
+  }
+  const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es');
+  return {
+    areas: [...areas].map(([id, nombre]) => ({ id, nombre })).sort(porNombre),
+    puestos: [...puestos].map(([id, { nombre, areaIds }]) => ({ id, nombre, areaIds: [...areaIds] })).sort(porNombre),
+  };
 }

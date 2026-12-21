@@ -68,7 +68,7 @@ export class DashboardController {
     return this.dashboardService.lista(tipo, filtros, actor);
   }
 
-  @ApiOperation({ summary: 'Opciones de los filtros', description: 'Áreas y puestos activos, y los cursos con asignaciones o certificados en el alcance.' })
+  @ApiOperation({ summary: 'Opciones de los filtros', description: 'Áreas y puestos con personas activas en las sucursales elegidas, y los cursos con asignaciones o certificados en el alcance.' })
   @Get('opciones')
   opciones(@Query() filtros: DashboardFiltrosDto, @UsuarioActual() actor: UsuarioSesion): Promise<OpcionesDashboardDto> {
     return this.dashboardService.opciones(filtros, actor);

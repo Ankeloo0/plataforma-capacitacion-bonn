@@ -1,28 +1,34 @@
-import { IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 //los indicadores de estado son a hoy y no usan las fechas; los de flujo, si
 export class DashboardFiltrosDto {
   @IsOptional()
-  @IsUUID('all', { message: 'La empresa no es válida.' })
-  empresaId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La empresa no es válida.' })
+  empresaId?: number;
 
   @IsOptional()
-  @IsUUID('all', { message: 'La marca no es válida.' })
-  marcaId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La marca no es válida.' })
+  marcaId?: number;
 
   @IsOptional()
-  @IsUUID('all', { message: 'La sucursal no es válida.' })
-  sucursalId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La sucursal no es válida.' })
+  sucursalId?: number;
 
   @IsOptional()
-  @IsUUID('all', { message: 'El área no es válida.' })
-  areaId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'El área no es válida.' })
+  areaId?: number;
 
   @IsOptional()
-  @IsUUID('all', { message: 'El puesto no es válido.' })
-  puestoId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'El puesto no es válido.' })
+  puestoId?: number;
 
   @IsOptional()
   @IsUUID('all', { message: 'El curso no es válido.' })
@@ -81,7 +87,8 @@ export class CursoTiempoDto {
 }
 
 export class OpcionesDashboardDto {
-  areas: { id: string; nombre: string }[];
-  puestos: { id: string; nombre: string; areaId: string }[];
+  areas: { id: number; nombre: string }[];
+  //las areas donde alguien tiene ese puesto: en SAB el area es de la persona, no del puesto
+  puestos: { id: number; nombre: string; areaIds: number[] }[];
   cursos: { id: string; titulo: string }[];
 }

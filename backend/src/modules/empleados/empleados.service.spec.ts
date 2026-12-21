@@ -33,6 +33,6 @@ describe('EmpleadosService', () => {
     ['EMPLEADO', { sinIds: [1, 2, 3, 4] }],
   ])('filtra por rol %s con el rol que aplica a cada persona', async (rol, esperado) => {
     await servicio.listar({ page: 1, limit: 20, offset: 0, rol } as never, actor);
-    expect(listarPersonas).toHaveBeenLastCalledWith(expect.objectContaining(esperado), actor.alcance);
+    expect(listarPersonas).toHaveBeenLastCalledWith(expect.objectContaining(esperado), actor.alcance, { offset: 0, limit: 20 });
   });
 });

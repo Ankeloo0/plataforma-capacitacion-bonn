@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
-import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
+import { ASIGNADOS, PERSONAS, personasComoJson } from '../asignaciones/personas.sql.js';
+import type { PersonaSab } from '../sab/sab.repository.js';
 import type { DashboardFiltrosDto, Periodo } from './dto/dashboard.dto.js';
-import { asignaciones, CERTIFICADOS, COLUMNAS_ASIGNACION, COLUMNAS_CERTIFICADO, COLUMNAS_INTENTO, condiciones, EMPLEADOS_ACTIVOS, INTENTOS, rango } from './dashboard.sql.js';
+import { asignaciones, CERTIFICADOS, CURSO_DE_EVALUACION, delCurso, INTENTOS, rango } from './dashboard.sql.js';
 
 export interface EstadoAsignaciones {
   obligatorias: number;
@@ -22,17 +23,16 @@ export class DashboardRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   //vencida: no completada y con la fecha limite ya pasada; tambien cuenta como sin iniciar o en proceso
-  async estadoAsignaciones(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string): Promise<EstadoAsignaciones> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_ASIGNACION);
+  async estadoAsignaciones(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string): Promise<EstadoAsignaciones> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
     const [fila]: EstadoAsignaciones[] = await this.dataSource.query(
-      `WITH ${asignaciones(donde)}
+      `WITH ${asignaciones(f, params)}
        SELECT count(*) FILTER (WHERE es_obligatorio)::int AS obligatorias,
               count(*) FILTER (WHERE es_obligatorio AND completada)::int AS "obligatoriasCompletadas",
               count(*)::int AS total,
               count(*) FILTER (WHERE completada)::int AS completadas,
               count(*) FILTER (WHERE NOT completada AND fuera_de_plazo)::int AS vencidas,
-              count(DISTINCT empleado_id) FILTER (WHERE NOT completada AND fuera_de_plazo)::int AS "empleadosConVencidas",
+              count(DISTINCT sab_usuario_id) FILTER (WHERE NOT completada AND fuera_de_plazo)::int AS "empleadosConVencidas",
               count(*) FILTER (WHERE NOT completada AND NOT iniciada)::int AS "sinIniciar",
               count(*) FILTER (WHERE NOT completada AND iniciada)::int AS "enProceso",
               count(DISTINCT curso_id)::int AS cursos
@@ -42,29 +42,28 @@ export class DashboardRepository {
     return fila;
   }
 
-  async contexto(f: DashboardFiltrosDto, alcance: Alcance): Promise<{ empleados: number; areas: number }> {
-    const params: unknown[] = [];
-    const donde = condiciones(f, alcance, params, { sucursal: 'u.sucursal_id', area: 'p.area_id', puesto: 'e.puesto_id' });
+  async contexto(personas: PersonaSab[]): Promise<{ empleados: number; areas: number }> {
     const [fila]: { empleados: number; areas: number }[] = await this.dataSource.query(
-      `SELECT count(*)::int AS empleados, count(DISTINCT p.area_id)::int AS areas ${EMPLEADOS_ACTIVOS} WHERE ${donde}`,
-      params,
+      `WITH ${PERSONAS} SELECT count(*)::int AS empleados, count(DISTINCT departamento_id)::int AS areas FROM personas`,
+      [personasComoJson(personas)],
     );
     return fila;
   }
 
   //de los empleados dados de baja tambien cuentan: su capacitacion ocurrio
   async certificados(
+    personas: PersonaSab[],
     f: DashboardFiltrosDto,
-    alcance: Alcance,
     zonaHoraria: string,
     periodos: [Periodo, Periodo],
   ): Promise<{ actual: number; anterior: number; horasActual: number; horasAnterior: number }> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_CERTIFICADO);
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const donde = delCurso(f, 'ce.curso_id', params);
     const actual = rango('ce.emitido_en', periodos[0], params);
     const anterior = rango('ce.emitido_en', periodos[1], params);
     const [fila] = await this.dataSource.query(
-      `SELECT count(*) FILTER (WHERE ${actual})::int AS actual,
+      `WITH ${PERSONAS}
+       SELECT count(*) FILTER (WHERE ${actual})::int AS actual,
               count(*) FILTER (WHERE ${anterior})::int AS anterior,
               coalesce(sum(ce.duracion_horas) FILTER (WHERE ${actual}), 0)::float AS "horasActual",
               coalesce(sum(ce.duracion_horas) FILTER (WHERE ${anterior}), 0)::float AS "horasAnterior"
@@ -75,17 +74,18 @@ export class DashboardRepository {
   }
 
   async primerIntento(
+    personas: PersonaSab[],
     f: DashboardFiltrosDto,
-    alcance: Alcance,
     zonaHoraria: string,
     periodos: [Periodo, Periodo],
   ): Promise<{ aprobados: number; total: number; aprobadosAnterior: number; totalAnterior: number }> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_INTENTO);
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const donde = delCurso(f, CURSO_DE_EVALUACION, params);
     const actual = rango('i.finalizado_en', periodos[0], params);
     const anterior = rango('i.finalizado_en', periodos[1], params);
     const [fila] = await this.dataSource.query(
-      `SELECT count(*) FILTER (WHERE ${actual} AND i.aprobado)::int AS aprobados,
+      `WITH ${PERSONAS}
+       SELECT count(*) FILTER (WHERE ${actual} AND i.aprobado)::int AS aprobados,
               count(*) FILTER (WHERE ${actual})::int AS total,
               count(*) FILTER (WHERE ${anterior} AND i.aprobado)::int AS "aprobadosAnterior",
               count(*) FILTER (WHERE ${anterior})::int AS "totalAnterior"
@@ -97,12 +97,13 @@ export class DashboardRepository {
 
   //dias entre la primera consulta de un material del curso y el certificado.
   //sin consultas (aprobo sin abrir nada) no se cuenta
-  async diasParaCompletar(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string, periodo: Periodo): Promise<number | null> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_CERTIFICADO);
+  async diasParaCompletar(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string, periodo: Periodo): Promise<number | null> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const donde = delCurso(f, 'ce.curso_id', params);
     const enPeriodo = rango('ce.emitido_en', periodo, params);
     const [{ dias }]: { dias: number | null }[] = await this.dataSource.query(
-      `SELECT avg(extract(epoch FROM ce.emitido_en - pc.primera) / 86400)::float AS dias
+      `WITH ${PERSONAS}
+       SELECT avg(extract(epoch FROM ce.emitido_en - pc.primera) / 86400)::float AS dias
        ${CERTIFICADOS}
        JOIN LATERAL (SELECT min(pm.primera_consulta_en) AS primera
                      FROM progreso_materiales pm JOIN materiales m ON m.id = pm.material_id JOIN temas t ON t.id = m.tema_id
@@ -115,18 +116,19 @@ export class DashboardRepository {
 
   //los cursos que mas tardan en completarse en el periodo
   async cursosMasLentos(
+    personas: PersonaSab[],
     f: DashboardFiltrosDto,
-    alcance: Alcance,
     zonaHoraria: string,
     periodo: Periodo,
     limite: number,
   ): Promise<{ id: string; titulo: string; diasPromedio: number; certificados: number }[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_CERTIFICADO);
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const donde = delCurso(f, 'ce.curso_id', params);
     const enPeriodo = rango('ce.emitido_en', periodo, params);
     params.push(limite);
     return this.dataSource.query(
-      `SELECT c.id, c.titulo, avg(extract(epoch FROM ce.emitido_en - pc.primera) / 86400)::float AS "diasPromedio",
+      `WITH ${PERSONAS}
+       SELECT c.id, c.titulo, avg(extract(epoch FROM ce.emitido_en - pc.primera) / 86400)::float AS "diasPromedio",
               count(*)::int AS certificados
        ${CERTIFICADOS}
        JOIN cursos c ON c.id = ce.curso_id
@@ -142,12 +144,13 @@ export class DashboardRepository {
   }
 
   //los 12 meses que terminan en el mes de `hasta`, con los meses sin certificados en cero
-  async porMes(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string, hasta: string): Promise<{ mes: string; certificados: number; horas: number }[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_CERTIFICADO);
+  async porMes(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string, hasta: string): Promise<{ mes: string; certificados: number; horas: number }[]> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const donde = delCurso(f, 'ce.curso_id', params);
     params.push(hasta);
     return this.dataSource.query(
-      `WITH meses AS (
+      `WITH ${PERSONAS},
+       meses AS (
          SELECT generate_series(date_trunc('month', $${params.length}::date) - interval '11 months',
                                 date_trunc('month', $${params.length}::date), interval '1 month')::date AS inicio
        ),
@@ -156,43 +159,23 @@ export class DashboardRepository {
               count(cf.emitido_en)::int AS certificados,
               coalesce(sum(cf.duracion_horas), 0)::float AS horas
        FROM meses m
-       LEFT JOIN cf ON cf.emitido_en >= m.inicio::timestamp AT TIME ZONE $1
-                   AND cf.emitido_en < (m.inicio + interval '1 month')::timestamp AT TIME ZONE $1
+       LEFT JOIN cf ON cf.emitido_en >= m.inicio::timestamp AT TIME ZONE $2
+                   AND cf.emitido_en < (m.inicio + interval '1 month')::timestamp AT TIME ZONE $2
        GROUP BY m.inicio
        ORDER BY m.inicio`,
       params,
     );
   }
 
-  //lo que se puede elegir en los filtros: catalogo activo y los cursos con datos en el alcance
-  async opciones(f: DashboardFiltrosDto, alcance: Alcance): Promise<{
-    areas: { id: string; nombre: string }[];
-    puestos: { id: string; nombre: string; areaId: string }[];
-    cursos: { id: string; titulo: string }[];
-  }> {
-    //los cursos siguen al area y al puesto elegidos; el curso elegido no se filtra a si mismo
-    const paramsCursos: unknown[] = [];
-    const sinCurso: DashboardFiltrosDto = {
-      empresaId: f.empresaId,
-      marcaId: f.marcaId,
-      sucursalId: f.sucursalId,
-      areaId: f.areaId,
-      puestoId: f.puestoId,
-    };
-    const enAsignaciones = condiciones(sinCurso, alcance, paramsCursos, COLUMNAS_ASIGNACION);
-    const conCertificados = condiciones(sinCurso, alcance, paramsCursos, COLUMNAS_CERTIFICADO);
-    const [areas, puestos, cursos] = await Promise.all([
-      this.dataSource.query(`SELECT id, nombre FROM areas WHERE activo ORDER BY nombre, id`),
-      this.dataSource.query(`SELECT id, nombre, area_id AS "areaId" FROM puestos WHERE activo ORDER BY nombre, id`),
-      this.dataSource.query(
-        `SELECT c.id, c.titulo FROM cursos c
-         WHERE EXISTS (SELECT 1 FROM v_cursos_asignados v JOIN empleados e ON e.id = v.empleado_id JOIN puestos p ON p.id = e.puesto_id
-                       WHERE v.curso_id = c.id AND ${enAsignaciones})
-            OR EXISTS (SELECT 1 ${CERTIFICADOS} WHERE ce.curso_id = c.id AND ${conCertificados})
-         ORDER BY c.titulo, c.id`,
-        paramsCursos,
-      ),
-    ]);
-    return { areas, puestos, cursos };
+  //los cursos que reciben las activas o de los que alguna tiene certificado
+  async cursosConDatos(personas: PersonaSab[]): Promise<{ id: string; titulo: string }[]> {
+    return this.dataSource.query(
+      `WITH ${ASIGNADOS}
+       SELECT c.id, c.titulo FROM cursos c
+       WHERE c.id IN (SELECT curso_id FROM asignados)
+          OR c.id IN (SELECT ce.curso_id FROM certificados ce JOIN usuarios u ON u.id = ce.empleado_id WHERE u.sab_usuario_id = ANY($2::int[]))
+       ORDER BY c.titulo, c.id`,
+      [personasComoJson(personas.filter((p) => p.activo)), personas.map((p) => p.idUsuario)],
+    );
   }
 }

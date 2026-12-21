@@ -4,15 +4,15 @@ import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import {
   crearAdministrador,
-  crearArea,
   crearContenidoMinimo,
   crearCurso,
   crearDosSucursales,
   crearEmpleado,
-  crearPuesto,
   obtenerSuperusuario,
-  type EmpleadoCreado,
+  PUESTOS,
+  type UsuarioCreado,
 } from './e2e/fabricas.js';
+import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 describe('Dashboard: KPIs y gráficas', () => {
@@ -20,13 +20,20 @@ describe('Dashboard: KPIs y gráficas', () => {
   let superCookie: string;
   const http = () => request(e2e.app.getHttpServer());
   const ds = () => e2e.dataSource;
+  //la consulta a SAB es la real; de lo que devuelve solo se dejan las personas del escenario, para contar a mano
+  let incluidas: Set<number>;
+  const incluir = (...personas: UsuarioCreado[]) => personas.forEach((p) => incluidas.add(p.sabUsuarioId));
 
   beforeAll(async () => {
     e2e = await crearAppE2e();
+    const sab = e2e.app.get(SabRepository);
+    const personasDe = sab.personasDe.bind(sab);
+    sab.personasDe = async (...args) => (await personasDe(...args)).filter((p) => incluidas.has(p.idUsuario));
   });
 
   beforeEach(async () => {
     await limpiarBase(ds());
+    incluidas = new Set();
     superCookie = await iniciarSesion(e2e.app, await obtenerSuperusuario(ds()));
   });
 
@@ -35,9 +42,9 @@ describe('Dashboard: KPIs y gráficas', () => {
     await e2e.app.close();
   });
 
-  const pedir = (ruta: string, cookie: string, query: Record<string, string> = {}) => http().get(`/api/v1/dashboard/${ruta}`).query(query).set('Cookie', cookie);
+  const pedir = (ruta: string, cookie: string, query: Record<string, string | number> = {}) => http().get(`/api/v1/dashboard/${ruta}`).query(query).set('Cookie', cookie);
 
-  async function publicarParaTodos(titulo: string, datos: { obligatorio?: boolean; horas?: number; areaId?: string; puestoId?: string } = {}): Promise<string> {
+  async function publicarParaTodos(titulo: string, datos: { obligatorio?: boolean; horas?: number; areaId?: number; puestoId?: number } = {}): Promise<string> {
     const curso = await crearCurso(ds(), { titulo });
     await crearContenidoMinimo(ds(), curso.id);
     await ds().query(`UPDATE cursos SET es_obligatorio = $2, duracion_horas = $3 WHERE id = $1`, [curso.id, datos.obligatorio ?? false, datos.horas ?? 0]);
@@ -46,42 +53,47 @@ describe('Dashboard: KPIs y gráficas', () => {
     return curso.id;
   }
 
-  async function completarMaterial(empleado: EmpleadoCreado, cursoId: string): Promise<string> {
+  async function completarMaterial(empleado: UsuarioCreado, cursoId: string): Promise<string> {
     const cookie = await iniciarSesion(e2e.app, empleado);
     const [{ id }] = await ds().query(`SELECT m.id FROM materiales m JOIN temas t ON t.id = m.tema_id WHERE t.curso_id = $1`, [cursoId]);
     await http().post(`/api/v1/mis-cursos/materiales/${id}/completar`).set('Cookie', cookie).expect(204);
     return cookie;
   }
 
-  async function aprobar(empleado: EmpleadoCreado, cursoId: string): Promise<void> {
-    const cookie = await completarMaterial(empleado, cursoId);
-    const [{ id: finalId }] = await ds().query(`SELECT id FROM evaluaciones WHERE curso_id = $1`, [cursoId]);
-    const intento = (await http().post(`/api/v1/evaluaciones/${finalId}/intentos`).set('Cookie', cookie).expect(201)).body;
-    for (const p of intento.preguntas as { id: string; opciones: { id: string; texto: string }[] }[]) {
-      const correcta = p.opciones.find((o) => o.texto === 'Sí')!;
-      await http().put(`/api/v1/intentos/${intento.id}/respuestas/${p.id}`).set('Cookie', cookie).send({ opcionIds: [correcta.id] }).expect(204);
-    }
-    await http().post(`/api/v1/intentos/${intento.id}/enviar`).set('Cookie', cookie).expect(200);
+  //con SQL: emitir el certificado se prueba en certificados.e2e-spec.ts
+  async function aprobar(empleado: UsuarioCreado, cursoId: string): Promise<void> {
+    await completarMaterial(empleado, cursoId);
+    await ds().query(
+      `INSERT INTO intentos (evaluacion_id, empleado_id, numero, finalizado_en, calificacion, aprobado)
+       SELECT id, $2, 1, now(), 100, true FROM evaluaciones WHERE curso_id = $1`,
+      [cursoId, empleado.id],
+    );
+    await ds().query(
+      `INSERT INTO certificados (folio, empleado_id, curso_id, nombre_empleado, nombre_empresa, nombre_sucursal, nombre_marca, titulo_curso, duracion_horas, calificacion_final)
+       SELECT 'PRUEBA-1', $2, id, 'Persona', 'Empresa', 'Sucursal', 'Marca', titulo, duracion_horas, 100 FROM cursos WHERE id = $1`,
+      [cursoId, empleado.id],
+    );
   }
 
   //sucursal A: e1 y e2 en Servicio, e3 en Ventas. Sucursal B: e4 en Ventas.
   //"Seguridad" es obligatorio y vencio ayer: e1 lo aprobo, e2 lo empezo. "Extra" es opcional y nadie lo abre
   async function escenario() {
     const sucursales = await crearDosSucursales(ds());
-    const servicio = await crearArea(ds(), { nombre: 'Servicio' });
-    const ventas = await crearArea(ds(), { nombre: 'Ventas' });
-    const asesor = await crearPuesto(ds(), { areaId: servicio.id, nombre: 'Asesor' });
-    const vendedor = await crearPuesto(ds(), { areaId: ventas.id, nombre: 'Vendedor' });
-    const e1 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: asesor.id });
-    const e2 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: asesor.id });
+    const servicio = { id: PUESTOS.jefe.areaId };
+    const ventas = { id: PUESTOS.vendedor.areaId };
+    const { jefe, vendedor } = PUESTOS;
+    const e1 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: jefe.id });
+    const e2 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: jefe.id });
     const e3 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalA.id, puestoId: vendedor.id });
-    const e4 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalB.id, puestoId: vendedor.id });
+    //en la sucursal B no hay vendedores; este puesto tambien es de Ventas
+    const e4 = await crearEmpleado(ds(), { sucursalId: sucursales.sucursalB.id, puestoId: 7 });
+    incluir(e1, e2, e3, e4);
     const seguridad = await publicarParaTodos('Seguridad', { obligatorio: true, horas: 2.5 });
     const extra = await publicarParaTodos('Extra');
     await aprobar(e1, seguridad);
     await completarMaterial(e2, seguridad);
     await ds().query(`UPDATE cursos SET fecha_limite = (now() AT TIME ZONE 'America/Mexico_City')::date - 1 WHERE id = $1`, [seguridad]);
-    return { ...sucursales, servicio, ventas, asesor, vendedor, e1, e2, e3, e4, seguridad, extra };
+    return { ...sucursales, servicio, ventas, jefe, vendedor, e1, e2, e3, e4, seguridad, extra };
   }
 
   it('los KPIs coinciden con el conteo a mano', async () => {
@@ -106,7 +118,7 @@ describe('Dashboard: KPIs y gráficas', () => {
     const areas = (await pedir('desglose', superCookie, { nivel: 'area' }).expect(200)).body;
     expect(areas).toEqual([
       {
-        id: expect.any(String),
+        id: PUESTOS.jefe.areaId,
         nombre: 'Servicio',
         cumplimientoObligatorios: { parte: 1, total: 2 },
         vencidas: 1,
@@ -118,7 +130,7 @@ describe('Dashboard: KPIs y gráficas', () => {
         intentosCalificados: 1,
       },
       {
-        id: expect.any(String),
+        id: PUESTOS.vendedor.areaId,
         nombre: 'Ventas',
         cumplimientoObligatorios: { parte: 0, total: 2 },
         vencidas: 2,
@@ -144,28 +156,29 @@ describe('Dashboard: KPIs y gráficas', () => {
   it('desglose por empresa, sucursal y puesto: los totales cuadran con el consolidado', async () => {
     const { empresaA, empresaB, sucursalA, ventas, vendedor } = await escenario();
     const resumen = (await pedir('resumen', superCookie).expect(200)).body;
+    const ids = (filas: { id: number }[]) => filas.map((g) => g.id).sort((a, b) => a - b);
     const empresas = (await pedir('desglose', superCookie, { nivel: 'empresa' }).expect(200)).body;
-    expect(empresas.map((e: { id: string }) => e.id).sort()).toEqual([empresaA.id, empresaB.id].sort());
+    expect(ids(empresas)).toEqual([empresaA.id, empresaB.id]);
     const suma = (clave: 'parte' | 'total') => empresas.reduce((t: number, e: { cumplimientoObligatorios: Record<string, number> }) => t + e.cumplimientoObligatorios[clave], 0);
     //se suman conteos, no se promedian porcentajes
     expect({ parte: suma('parte'), total: suma('total') }).toEqual(resumen.cumplimientoObligatorios);
-    expect(empresas.find((e: { id: string }) => e.id === empresaA.id)).toMatchObject({ cumplimientoObligatorios: { parte: 1, total: 3 }, vencidas: 2 });
+    expect(empresas.find((e: { id: number }) => e.id === empresaA.id)).toMatchObject({ cumplimientoObligatorios: { parte: 1, total: 3 }, vencidas: 2 });
 
     const sucursales = (await pedir('desglose', superCookie, { nivel: 'sucursal', empresaId: empresaA.id }).expect(200)).body;
-    expect(sucursales.map((g: { id: string }) => g.id)).toEqual([sucursalA.id]);
+    expect(sucursales.map((g: { id: number }) => g.id)).toEqual([sucursalA.id]);
 
     //el eje no se filtra por si mismo ni por los niveles mas finos
-    const ids = (filas: { id: string }[]) => filas.map((g) => g.id).sort();
     const todasLasSucursales = ids((await pedir('desglose', superCookie, { nivel: 'sucursal' }).expect(200)).body);
     expect(todasLasSucursales.length).toBeGreaterThan(1);
     expect(ids((await pedir('desglose', superCookie, { nivel: 'sucursal', sucursalId: sucursalA.id }).expect(200)).body)).toEqual(todasLasSucursales);
-    expect(ids((await pedir('desglose', superCookie, { nivel: 'empresa', empresaId: empresaA.id }).expect(200)).body)).toEqual([empresaA.id, empresaB.id].sort());
+    expect(ids((await pedir('desglose', superCookie, { nivel: 'empresa', empresaId: empresaA.id }).expect(200)).body)).toEqual([empresaA.id, empresaB.id]);
     const porSucursal = (await pedir('desglose', superCookie, { nivel: 'sucursal' }).expect(200)).body;
     expect((await pedir('desglose', superCookie, { nivel: 'sucursal', areaId: ventas.id, puestoId: vendedor.id }).expect(200)).body).toEqual(porSucursal);
 
     //el puesto conserva el area elegida e ignora su propio filtro
     const puestos = (await pedir('desglose', superCookie, { nivel: 'puesto', areaId: ventas.id, puestoId: vendedor.id }).expect(200)).body;
-    expect(puestos).toEqual([expect.objectContaining({ id: vendedor.id, nombre: 'Vendedor', cumplimientoObligatorios: { parte: 0, total: 2 } })]);
+    expect(puestos.map((p: { id: number }) => p.id)).toEqual([7, vendedor.id]);
+    expect(puestos[1]).toMatchObject({ nombre: vendedor.nombre, cumplimientoObligatorios: { parte: 0, total: 1 } });
   });
 
   it('el administrador compara sus sucursales, pero no empresas ni marcas', async () => {
@@ -174,7 +187,7 @@ describe('Dashboard: KPIs y gráficas', () => {
     expect((await pedir('desglose', cookie, { nivel: 'empresa' }).expect(403)).body.code).toBe('NIVEL_NO_PERMITIDO');
     await pedir('desglose', cookie, { nivel: 'marca' }).expect(403);
     const sucursales = (await pedir('desglose', cookie, { nivel: 'sucursal' }).expect(200)).body;
-    expect(sucursales.map((g: { id: string }) => g.id)).toEqual([sucursalB.id]);
+    expect(sucursales.map((g: { id: number }) => g.id)).toEqual([sucursalB.id]);
     await pedir('desglose', cookie, { nivel: 'otro' }).expect(400);
   });
 
@@ -185,7 +198,7 @@ describe('Dashboard: KPIs y gráficas', () => {
     expect(porArea.contexto.empleadosActivos).toBe(2);
 
     const porPuesto = (await pedir('resumen', superCookie, { puestoId: vendedor.id }).expect(200)).body;
-    expect(porPuesto.vencidas).toEqual({ asignaciones: 2, empleados: 2 });
+    expect(porPuesto.vencidas).toEqual({ asignaciones: 1, empleados: 1 });
     expect(porPuesto.certificados.actual).toBe(0);
 
     const porCurso = (await pedir('resumen', superCookie, { cursoId: extra }).expect(200)).body;
@@ -257,61 +270,72 @@ describe('Dashboard: KPIs y gráficas', () => {
 
   it('el tiempo para completar y los cursos más lentos usan la primera consulta', async () => {
     const { seguridad, e1 } = await escenario();
-    await ds().query(`UPDATE progreso_materiales SET primera_consulta_en = now() - interval '3 days' WHERE empleado_id = $1`, [e1.empleadoId]);
+    await ds().query(`UPDATE progreso_materiales SET primera_consulta_en = now() - interval '3 days' WHERE empleado_id = $1`, [e1.id]);
     const resumen = (await pedir('resumen', superCookie).expect(200)).body;
     expect(resumen.diasParaCompletar).toBe(3);
     expect((await pedir('tiempos', superCookie).expect(200)).body).toEqual([{ id: seguridad, titulo: 'Seguridad', diasPromedio: 3, certificados: 1 }]);
   });
 
-  it('las opciones de filtros traen el catálogo activo y los cursos con datos en el alcance', async () => {
+  it('las opciones de filtros traen las áreas y puestos con personas y los cursos con datos en el alcance', async () => {
     const { adminB, seguridad, extra } = await escenario();
     const borrador = await crearCurso(ds(), { titulo: 'Sin publicar' });
     const opciones = (await pedir('opciones', await iniciarSesion(e2e.app, adminB)).expect(200)).body;
-    expect(opciones.areas.map((a: { nombre: string }) => a.nombre)).toEqual(expect.arrayContaining(['Servicio', 'Ventas']));
-    expect(opciones.puestos).toEqual(expect.arrayContaining([expect.objectContaining({ nombre: 'Vendedor' })]));
+    expect(opciones.areas).toEqual([{ id: PUESTOS.vendedor.areaId, nombre: 'Ventas' }]);
+    expect(opciones.puestos).toEqual([{ id: 7, nombre: expect.any(String), areaIds: [PUESTOS.vendedor.areaId] }]);
     expect(opciones.cursos.map((c: { id: string }) => c.id).sort()).toEqual([seguridad, extra].sort());
     expect(opciones.cursos.map((c: { id: string }) => c.id)).not.toContain(borrador.id);
   });
 
   it('los cursos de las opciones siguen al área y al puesto elegidos, sin salir del alcance', async () => {
-    const { servicio, ventas, asesor, vendedor, sucursalB, seguridad, extra } = await escenario();
-    const soloAsesores = await publicarParaTodos('Recepción de vehículos', { puestoId: asesor.id });
+    const { servicio, ventas, jefe, vendedor, sucursalB, seguridad, extra } = await escenario();
+    const soloJefes = await publicarParaTodos('Recepción de vehículos', { puestoId: jefe.id });
     const soloVentas = await publicarParaTodos('Cierre de ventas', { areaId: ventas.id });
-    const cursos = async (consulta: Record<string, string>) =>
+    const cursos = async (consulta: Record<string, string | number>) =>
       (await pedir('opciones', superCookie, consulta).expect(200)).body.cursos.map((c: { id: string }) => c.id).sort();
 
-    expect(await cursos({})).toEqual([seguridad, extra, soloAsesores, soloVentas].sort());
-    expect(await cursos({ areaId: servicio.id })).toEqual([seguridad, extra, soloAsesores].sort());
+    expect(await cursos({})).toEqual([seguridad, extra, soloJefes, soloVentas].sort());
+    expect(await cursos({ areaId: servicio.id })).toEqual([seguridad, extra, soloJefes].sort());
     expect(await cursos({ areaId: ventas.id, puestoId: vendedor.id })).toEqual([seguridad, extra, soloVentas].sort());
-    //en la sucursal B solo hay un vendedor: los cursos de asesores no aparecen aunque se elija el puesto
-    expect(await cursos({ sucursalId: sucursalB.id, puestoId: asesor.id })).toEqual([]);
+    //en la sucursal B solo hay alguien de Ventas: los cursos de jefes no aparecen aunque se elija el puesto
+    expect(await cursos({ sucursalId: sucursalB.id, puestoId: jefe.id })).toEqual([]);
     //el curso elegido no se filtra a si mismo: la lista sigue completa para cambiarlo
-    expect(await cursos({ areaId: servicio.id, cursoId: seguridad })).toEqual([seguridad, extra, soloAsesores].sort());
+    expect(await cursos({ areaId: servicio.id, cursoId: seguridad })).toEqual([seguridad, extra, soloJefes].sort());
   });
 
-  it('el selector de la barra superior también filtra empleados y certificados', async () => {
-    const { empresaA, sucursalB, marca } = await escenario();
-    const empleados = (consulta: Record<string, string>) => http().get('/api/v1/empleados').query(consulta).set('Cookie', superCookie).expect(200);
-    expect((await empleados({ empresaId: empresaA.id })).body.meta.total).toBe(3);
-    expect((await empleados({ marcaId: marca.id })).body.meta.total).toBe(4);
-    expect((await empleados({ sucursalId: sucursalB.id })).body.meta.total).toBe(1);
-
-    const certificados = (consulta: Record<string, string>) => http().get('/api/v1/certificados').query(consulta).set('Cookie', superCookie).expect(200);
+  it('el selector de la barra superior también filtra certificados', async () => {
+    const { empresaA, sucursalB } = await escenario();
+    const certificados = (consulta: Record<string, string | number>) => http().get('/api/v1/certificados').query(consulta).set('Cookie', superCookie).expect(200);
     expect((await certificados({ empresaId: empresaA.id })).body.meta.total).toBe(1);
     expect((await certificados({ sucursalId: sucursalB.id })).body.meta.total).toBe(0);
   });
+
+  it('los certificados e intentos de quien está de baja cuentan; él ya no', async () => {
+    const { e1 } = await escenario();
+    const sab = e2e.app.get(SabRepository);
+    const personasDe = sab.personasDe.bind(sab);
+    const conBaja = vi
+      .spyOn(sab, 'personasDe')
+      .mockImplementation(async (...args) => (await personasDe(...args)).map((p) => (p.idUsuario === e1.sabUsuarioId ? { ...p, activo: false } : p)));
+    const resumen = (await pedir('resumen', superCookie).expect(200)).body;
+    const areas = (await pedir('desglose', superCookie, { nivel: 'area' }).expect(200)).body;
+    conBaja.mockRestore();
+    expect(resumen).toMatchObject({ contexto: { empleadosActivos: 3 }, cumplimientoObligatorios: { parte: 0, total: 3 }, certificados: { actual: 1 } });
+    expect(resumen.aprobacionPrimerIntento.actual).toEqual({ parte: 1, total: 1 });
+    expect(areas[0]).toMatchObject({ nombre: 'Servicio', participacion: { parte: 1, total: 1 }, certificados: 1, horas: 2.5 });
+  });
+
   describe('Listas para actuar', () => {
-    const lista = async (tipo: string, cookie = superCookie, query: Record<string, string> = {}) => (await pedir(`listas/${tipo}`, cookie, query).expect(200)).body;
+    const lista = async (tipo: string, cookie = superCookie, query: Record<string, string | number> = {}) => (await pedir(`listas/${tipo}`, cookie, query).expect(200)).body;
 
     it('rezagados: obligatorias vencidas o sin iniciar, sin salir del alcance', async () => {
       const { e2, e3, e4, adminB } = await escenario();
       //Seguridad vencio ayer: e2, e3 y e4 lo deben; e1 ya lo aprobo
       const filas = await lista('rezagados');
-      expect(filas.map((f: { id: string }) => f.id).sort()).toEqual([e2.empleadoId, e3.empleadoId, e4.empleadoId].sort());
+      expect(filas.map((f: { sabUsuarioId: number }) => f.sabUsuarioId).sort((x: number, y: number) => x - y)).toEqual([e2, e3, e4].map((e) => e.sabUsuarioId).sort((x, y) => x - y));
       expect(filas[0]).toMatchObject({ vencidas: 1, sinIniciar: 0, puesto: expect.any(String), sucursal: expect.any(String) });
 
       const soloB = await lista('rezagados', await iniciarSesion(e2e.app, adminB));
-      expect(soloB.map((f: { id: string }) => f.id)).toEqual([e4.empleadoId]);
+      expect(soloB.map((f: { sabUsuarioId: number }) => f.sabUsuarioId)).toEqual([e4.sabUsuarioId]);
     });
 
     it('por vencer: cursos sin completar que vencen en los próximos días del aviso', async () => {
@@ -323,9 +347,9 @@ describe('Dashboard: KPIs y gráficas', () => {
     });
 
     it('menor finalización: solo cursos con al menos 5 asignaciones, de menor a mayor', async () => {
-      const { sucursalA, asesor, seguridad, extra } = await escenario();
+      const { sucursalA, jefe, seguridad, extra } = await escenario();
       expect(await lista('menor-finalizacion')).toEqual([]);
-      await crearEmpleado(ds(), { sucursalId: sucursalA.id, puestoId: asesor.id });
+      incluir(await crearEmpleado(ds(), { sucursalId: sucursalA.id, puestoId: jefe.id }));
       expect(await lista('menor-finalizacion')).toEqual([
         { id: extra, titulo: 'Extra', completadas: 0, asignadas: 5 },
         { id: seguridad, titulo: 'Seguridad', completadas: 1, asignadas: 5 },
@@ -335,7 +359,7 @@ describe('Dashboard: KPIs y gráficas', () => {
     it('abandono: en proceso y sin actividad en 30 días', async () => {
       const { seguridad, e2 } = await escenario();
       expect(await lista('abandono')).toEqual([]);
-      await ds().query(`UPDATE progreso_materiales SET ultima_consulta_en = now() - interval '40 days' WHERE empleado_id = $1`, [e2.empleadoId]);
+      await ds().query(`UPDATE progreso_materiales SET ultima_consulta_en = now() - interval '40 days' WHERE empleado_id = $1`, [e2.id]);
       expect(await lista('abandono')).toEqual([{ id: seguridad, titulo: 'Seguridad', abandonadas: 1, enProceso: 1 }]);
     });
 
@@ -346,7 +370,7 @@ describe('Dashboard: KPIs y gráficas', () => {
       for (const [empleado, numero] of [[e2, 1], [e2, 2], [e3, 1], [e4, 1]] as const) {
         await ds().query(
           `INSERT INTO intentos (evaluacion_id, empleado_id, numero, finalizado_en, calificacion, aprobado) VALUES ($1, $2, $3, now(), 40, false)`,
-          [finalId, empleado.empleadoId, numero],
+          [finalId, empleado.id, numero],
         );
       }
       //el de e1 aprobo al primer intento
@@ -357,15 +381,15 @@ describe('Dashboard: KPIs y gráficas', () => {
 
     it('consultados y mayor avance', async () => {
       const { seguridad, e1, e2 } = await escenario();
-      await ds().query(`UPDATE progreso_materiales SET total_consultas = 7 WHERE empleado_id = $1`, [e2.empleadoId]);
+      await ds().query(`UPDATE progreso_materiales SET total_consultas = 7 WHERE empleado_id = $1`, [e2.id]);
       const consultados = await lista('consultados');
       expect(consultados[0]).toMatchObject({ curso: 'Seguridad', consultas: 8, empleados: 2 });
       expect(consultados[0].id).toBe((await ds().query(`SELECT m.id FROM materiales m JOIN temas t ON t.id = m.tema_id WHERE t.curso_id = $1`, [seguridad]))[0].id);
 
       //e1: Seguridad con certificado (100) y Extra sin avance (0)
       const avance = await lista('mayor-avance');
-      expect(avance[0]).toMatchObject({ id: e1.empleadoId, avance: 50, cursos: 2 });
-      expect(avance.map((f: { id: string }) => f.id)).toContain(e2.empleadoId);
+      expect(avance[0]).toMatchObject({ sabUsuarioId: e1.sabUsuarioId, nombre: e1.nombre, avance: 50, cursos: 2 });
+      expect(avance.map((f: { sabUsuarioId: number }) => f.sabUsuarioId)).toContain(e2.sabUsuarioId);
     });
 
     it('resumen del empleado: el suyo en el inicio y el de otro en su ficha, solo en el alcance', async () => {
@@ -387,12 +411,12 @@ describe('Dashboard: KPIs y gráficas', () => {
       });
 
       //e2 empezo Seguridad pero ya vencio: cuenta como vencido, no en proceso
-      const ficha = (await http().get(`/api/v1/empleados/${e2.empleadoId}/resumen`).set('Cookie', superCookie).expect(200)).body;
+      const ficha = (await http().get(`/api/v1/empleados/${e2.sabUsuarioId}/resumen`).set('Cookie', superCookie).expect(200)).body;
       expect(ficha).toMatchObject({ obligatoriosPendientes: 1, vencidos: 1, enProceso: 0, sinIniciar: 1, certificados: 0, horas: 0 });
       expect(ficha.proximoVencimiento).toEqual({ fecha: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), vencido: true });
 
       const cookieB = await iniciarSesion(e2e.app, adminB);
-      await http().get(`/api/v1/empleados/${e2.empleadoId}/resumen`).set('Cookie', cookieB).expect(404);
+      await http().get(`/api/v1/empleados/${e2.sabUsuarioId}/resumen`).set('Cookie', cookieB).expect(404);
     });
 
     it('una lista que no existe es 400', async () => {

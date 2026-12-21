@@ -63,8 +63,6 @@ export interface FiltroPersonas {
   //solo estas personas, o todas menos estas
   ids?: number[];
   sinIds?: number[];
-  offset: number;
-  limit: number;
 }
 
 const ROLES_SAB = new Map<string, RolConPermisos>([
@@ -121,47 +119,29 @@ export class SabRepository {
   }
 
   //quienes pueden recibir cursos, por apellido; search busca en el nombre y el numero
-  async personasVigentes(alcance: Alcance, search?: string): Promise<PersonaSab[]> {
-    if (!alcance.sinLimite && alcance.sucursalIds.length === 0) return [];
-    let condicion = VIGENTE;
-    const parametros: (string | number)[] = [];
-    if (!alcance.sinLimite) {
-      condicion += ` AND s.ID_sucSIIB IN (${marcas(alcance.sucursalIds)})`;
-      parametros.push(...alcance.sucursalIds);
-    }
-    if (search) {
-      condicion += ` AND ${COINCIDE_TEXTO}`;
-      parametros.push(patronBusqueda(search), patronBusqueda(search));
-    }
-    return this.personas(condicion, parametros);
+  personasVigentes(alcance: Alcance, search?: string): Promise<PersonaSab[]> {
+    return this.personasDe({ search, activo: true }, alcance);
+  }
+
+  //sin activo trae tambien a las dadas de baja
+  async personasDe(filtros: FiltroPersonas, alcance: Alcance): Promise<PersonaSab[]> {
+    const filtro = condicionesDe(filtros, alcance);
+    return filtro ? this.personas(filtro.condicion, filtro.parametros) : [];
   }
 
   //tambien las dadas de baja, al final
-  async listarPersonas(filtros: FiltroPersonas, alcance: Alcance): Promise<{ personas: PersonaSab[]; total: number }> {
-    if (!alcance.sinLimite && alcance.sucursalIds.length === 0) return { personas: [], total: 0 };
-    if (filtros.ids?.length === 0) return { personas: [], total: 0 };
-    const condiciones: string[] = ['u.noEmpleado > 0'];
-    const parametros: (string | number)[] = [];
-    const agregar = (condicion: string, ...valores: (string | number)[]) => {
-      condiciones.push(condicion);
-      parametros.push(...valores);
-    };
-    if (!alcance.sinLimite) agregar(`s.ID_sucSIIB IN (${marcas(alcance.sucursalIds)})`, ...alcance.sucursalIds);
-    if (filtros.search) agregar(COINCIDE_TEXTO, patronBusqueda(filtros.search), patronBusqueda(filtros.search));
-    if (filtros.empresaId !== undefined) agregar('s.idEmpresa = ?', filtros.empresaId);
-    if (filtros.marcaId !== undefined) agregar('s.idMarca = ?', filtros.marcaId);
-    if (filtros.sucursalId !== undefined) agregar('s.ID_sucSIIB = ?', filtros.sucursalId);
-    if (filtros.areaId !== undefined) agregar('up.idDepartamentoNomina = ?', filtros.areaId);
-    if (filtros.puestoId !== undefined) agregar('up.idPuesto = ?', filtros.puestoId);
-    if (filtros.activo !== undefined) agregar(filtros.activo ? `(${VIGENTE})` : `NOT (${VIGENTE})`);
-    if (filtros.ids) agregar(`u.idUsuario IN (${marcas(filtros.ids)})`, ...filtros.ids);
-    if (filtros.sinIds?.length) agregar(`u.idUsuario NOT IN (${marcas(filtros.sinIds)})`, ...filtros.sinIds);
-
-    const condicion = condiciones.join(' AND ');
+  async listarPersonas(
+    filtros: FiltroPersonas,
+    alcance: Alcance,
+    { offset, limit }: { offset: number; limit: number },
+  ): Promise<{ personas: PersonaSab[]; total: number }> {
+    const filtro = condicionesDe(filtros, alcance);
+    if (!filtro) return { personas: [], total: 0 };
+    const { condicion, parametros } = filtro;
     const [[{ total }], personas] = await Promise.all([
-      this.sab.consultar<{ total: number }>(`SELECT COUNT(*) AS total ${DESDE_PERSONAS} WHERE ${condicion}`, parametros),
+      this.sab.consultar<{ total: number }>(`SELECT COUNT(*) AS total ${DESDE_PERSONAS} WHERE ${condicion} AND u.noEmpleado > 0`, parametros),
       //MySQL no acepta en LIMIT los numeros como los envia mysql2: van como texto
-      this.personas(condicion, [...parametros, String(filtros.limit), String(filtros.offset)], `activo DESC, ${POR_APELLIDO} LIMIT ? OFFSET ?`),
+      this.personas(condicion, [...parametros, String(limit), String(offset)], `activo DESC, ${POR_APELLIDO} LIMIT ? OFFSET ?`),
     ]);
     return { personas, total };
   }
@@ -312,6 +292,29 @@ export class SabRepository {
   private async listar<T extends ElementoSab = ElementoSab>(sql: string): Promise<T[]> {
     return (await this.sab.consultar<Fila<T>>(sql)).map((fila) => conActivo<T>(fila));
   }
+}
+
+//null = nadie puede cumplirlas
+function condicionesDe(filtros: FiltroPersonas, alcance: Alcance): { condicion: string; parametros: (string | number)[] } | null {
+  if (!alcance.sinLimite && alcance.sucursalIds.length === 0) return null;
+  if (filtros.ids?.length === 0) return null;
+  const condiciones: string[] = ['TRUE'];
+  const parametros: (string | number)[] = [];
+  const agregar = (condicion: string, ...valores: (string | number)[]) => {
+    condiciones.push(condicion);
+    parametros.push(...valores);
+  };
+  if (!alcance.sinLimite) agregar(`s.ID_sucSIIB IN (${marcas(alcance.sucursalIds)})`, ...alcance.sucursalIds);
+  if (filtros.search) agregar(COINCIDE_TEXTO, patronBusqueda(filtros.search), patronBusqueda(filtros.search));
+  if (filtros.empresaId !== undefined) agregar('s.idEmpresa = ?', filtros.empresaId);
+  if (filtros.marcaId !== undefined) agregar('s.idMarca = ?', filtros.marcaId);
+  if (filtros.sucursalId !== undefined) agregar('s.ID_sucSIIB = ?', filtros.sucursalId);
+  if (filtros.areaId !== undefined) agregar('up.idDepartamentoNomina = ?', filtros.areaId);
+  if (filtros.puestoId !== undefined) agregar('up.idPuesto = ?', filtros.puestoId);
+  if (filtros.activo !== undefined) agregar(filtros.activo ? `(${VIGENTE})` : `NOT (${VIGENTE})`);
+  if (filtros.ids) agregar(`u.idUsuario IN (${marcas(filtros.ids)})`, ...filtros.ids);
+  if (filtros.sinIds?.length) agregar(`u.idUsuario NOT IN (${marcas(filtros.sinIds)})`, ...filtros.sinIds);
+  return { condicion: condiciones.join(' AND '), parametros };
 }
 
 function marcas(valores: unknown[]): string {

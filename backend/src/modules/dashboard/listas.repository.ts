@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
-import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
+import { PERSONAS, personasComoJson } from '../asignaciones/personas.sql.js';
+import { nombreCompleto, type PersonaSab } from '../sab/sab.repository.js';
 import type { DashboardFiltrosDto, Periodo } from './dto/dashboard.dto.js';
-import { asignaciones, AVANCE, COLUMNAS_ASIGNACION, COLUMNAS_INTENTO, condiciones, INTENTOS, NOMBRE, rango } from './dashboard.sql.js';
+import { asignaciones, AVANCE, CURSO_DE_EVALUACION, delCurso, INTENTOS, rango } from './dashboard.sql.js';
 
 //cuantas filas trae cada lista y los minimos para no senalar con pocos casos
 const TOP = 5;
@@ -12,6 +13,13 @@ const MINIMO_INTENTOS = 5;
 //en proceso y sin actividad en estos dias cuenta como abandono
 const DIAS_SIN_ACTIVIDAD = 30;
 
+interface DatosDeLista {
+  sabUsuarioId: number;
+  nombre: string;
+  puesto: string | null;
+  sucursal: string;
+}
+
 export interface CursoPorVencer {
   id: string;
   titulo: string;
@@ -19,11 +27,7 @@ export interface CursoPorVencer {
   empleados: number;
 }
 
-export interface EmpleadoRezagado {
-  id: string;
-  nombre: string;
-  puesto: string;
-  sucursal: string;
+export interface EmpleadoRezagado extends DatosDeLista {
   vencidas: number;
   sinIniciar: number;
 }
@@ -59,11 +63,7 @@ export interface MaterialConsultado {
   empleados: number;
 }
 
-export interface EmpleadoAvance {
-  id: string;
-  nombre: string;
-  puesto: string;
-  sucursal: string;
+export interface EmpleadoAvance extends DatosDeLista {
   avance: number;
   cursos: number;
 }
@@ -74,12 +74,12 @@ export class ListasRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   //asignaciones sin completar que vencen entre hoy y hoy + dias
-  async porVencer(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string, dias: number): Promise<CursoPorVencer[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_ASIGNACION);
+  async porVencer(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string, dias: number): Promise<CursoPorVencer[]> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const asignadas = asignaciones(f, params);
     params.push(dias, TOP);
     return this.dataSource.query(
-      `WITH ${asignaciones(donde)}
+      `WITH ${asignadas}
        SELECT c.id, c.titulo, to_char(min(a.fecha_limite), 'YYYY-MM-DD') AS "venceEl", count(*)::int AS empleados
        FROM asig a JOIN cursos c ON c.id = a.curso_id CROSS JOIN hoy
        WHERE NOT a.completada AND a.fecha_limite BETWEEN hoy.dia AND hoy.dia + $${params.length - 1}::int
@@ -91,38 +91,36 @@ export class ListasRepository {
   }
 
   //obligatorias sin completar, vencidas o sin iniciar; primero quien tiene mas vencidas
-  async rezagados(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string): Promise<EmpleadoRezagado[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_ASIGNACION);
+  async rezagados(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string): Promise<EmpleadoRezagado[]> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const asignadas = asignaciones(f, params);
     params.push(TOP);
-    return this.dataSource.query(
-      `WITH ${asignaciones(donde)},
+    const filas: Omit<EmpleadoRezagado, 'nombre' | 'puesto' | 'sucursal'>[] = await this.dataSource.query(
+      `WITH ${asignadas},
        por_empleado AS (
-         SELECT empleado_id,
+         SELECT sab_usuario_id, orden,
                 count(*) FILTER (WHERE fuera_de_plazo)::int AS vencidas,
                 count(*) FILTER (WHERE NOT fuera_de_plazo AND NOT iniciada)::int AS sin_iniciar
          FROM asig WHERE es_obligatorio AND NOT completada
-         GROUP BY empleado_id
+         GROUP BY sab_usuario_id, orden
        )
-       SELECT e.id, ${NOMBRE} AS nombre, p.nombre AS puesto, s.nombre AS sucursal,
-              pe.vencidas, pe.sin_iniciar AS "sinIniciar"
+       SELECT pe.sab_usuario_id AS "sabUsuarioId", pe.vencidas, pe.sin_iniciar AS "sinIniciar"
        FROM por_empleado pe
-       JOIN empleados e ON e.id = pe.empleado_id JOIN usuarios u ON u.id = e.usuario_id
-       JOIN puestos p ON p.id = e.puesto_id JOIN sucursales s ON s.id = u.sucursal_id
        WHERE pe.vencidas + pe.sin_iniciar > 0
-       ORDER BY pe.vencidas DESC, pe.sin_iniciar DESC, nombre
+       ORDER BY pe.vencidas DESC, pe.sin_iniciar DESC, pe.orden
        LIMIT $${params.length}`,
       params,
     );
+    return conDatos(filas, personas);
   }
 
   //a hoy; solo cursos con un minimo de asignaciones
-  async menorFinalizacion(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string): Promise<CursoFinalizacion[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_ASIGNACION);
+  async menorFinalizacion(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string): Promise<CursoFinalizacion[]> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const asignadas = asignaciones(f, params);
     params.push(MINIMO_ASIGNACIONES, TOP);
     return this.dataSource.query(
-      `WITH ${asignaciones(donde)}
+      `WITH ${asignadas}
        SELECT c.id, c.titulo, count(*) FILTER (WHERE a.completada)::int AS completadas, count(*)::int AS asignadas
        FROM asig a JOIN cursos c ON c.id = a.curso_id
        GROUP BY c.id, c.titulo
@@ -134,20 +132,20 @@ export class ListasRepository {
   }
 
   //en proceso cuya ultima actividad (consulta de un material o intento) es de hace mas de N dias
-  async abandono(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string): Promise<CursoAbandono[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_ASIGNACION);
+  async abandono(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string): Promise<CursoAbandono[]> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const asignadas = asignaciones(f, params);
     params.push(DIAS_SIN_ACTIVIDAD, TOP);
     return this.dataSource.query(
-      `WITH ${asignaciones(donde)},
-       en_proceso AS (
+      `WITH ${asignadas},
+       en_proceso AS MATERIALIZED (
          SELECT a.curso_id,
                 greatest((SELECT max(pm.ultima_consulta_en) FROM progreso_materiales pm
                           JOIN materiales m ON m.id = pm.material_id JOIN temas t ON t.id = m.tema_id
-                          WHERE t.curso_id = a.curso_id AND pm.empleado_id = a.empleado_id),
+                          WHERE t.curso_id = a.curso_id AND pm.empleado_id = a.usuario_id),
                          (SELECT max(i.iniciado_en) FROM intentos i
                           JOIN evaluaciones ev ON ev.id = i.evaluacion_id LEFT JOIN temas te ON te.id = ev.tema_id
-                          WHERE coalesce(ev.curso_id, te.curso_id) = a.curso_id AND i.empleado_id = a.empleado_id))
+                          WHERE coalesce(ev.curso_id, te.curso_id) = a.curso_id AND i.empleado_id = a.usuario_id))
                   < now() - make_interval(days => $${params.length - 1}::int) AS abandonada
          FROM asig a WHERE a.iniciada AND NOT a.completada
        )
@@ -165,13 +163,14 @@ export class ListasRepository {
   }
 
   //intentos finalizados en el periodo; solo evaluaciones con un minimo de intentos y alguno reprobado
-  async reprobacion(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string, periodo: Periodo): Promise<EvaluacionReprobacion[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_INTENTO);
+  async reprobacion(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string, periodo: Periodo): Promise<EvaluacionReprobacion[]> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const donde = delCurso(f, CURSO_DE_EVALUACION, params);
     const enPeriodo = rango('i.finalizado_en', periodo, params);
     params.push(MINIMO_INTENTOS, TOP);
     return this.dataSource.query(
-      `SELECT ev.id, ev.titulo, c.titulo AS curso, count(*)::int AS intentos,
+      `WITH ${PERSONAS}
+       SELECT ev.id, ev.titulo, c.titulo AS curso, count(*)::int AS intentos,
               count(*) FILTER (WHERE NOT i.aprobado)::int AS reprobados,
               (avg(i.numero) FILTER (WHERE i.aprobado))::float AS "intentosParaAprobar"
        ${INTENTOS}
@@ -186,15 +185,16 @@ export class ListasRepository {
   }
 
   //consultas acumuladas; cuentan tambien las de materiales ya ocultos
-  async consultados(f: DashboardFiltrosDto, alcance: Alcance): Promise<MaterialConsultado[]> {
-    const params: unknown[] = [];
-    const donde = condiciones(f, alcance, params, { sucursal: 'u.sucursal_id', area: 'p.area_id', puesto: 'e.puesto_id', curso: 't.curso_id' });
+  async consultados(personas: PersonaSab[], f: DashboardFiltrosDto): Promise<MaterialConsultado[]> {
+    const params: unknown[] = [personasComoJson(personas)];
+    const donde = delCurso(f, 't.curso_id', params);
     params.push(TOP);
     return this.dataSource.query(
-      `SELECT m.id, m.titulo, c.titulo AS curso, sum(pm.total_consultas)::int AS consultas, count(DISTINCT pm.empleado_id)::int AS empleados
+      `WITH ${PERSONAS}
+       SELECT m.id, m.titulo, c.titulo AS curso, sum(pm.total_consultas)::int AS consultas, count(DISTINCT pm.empleado_id)::int AS empleados
        FROM progreso_materiales pm
        JOIN materiales m ON m.id = pm.material_id JOIN temas t ON t.id = m.tema_id JOIN cursos c ON c.id = t.curso_id
-       JOIN empleados e ON e.id = pm.empleado_id JOIN usuarios u ON u.id = e.usuario_id JOIN puestos p ON p.id = e.puesto_id
+       JOIN personas p ON p.usuario_id = pm.empleado_id
        WHERE ${donde}
        GROUP BY m.id, m.titulo, c.titulo
        ORDER BY consultas DESC, empleados DESC, m.titulo
@@ -204,25 +204,32 @@ export class ListasRepository {
   }
 
   //avance de cada asignacion como el del empleado; 100 con certificado
-  async mayorAvance(f: DashboardFiltrosDto, alcance: Alcance, zonaHoraria: string): Promise<EmpleadoAvance[]> {
-    const params: unknown[] = [zonaHoraria];
-    const donde = condiciones(f, alcance, params, COLUMNAS_ASIGNACION);
+  async mayorAvance(personas: PersonaSab[], f: DashboardFiltrosDto, zonaHoraria: string): Promise<EmpleadoAvance[]> {
+    const params: unknown[] = [personasComoJson(personas), zonaHoraria];
+    const asignadas = asignaciones(f, params);
     params.push(TOP);
-    return this.dataSource.query(
-      `WITH ${asignaciones(donde)},
+    const filas: Omit<EmpleadoAvance, 'nombre' | 'puesto' | 'sucursal'>[] = await this.dataSource.query(
+      `WITH ${asignadas},
        ${AVANCE},
        por_empleado AS (
-         SELECT empleado_id, count(*)::int AS cursos, avg(avance)::float AS avance
-         FROM avance GROUP BY empleado_id
+         SELECT sab_usuario_id, orden, count(*)::int AS cursos, avg(avance)::float AS avance
+         FROM avance GROUP BY sab_usuario_id, orden
        )
-       SELECT e.id, ${NOMBRE} AS nombre, p.nombre AS puesto, s.nombre AS sucursal, round(pe.avance)::int AS avance, pe.cursos
+       SELECT pe.sab_usuario_id AS "sabUsuarioId", round(pe.avance)::int AS avance, pe.cursos
        FROM por_empleado pe
-       JOIN empleados e ON e.id = pe.empleado_id JOIN usuarios u ON u.id = e.usuario_id
-       JOIN puestos p ON p.id = e.puesto_id JOIN sucursales s ON s.id = u.sucursal_id
        WHERE pe.avance > 0
-       ORDER BY pe.avance DESC, pe.cursos DESC, nombre
+       ORDER BY pe.avance DESC, pe.cursos DESC, pe.orden
        LIMIT $${params.length}`,
       params,
     );
+    return conDatos(filas, personas);
   }
+}
+
+function conDatos<T extends { sabUsuarioId: number }>(filas: T[], personas: PersonaSab[]) {
+  const porId = new Map(personas.map((p) => [p.idUsuario, p]));
+  return filas.map((fila) => {
+    const persona = porId.get(fila.sabUsuarioId)!;
+    return { ...fila, nombre: nombreCompleto(persona), puesto: persona.puesto, sucursal: persona.sucursal };
+  });
 }

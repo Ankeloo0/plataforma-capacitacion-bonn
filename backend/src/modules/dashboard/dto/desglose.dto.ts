@@ -11,7 +11,7 @@ export class DesgloseQueryDto extends DashboardFiltrosDto {
 
 //un grupo del nivel; el cliente calcula los porcentajes sobre los conteos
 export class DesgloseDto {
-  id: string;
+  id: number;
   nombre: string;
   //a hoy
   cumplimientoObligatorios: Proporcion;

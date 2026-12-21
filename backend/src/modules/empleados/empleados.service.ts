@@ -30,8 +30,9 @@ export class EmpleadosService {
     const { search, empresaId, marcaId, sucursalId, areaId, puestoId, activo, offset, limit } = query;
     const roles = await this.roles();
     const { personas, total } = await this.sab.listarPersonas(
-      { search, empresaId, marcaId, sucursalId, areaId, puestoId, activo, offset, limit, ...filtroDeRol(query.rol, roles) },
+      { search, empresaId, marcaId, sucursalId, areaId, puestoId, activo, ...filtroDeRol(query.rol, roles) },
       actor.alcance,
+      { offset, limit },
     );
     return PaginatedResponseDto.crear(await this.conCuenta(personas, roles), total, query);
   }
