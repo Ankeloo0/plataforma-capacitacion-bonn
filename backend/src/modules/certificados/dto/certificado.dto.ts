@@ -1,4 +1,5 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { Recortar } from '../../../common/utils/transformaciones.js';
 import type { Certificado } from '../certificados.repository.js';
@@ -13,21 +14,25 @@ export class QueryCertificadosDto extends PaginationQueryDto {
 
   //del selector de la barra superior, por la sucursal actual del empleado
   @IsOptional()
-  @IsUUID('all', { message: 'La empresa no es válida.' })
-  empresaId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La empresa no es válida.' })
+  empresaId?: number;
 
   @IsOptional()
-  @IsUUID('all', { message: 'La marca no es válida.' })
-  marcaId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La marca no es válida.' })
+  marcaId?: number;
 
   @IsOptional()
-  @IsUUID('all', { message: 'La sucursal no es válida.' })
-  sucursalId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'La sucursal no es válida.' })
+  sucursalId?: number;
 
-  //los de una persona, en su ficha
+  //los de una persona, en su ficha, por su id de SAB
   @IsOptional()
-  @IsUUID('all', { message: 'El empleado no es válido.' })
-  empleadoId?: string;
+  @Type(() => Number)
+  @IsInt({ message: 'El empleado no es válido.' })
+  sabUsuarioId?: number;
 }
 
 export class CertificadoResponseDto {

@@ -14,6 +14,7 @@ import { iniciarSesion } from './e2e/sesion.js';
 const RUTAS_PARA_TOMAR_CURSOS = [
   'GET evaluaciones/:id/mi-evaluacion',
   'GET intentos/:id',
+  'GET mis-certificados',
   'GET mis-cursos',
   'GET mis-cursos/:cursoId',
   'GET mis-cursos/resumen',

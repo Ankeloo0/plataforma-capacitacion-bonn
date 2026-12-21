@@ -1,16 +1,14 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { ColumnasAuditoria } from '../../../common/entities/columnas-auditoria.entity.js';
 
+//solo lo que SAB no tiene. La fila se crea la primera vez que alguien configura esa empresa
 @Entity('empresas')
 export class Empresa extends ColumnasAuditoria {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar', length: 120 })
-  nombre: string;
-
-  @Column({ name: 'razon_social', type: 'varchar', length: 200, nullable: true })
-  razonSocial: string | null;
+  @Column({ name: 'sab_empresa_id', type: 'integer' })
+  sabEmpresaId: number;
 
   //los folios de sus certificados empiezan con este prefijo
   @Column({ name: 'prefijo_folio', type: 'varchar', length: 6 })
@@ -27,7 +25,4 @@ export class Empresa extends ColumnasAuditoria {
 
   @Column({ name: 'firma_archivo_id', type: 'uuid', nullable: true })
   firmaArchivoId: string | null;
-
-  @Column({ type: 'boolean', default: true })
-  activo: boolean;
 }

@@ -3,7 +3,8 @@ import request from 'supertest';
 import { IntentosService } from '../src/modules/evaluaciones/intentos.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearContenidoMinimo, crearCurso, crearDosSucursales, crearEmpleado, crearSucursal, obtenerSuperusuario } from './e2e/fabricas.js';
+import { crearAdministrador, crearContenidoMinimo, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, type UsuarioCreado } from './e2e/fabricas.js';
+import { type PersonaSab, SabRepository } from '../src/modules/sab/sab.repository.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 interface PreguntaIntento {
@@ -34,6 +35,23 @@ describe('Certificados', () => {
   afterAll(async () => {
     await limpiarBase(ds());
     await e2e.app.close();
+  });
+
+  //SAB es de solo lectura: el cambio se aplica a lo que devuelve. Se quita al terminar cada prueba
+  function cambiarEnSab({ sabUsuarioId }: UsuarioCreado, cambios: Partial<PersonaSab>): void {
+    const sab = e2e.app.get(SabRepository);
+    const conCambios = (personas: PersonaSab[]) => personas.map((p) => (p.idUsuario === sabUsuarioId ? { ...p, ...cambios } : p));
+    const buscarPersonas = sab.buscarPersonas.bind(sab);
+    const personasDe = sab.personasDe.bind(sab);
+    vi.spyOn(sab, 'buscarPersonas').mockImplementation(async (ids) => conCambios(await buscarPersonas(ids)));
+    vi.spyOn(sab, 'personasDe').mockImplementation(async (filtros, alcance) => {
+      const todas = conCambios(await personasDe({}, { sinLimite: true, sucursalIds: [] }));
+      return todas.filter((p) => (alcance.sinLimite || alcance.sucursalIds.includes(p.idSucursal)) && (!filtros.ids || filtros.ids.includes(p.idUsuario)));
+    });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   //un tema con un material y la evaluacion final, publicado para todos
@@ -77,12 +95,12 @@ describe('Certificados', () => {
   const mis = async (cookie: string, consulta = '') => (await http().get(`/api/v1/mis-cursos${consulta}`).set('Cookie', cookie).expect(200)).body.data;
   const buscar = (cookie: string, search = '') => http().get('/api/v1/certificados').query(search ? { search } : {}).set('Cookie', cookie);
   const png = () => sharp({ create: { width: 40, height: 20, channels: 4, background: '#225380' } }).png().toBuffer();
-  const empresaDe = (id: string) => `/api/v1/empresas/${id}`;
+  const empresaDe = (id: number) => `/api/v1/empresas/${id}`;
 
   it('al aprobar la final recibe el certificado, descarga el PDF y un administrador encuentra el folio', async () => {
-    const { finalId, cookie, adminA, empresaA } = await escenario();
+    const { finalId, cookie, adminA, empleado } = await escenario();
     const resultado = await aprobar(cookie, finalId);
-    const folio = `${empresaA.prefijoFolio}-${anio}-000001`;
+    const folio = `E1-${anio}-000001`;
     expect(resultado).toMatchObject({ aprobado: true, esFinal: true, certificado: { folio } });
 
     const pdf = await http().get(`/api/v1/certificados/${resultado.certificado.id}/pdf`).set('Cookie', cookie).expect(200);
@@ -91,12 +109,12 @@ describe('Certificados', () => {
     expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
 
     const [mio] = (await http().get('/api/v1/mis-certificados').set('Cookie', cookie).expect(200)).body;
-    expect(mio).toMatchObject({ folio, curso: 'Recepción', empresa: empresaA.nombre, sucursal: 'Sucursal A', calificacion: 100 });
+    expect(mio).toMatchObject({ folio, curso: 'Recepción', empresa: 'Automotriz Bonn', marca: 'Volkswagen', sucursal: 'Volkswagen Bonn Oaxaca', calificacion: 100 });
 
     const adminCookie = await iniciarSesion(e2e.app, adminA);
     const { data, meta } = (await buscar(adminCookie, folio).expect(200)).body;
     expect(meta.total).toBe(1);
-    expect(data[0]).toMatchObject({ folio, empleado: 'Usuario Pruebas' });
+    expect(data[0]).toMatchObject({ folio, empleado: empleado.nombre });
     expect((await buscar(adminCookie, 'no-existe').expect(200)).body.meta.total).toBe(0);
   });
 
@@ -171,16 +189,48 @@ describe('Certificados', () => {
   });
 
   it('conserva los datos del día en que se emitió', async () => {
-    const { finalId, cursoId, cookie, empresaA, sucursalA, empleado } = await escenario();
+    const { finalId, cursoId, cookie, empresaA, empleado } = await escenario();
     await ds().query(`UPDATE cursos SET duracion_horas = 2.5 WHERE id = $1`, [cursoId]);
     const { certificado } = await aprobar(cookie, finalId);
-    await ds().query(`UPDATE empresas SET nombre = 'Otra', prefijo_folio = 'ZZ' WHERE id = $1`, [empresaA.id]);
-    await ds().query(`UPDATE sucursales SET nombre = 'Otra' WHERE id = $1`, [sucursalA.id]);
+    cambiarEnSab(empleado, { nombres: 'Otro', empresa: 'Otra', sucursal: 'Otra', marca: 'Otra' });
+    await http().patch(empresaDe(empresaA.id)).set('Cookie', superCookie).send({ prefijoFolio: 'ZZ' }).expect(200);
     await ds().query(`UPDATE cursos SET titulo = 'Otro', duracion_horas = 99 WHERE id = $1`, [cursoId]);
-    await ds().query(`UPDATE usuarios SET nombres = 'Otro' WHERE id = $1`, [empleado.id]);
 
     const [mio] = (await http().get('/api/v1/mis-certificados').set('Cookie', cookie).expect(200)).body;
-    expect(mio).toMatchObject({ folio: certificado.folio, empresa: empresaA.nombre, sucursal: 'Sucursal A', curso: 'Recepción', duracionHoras: 2.5, empleado: 'Usuario Pruebas' });
+    expect(mio).toMatchObject({
+      folio: certificado.folio,
+      empresa: 'Automotriz Bonn',
+      marca: 'Volkswagen',
+      sucursal: 'Volkswagen Bonn Oaxaca',
+      curso: 'Recepción',
+      duracionHoras: 2.5,
+      empleado: empleado.nombre,
+    });
+  });
+
+  it('si SAB no responde al emitir, no queda aprobado sin certificado: se califica después', async () => {
+    const { finalId, cookie } = await escenario({ tiempo: 30 });
+    const intento = await iniciar(cookie, finalId);
+    await contestar(cookie, intento);
+    await ds().query(`UPDATE intentos SET expira_en = now() - interval '1 minute' WHERE id = $1`, [intento.id]);
+    const caida = vi.spyOn(e2e.app.get(SabRepository), 'buscarPersonaPorId').mockRejectedValue(new Error('SAB no responde'));
+    await e2e.app.get(IntentosService).cerrarVencidos();
+    expect(await ds().query(`SELECT finalizado_en FROM intentos`)).toEqual([{ finalizado_en: null }]);
+    caida.mockRestore();
+    await e2e.app.get(IntentosService).cerrarVencidos();
+    expect((await ds().query(`SELECT count(*)::int AS total FROM certificados`))[0].total).toBe(1);
+  });
+
+  it('un administrador que toma cursos ve y descarga el suyo, aunque no tenga "Ver certificados"', async () => {
+    const { finalId, cursoId } = await escenario();
+    const admin = await crearAdministrador(ds());
+    const cookie = await iniciarSesion(e2e.app, admin);
+    const [{ id: materialId }] = await ds().query(`SELECT m.id FROM materiales m JOIN temas t ON t.id = m.tema_id WHERE t.curso_id = $1`, [cursoId]);
+    await http().post(`/api/v1/mis-cursos/materiales/${materialId}/completar`).set('Cookie', cookie).expect(204);
+    const { certificado } = await aprobar(cookie, finalId);
+    expect((await http().get('/api/v1/mis-certificados').set('Cookie', cookie).expect(200)).body).toHaveLength(1);
+    await http().get(`/api/v1/certificados/${certificado.id}/pdf`).set('Cookie', cookie).expect(200);
+    await http().get('/api/v1/mis-certificados').set('Cookie', superCookie).expect(403);
   });
 
   it('lo conserva aunque deje de recibir el curso', async () => {
@@ -218,29 +268,31 @@ describe('Certificados', () => {
     const { finalId, cookie, empleado, adminA, adminB, sucursalA } = await escenario();
     await aprobar(cookie, finalId);
     const otro = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
-    const total = async (c: string, empleadoId: string) =>
-      (await http().get('/api/v1/certificados').query({ empleadoId }).set('Cookie', c).expect(200)).body.meta.total;
+    const total = async (c: string, { sabUsuarioId }: UsuarioCreado) =>
+      (await http().get('/api/v1/certificados').query({ sabUsuarioId }).set('Cookie', c).expect(200)).body.meta.total;
 
     const cookieA = await iniciarSesion(e2e.app, adminA);
-    expect(await total(cookieA, empleado.empleadoId)).toBe(1);
-    expect(await total(cookieA, otro.empleadoId)).toBe(0);
-    expect(await total(await iniciarSesion(e2e.app, adminB), empleado.empleadoId)).toBe(0);
-    await http().get('/api/v1/certificados').query({ empleadoId: 'x' }).set('Cookie', cookieA).expect(400);
+    expect(await total(cookieA, empleado)).toBe(1);
+    expect(await total(cookieA, otro)).toBe(0);
+    expect(await total(await iniciarSesion(e2e.app, adminB), empleado)).toBe(0);
+    await http().get('/api/v1/certificados').query({ sabUsuarioId: 'x' }).set('Cookie', cookieA).expect(400);
   });
 
   it('tras un traslado lo ve quien administra la sucursal nueva', async () => {
-    const { finalId, cookie, adminA, empresaA, marca, empleado } = await escenario();
-    await aprobar(cookie, finalId);
-    const nueva = await crearSucursal(ds(), { empresaId: empresaA.id, marcaId: marca.id, nombre: 'Nueva' });
-    const adminNueva = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos: ['CERTIFICADOS_VER'], sucursalIds: [nueva.id] }));
-    await ds().query(`UPDATE usuarios SET sucursal_id = $1 WHERE id = $2`, [nueva.id, empleado.id]);
-    expect((await buscar(await iniciarSesion(e2e.app, adminA)).expect(200)).body.meta.total).toBe(0);
+    const { finalId, cookie, adminA, empleado } = await escenario();
+    const { certificado } = await aprobar(cookie, finalId);
+    const adminNueva = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos: ['CERTIFICADOS_VER'], sucursalIds: [2] }));
+    const cookieA = await iniciarSesion(e2e.app, adminA);
+    cambiarEnSab(empleado, { idSucursal: 2, sucursal: 'Volkswagen Plaza Bonn' });
+    expect((await buscar(cookieA).expect(200)).body.meta.total).toBe(0);
+    await http().get(`/api/v1/certificados/${certificado.id}/pdf`).set('Cookie', cookieA).expect(404);
     //sigue diciendo la sucursal en la que se emitio
-    expect((await buscar(adminNueva).expect(200)).body.data[0].sucursal).toBe('Sucursal A');
+    expect((await buscar(adminNueva).expect(200)).body.data[0].sucursal).toBe('Volkswagen Bonn Oaxaca');
+    await http().get(`/api/v1/certificados/${certificado.id}/pdf`).set('Cookie', adminNueva).expect(200);
   });
 
   describe('logotipo y firmante de la empresa', () => {
-    const subir = async (empresaId: string, campo: 'logo' | 'firma', cookie = superCookie) =>
+    const subir = async (empresaId: number, campo: 'logo' | 'firma', cookie = superCookie) =>
       http().put(`${empresaDe(empresaId)}/${campo}`).set('Cookie', cookie).attach('imagen', await png(), 'imagen.png');
 
     it('se configuran y se copian al certificado; cambiarlos no cambia el emitido ni borra su archivo', async () => {
@@ -268,7 +320,7 @@ describe('Certificados', () => {
     it('un logotipo que ningún certificado usa sí se borra al reemplazarlo', async () => {
       const { empresaA } = await escenario();
       await subir(empresaA.id, 'logo');
-      const [{ logo_archivo_id: primero }] = await ds().query(`SELECT logo_archivo_id FROM empresas WHERE id = $1`, [empresaA.id]);
+      const [{ logo_archivo_id: primero }] = await ds().query(`SELECT logo_archivo_id FROM empresas WHERE sab_empresa_id = $1`, [empresaA.id]);
       await subir(empresaA.id, 'logo');
       expect(await ds().query(`SELECT 1 FROM archivos WHERE id = $1`, [primero])).toEqual([]);
     });

@@ -2,10 +2,10 @@ import request from 'supertest';
 import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
-import { crearAdministrador, crearDosSucursales, crearMarca, obtenerSuperusuario } from './e2e/fabricas.js';
+import { crearAdministrador, obtenerSuperusuario } from './e2e/fabricas.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
-describe('Marcas', () => {
+describe('Marcas de SAB y su configuración', () => {
   let e2e: AppE2e;
   let superCookie: string;
   const http = () => request(e2e.app.getHttpServer());
@@ -16,7 +16,7 @@ describe('Marcas', () => {
 
   beforeEach(async () => {
     await limpiarBase(e2e.dataSource);
-    superCookie = await iniciarSesion(e2e.app, (await obtenerSuperusuario(e2e.dataSource)));
+    superCookie = await iniciarSesion(e2e.app, await obtenerSuperusuario(e2e.dataSource));
   });
 
   afterAll(async () => {
@@ -24,55 +24,56 @@ describe('Marcas', () => {
     await e2e.app.close();
   });
 
-  it('el superusuario crea y edita una marca con sus instrucciones del asistente', async () => {
-    const creada = await http()
-      .post('/api/v1/marcas')
-      .set('Cookie', superCookie)
-      .send({ nombre: ' Volkswagen ', instruccionesAsistente: 'Usa el vocabulario de VW.' })
-      .expect(201);
-    expect(creada.body).toMatchObject({ nombre: 'Volkswagen', activo: true, sucursales: 0, empresas: 0, logoUrl: null });
-
-    const editada = await http()
-      .patch(`/api/v1/marcas/${creada.body.id}`)
-      .set('Cookie', superCookie)
-      .send({ instruccionesAsistente: '' })
-      .expect(200);
-    expect(editada.body).toMatchObject({ instruccionesAsistente: null, actualizadoPor: 'Superusuario Pruebas' });
+  it('salen de SAB, con las sucursales y empresas activas a las que afecta un cambio', async () => {
+    const { body } = await http().get('/api/v1/marcas').set('Cookie', superCookie).expect(200);
+    expect(body.map((m: { nombre: string }) => m.nombre)).toEqual(['BYD', 'Kia', 'Multimarca', 'Volkswagen']);
+    expect(body[3]).toEqual({
+      id: 1,
+      nombre: 'Volkswagen',
+      activo: true,
+      sucursales: 3,
+      empresas: 2,
+      logoUrl: null,
+      instruccionesAsistente: null,
+      actualizadoEn: null,
+      actualizadoPor: null,
+    });
+    //ni la sucursal inactiva de Kia ni la de la empresa cerrada
+    expect(body[1]).toMatchObject({ sucursales: 2, empresas: 1 });
+    expect(body[2]).toMatchObject({ sucursales: 1, empresas: 1 });
   });
 
-  it('el nombre es único sin distinguir mayúsculas', async () => {
-    await crearMarca(e2e.dataSource, { nombre: 'Kia' });
-    const respuesta = await http().post('/api/v1/marcas').set('Cookie', superCookie).send({ nombre: 'KIA' }).expect(409);
-    expect(respuesta.body.code).toBe('MARCA_NOMBRE_DUPLICADO');
+  it('el superusuario guarda y borra las instrucciones del asistente', async () => {
+    const guardar = (instruccionesAsistente: string) =>
+      http().patch('/api/v1/marcas/1').set('Cookie', superCookie).send({ instruccionesAsistente }).expect(200);
+    expect((await guardar(' Usa el vocabulario de VW. ')).body).toMatchObject({
+      nombre: 'Volkswagen',
+      instruccionesAsistente: 'Usa el vocabulario de VW.',
+      actualizadoEn: expect.any(String),
+      actualizadoPor: expect.any(String),
+    });
+    expect((await guardar('')).body.instruccionesAsistente).toBeNull();
+    expect(await e2e.dataSource.query(`SELECT sab_marca_id FROM marcas`)).toEqual([{ sab_marca_id: 1 }]);
   });
 
-  it('indica a cuántas sucursales y empresas afecta un cambio', async () => {
-    const { marca } = await crearDosSucursales(e2e.dataSource);
-    const respuesta = await http().get(`/api/v1/marcas/${marca.id}`).set('Cookie', superCookie).expect(200);
-    expect(respuesta.body).toMatchObject({ sucursales: 2, empresas: 2 });
+  it('no cambia los datos de SAB, y una marca que no existe es 404', async () => {
+    await http().patch('/api/v1/marcas/1').set('Cookie', superCookie).send({ nombre: 'Otra' }).expect(400);
+    await http().post('/api/v1/marcas').set('Cookie', superCookie).send({ nombre: 'Seat' }).expect(404);
+    await http().get('/api/v1/marcas/999').set('Cookie', superCookie).expect(404);
+    await http().patch('/api/v1/marcas/999').set('Cookie', superCookie).send({ instruccionesAsistente: 'x' }).expect(404);
+    await http().get('/api/v1/marcas/x').set('Cookie', superCookie).expect(400);
   });
 
-  it('desactivarla no bloquea a nadie; se puede reactivar', async () => {
-    const marca = await crearMarca(e2e.dataSource);
-    const desactivada = await http().post(`/api/v1/marcas/${marca.id}/desactivar`).set('Cookie', superCookie).expect(200);
-    expect(desactivada.body.activo).toBe(false);
-    const lista = await http().get('/api/v1/marcas?activo=false').set('Cookie', superCookie).expect(200);
-    expect(lista.body.map((m: { id: string }) => m.id)).toEqual([marca.id]);
-    await http().post(`/api/v1/marcas/${marca.id}/activar`).set('Cookie', superCookie).expect(200);
-  });
-
-  it('un administrador con "Gestionar marcas" las gestiona; sin el permiso solo las lista', async () => {
+  it('un administrador con "Gestionar marcas" las configura; sin el permiso solo las lista', async () => {
     const conPermiso = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.MARCAS_GESTIONAR] });
-    const sinPermiso = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.REPORTES_VER] });
     const cookieCon = await iniciarSesion(e2e.app, conPermiso);
-    const cookieSin = await iniciarSesion(e2e.app, sinPermiso);
+    const cookieSin = await iniciarSesion(e2e.app, await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.REPORTES_VER] }));
 
-    const creada = await http().post('/api/v1/marcas').set('Cookie', cookieCon).send({ nombre: 'Seat' }).expect(201);
-    expect(creada.body.creadoPor).toBe('Usuario Pruebas');
+    const editada = await http().patch('/api/v1/marcas/2').set('Cookie', cookieCon).send({ instruccionesAsistente: 'Kia' }).expect(200);
+    expect(editada.body.actualizadoPor).toBe(conPermiso.nombre);
 
     await http().get('/api/v1/marcas').set('Cookie', cookieSin).expect(200);
-    await http().post('/api/v1/marcas').set('Cookie', cookieSin).send({ nombre: 'Audi' }).expect(403);
-    await http().patch(`/api/v1/marcas/${creada.body.id}`).set('Cookie', cookieSin).send({ nombre: 'X' }).expect(403);
-    await http().get(`/api/v1/marcas/${creada.body.id}`).set('Cookie', cookieSin).expect(403);
+    await http().get('/api/v1/marcas/2').set('Cookie', cookieSin).expect(403);
+    await http().patch('/api/v1/marcas/2').set('Cookie', cookieSin).send({ instruccionesAsistente: 'x' }).expect(403);
   });
 });

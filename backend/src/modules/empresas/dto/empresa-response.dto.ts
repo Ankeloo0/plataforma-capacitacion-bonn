@@ -1,43 +1,42 @@
 import { urlArchivo } from '../../archivos/url-archivo.js';
-import type { EmpresaConResumen } from '../empresas.repository.js';
+import type { ElementoSab } from '../../sab/sab.repository.js';
+import type { Empresa } from '../entities/empresa.entity.js';
+import { prefijoProvisional } from '../prefijo.js';
 
 export class EmpresaResponseDto {
-  id: string;
+  //de SAB, igual que el nombre y el estado
+  id: number;
   nombre: string;
-  razonSocial: string | null;
+  activo: boolean;
+  sucursalesActivas: number;
+  empleadosActivos: number;
   prefijoFolio: string;
   logoUrl: string | null;
   firmaUrl: string | null;
   firmanteNombre: string | null;
   firmanteCargo: string | null;
-  activo: boolean;
-  sucursalesActivas: number;
-  administradores: number;
-  empleadosActivos: number;
-  creadoEn: string;
-  creadoPor: string | null;
-  actualizadoEn: string;
+  //null = nadie la ha configurado
+  actualizadoEn: string | null;
   actualizadoPor: string | null;
 
-  static desde(datos: EmpresaConResumen): EmpresaResponseDto {
-    const { empresa } = datos;
+  static desde(
+    { id, nombre, activo }: ElementoSab,
+    conteos: { sucursalesActivas: number; empleadosActivos: number },
+    configuracion: Empresa | undefined,
+    editor: string | undefined,
+  ): EmpresaResponseDto {
     return {
-      id: empresa.id,
-      nombre: empresa.nombre,
-      razonSocial: empresa.razonSocial,
-      prefijoFolio: empresa.prefijoFolio,
-      logoUrl: urlArchivo(empresa.logoArchivoId),
-      firmaUrl: urlArchivo(empresa.firmaArchivoId),
-      firmanteNombre: empresa.firmanteNombre,
-      firmanteCargo: empresa.firmanteCargo,
-      activo: empresa.activo,
-      sucursalesActivas: datos.sucursalesActivas,
-      administradores: datos.administradores,
-      empleadosActivos: datos.empleadosActivos,
-      creadoEn: empresa.creadoEn.toISOString(),
-      creadoPor: datos.creadoPorNombre,
-      actualizadoEn: empresa.actualizadoEn.toISOString(),
-      actualizadoPor: empresa.actualizadoPor ? datos.actualizadoPorNombre : null,
+      id,
+      nombre,
+      activo,
+      ...conteos,
+      prefijoFolio: configuracion?.prefijoFolio ?? prefijoProvisional(id),
+      logoUrl: urlArchivo(configuracion?.logoArchivoId ?? null),
+      firmaUrl: urlArchivo(configuracion?.firmaArchivoId ?? null),
+      firmanteNombre: configuracion?.firmanteNombre ?? null,
+      firmanteCargo: configuracion?.firmanteCargo ?? null,
+      actualizadoEn: configuracion?.actualizadoEn.toISOString() ?? null,
+      actualizadoPor: editor ?? null,
     };
   }
 }

@@ -146,6 +146,13 @@ export class SabRepository {
     return { personas, total };
   }
 
+  async contarActivosPorEmpresa(): Promise<Map<number, number>> {
+    const filas = await this.sab.consultar<{ id: number; total: number }>(
+      `SELECT s.idEmpresa AS id, COUNT(*) AS total ${DESDE_PERSONAS} WHERE (${VIGENTE}) AND u.noEmpleado > 0 GROUP BY s.idEmpresa`,
+    );
+    return new Map(filas.map(({ id, total }) => [id, total]));
+  }
+
   //tambien las dadas de baja
   async idsDeSucursales(sucursalIds: number[]): Promise<number[]> {
     if (sucursalIds.length === 0) return [];

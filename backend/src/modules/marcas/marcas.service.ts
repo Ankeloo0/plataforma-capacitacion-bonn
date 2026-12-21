@@ -1,69 +1,57 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import type { ActualizarMarcaDto, CrearMarcaDto, QueryMarcasDto } from './dto/marca.dto.js';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { type ElementoSab, SabRepository } from '../sab/sab.repository.js';
+import type { ConfigurarMarcaDto } from './dto/marca.dto.js';
 import { MarcaResponseDto } from './dto/marca-response.dto.js';
-import type { Marca } from './entities/marca.entity.js';
 import { MarcasRepository } from './marcas.repository.js';
 
-const MARCA_NO_ENCONTRADA = { message: 'La marca no existe.', code: 'MARCA_NO_ENCONTRADA' };
-
+//las marcas son de SAB; aqui solo se configura lo que usa la plataforma. `id` es siempre el de SAB
 @Injectable()
 export class MarcasService {
-  constructor(private readonly marcasRepository: MarcasRepository) {}
+  constructor(
+    private readonly marcasRepository: MarcasRepository,
+    private readonly sab: SabRepository,
+  ) {}
 
-  async listar(filtros: QueryMarcasDto): Promise<MarcaResponseDto[]> {
-    return (await this.marcasRepository.listar(filtros)).map((m) => MarcaResponseDto.desde(m));
+  //son pocas: van todas, tambien las inactivas
+  async listar(): Promise<MarcaResponseDto[]> {
+    return this.completar(await this.sab.listarMarcas());
   }
 
-  async obtener(id: string): Promise<MarcaResponseDto> {
-    const marca = await this.marcasRepository.buscarConResumen(id);
-    if (!marca) throw new NotFoundException(MARCA_NO_ENCONTRADA);
-    return MarcaResponseDto.desde(marca);
+  async obtener(id: number): Promise<MarcaResponseDto> {
+    const [marca] = await this.completar([await this.exigir(id)]);
+    return marca;
   }
 
-  async crear(datos: CrearMarcaDto, actorId: string): Promise<MarcaResponseDto> {
-    const marca = await this.marcasRepository.crear({
-      nombre: datos.nombre,
-      instruccionesAsistente: datos.instruccionesAsistente ?? null,
-      creadoPor: actorId,
-    });
-    return this.obtener(marca.id);
-  }
-
-  async actualizar(id: string, datos: ActualizarMarcaDto, actorId: string): Promise<MarcaResponseDto> {
-    const marca = await this.buscar(id);
-    if (datos.nombre !== undefined) marca.nombre = datos.nombre;
+  async configurar(id: number, datos: ConfigurarMarcaDto, actorId: string): Promise<MarcaResponseDto> {
+    await this.exigir(id);
+    const marca = (await this.marcasRepository.buscar(id)) ?? this.marcasRepository.nueva({ sabMarcaId: id, creadoPor: actorId });
     if (datos.instruccionesAsistente !== undefined) marca.instruccionesAsistente = datos.instruccionesAsistente;
     marca.actualizadoPor = actorId;
     await this.marcasRepository.guardar(marca);
     return this.obtener(id);
   }
 
-  //desactivarla no bloquea a nadie, nomas deja de ofrecerse para sucursales nuevas
-  async cambiarEstado(id: string, activo: boolean, actorId: string): Promise<MarcaResponseDto> {
-    const marca = await this.buscar(id);
-    if (marca.activo !== activo) {
-      marca.activo = activo;
-      marca.actualizadoPor = actorId;
-      await this.marcasRepository.guardar(marca);
-    }
-    return this.obtener(id);
-  }
-
-  //una sucursal nueva o que cambia de marca solo puede usar una marca activa
-  async exigirActiva(id: string): Promise<Marca> {
-    const marca = await this.marcasRepository.buscarPorId(id);
-    if (!marca || !marca.activo) {
-      throw new UnprocessableEntityException({
-        message: marca ? 'Esa marca está desactivada. Elige otra o actívala primero.' : 'La marca elegida no existe.',
-        code: marca ? 'MARCA_INACTIVA' : 'MARCA_NO_ENCONTRADA',
-      });
-    }
+  private async exigir(id: number): Promise<ElementoSab> {
+    const marca = (await this.sab.listarMarcas()).find((m) => m.id === id);
+    if (!marca) throw new NotFoundException({ message: 'La marca no existe.', code: 'MARCA_NO_ENCONTRADA' });
     return marca;
   }
 
-  private async buscar(id: string): Promise<Marca> {
-    const marca = await this.marcasRepository.buscarPorId(id);
-    if (!marca) throw new NotFoundException(MARCA_NO_ENCONTRADA);
-    return marca;
+  private async completar(marcas: ElementoSab[]): Promise<MarcaResponseDto[]> {
+    const [sucursales, empresas, configuradas, editores] = await Promise.all([
+      this.sab.listarSucursales(),
+      this.sab.listarEmpresas(),
+      this.marcasRepository.listar(),
+      this.marcasRepository.editores(),
+    ]);
+    const nombres = await this.sab.nombresDe(editores.map((e) => e.editorSabId));
+    const configuracionDe = new Map(configuradas.map((c) => [c.sabMarcaId, c]));
+    const editorDe = new Map(editores.map((e) => [e.sabMarcaId, nombres.get(e.editorSabId)]));
+    const empresasActivas = new Set(empresas.filter((e) => e.activo).map((e) => e.id));
+    return marcas.map((m) => {
+      const suyas = sucursales.filter((s) => s.activo && s.idMarca === m.id && empresasActivas.has(s.idEmpresa));
+      const uso = { sucursales: suyas.length, empresas: new Set(suyas.map((s) => s.idEmpresa)).size };
+      return MarcaResponseDto.desde(m, uso, configuracionDe.get(m.id), editorDe.get(m.id));
+    });
   }
 }

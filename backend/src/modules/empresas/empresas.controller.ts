@@ -1,12 +1,11 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Put, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ROLES } from '../../common/constants/roles.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
-import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import { IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES } from '../archivos/archivos.service.js';
-import { ActualizarEmpresaDto, CrearEmpresaDto, QueryEmpresasDto } from './dto/empresa.dto.js';
+import { ConfigurarEmpresaDto } from './dto/empresa.dto.js';
 import { EmpresaResponseDto } from './dto/empresa-response.dto.js';
 import { EmpresasService } from './empresas.service.js';
 
@@ -16,32 +15,29 @@ import { EmpresasService } from './empresas.service.js';
 export class EmpresasController {
   constructor(private readonly empresasService: EmpresasService) {}
 
-  @ApiOperation({ summary: 'Listar empresas', description: 'Con búsqueda por nombre, razón social o prefijo, filtro de estado e indicadores.' })
+  @ApiOperation({ summary: 'Listar empresas', description: 'Las de SAB, sin paginar, con su configuración de certificados e indicadores.' })
   @Get()
-  listar(@Query() query: QueryEmpresasDto): Promise<PaginatedResponseDto<EmpresaResponseDto>> {
-    return this.empresasService.listar(query);
+  listar(): Promise<EmpresaResponseDto[]> {
+    return this.empresasService.listar();
   }
 
-  @ApiOperation({ summary: 'Crear una empresa', description: 'Con su prefijo de folio, único en la plataforma.' })
-  @Post()
-  crear(@Body() dto: CrearEmpresaDto, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
-    return this.empresasService.crear(dto, actorId);
-  }
-
-  @ApiOperation({ summary: 'Ver una empresa', description: 'Datos, indicadores y quién la creó y modificó.' })
+  @ApiOperation({ summary: 'Ver una empresa', description: 'Datos, indicadores y quién la configuró por última vez.' })
   @Get(':id')
-  obtener(@Param('id', ParseUUIDPipe) id: string): Promise<EmpresaResponseDto> {
+  obtener(@Param('id', ParseIntPipe) id: number): Promise<EmpresaResponseDto> {
     return this.empresasService.obtener(id);
   }
 
-  @ApiOperation({ summary: 'Editar una empresa', description: 'Los certificados ya emitidos conservan su folio aunque cambie el prefijo.' })
+  @ApiOperation({
+    summary: 'Configurar los certificados de una empresa',
+    description: 'Prefijo del folio, único en la plataforma, y firmante. Los certificados ya emitidos no cambian. Sin prefijo, los folios usan E y el ID de SAB.',
+  })
   @Patch(':id')
-  actualizar(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ActualizarEmpresaDto,
+  configurar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ConfigurarEmpresaDto,
     @UsuarioActual('id') actorId: string,
   ): Promise<EmpresaResponseDto> {
-    return this.empresasService.actualizar(id, dto, actorId);
+    return this.empresasService.configurar(id, dto, actorId);
   }
 
   @ApiOperation({
@@ -53,7 +49,7 @@ export class EmpresasController {
   @Put(':id/logo')
   @UseInterceptors(FileInterceptor('imagen', { limits: { fileSize: IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES, files: 1 } }))
   cambiarLogo(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseIntPipe) id: number,
     @UploadedFile() archivo: Express.Multer.File | undefined,
     @UsuarioActual('id') actorId: string,
   ): Promise<EmpresaResponseDto> {
@@ -62,7 +58,7 @@ export class EmpresasController {
 
   @ApiOperation({ summary: 'Quitar el logotipo', description: 'Los certificados nuevos llevan el nombre de la empresa en su lugar.' })
   @Delete(':id/logo')
-  quitarLogo(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
+  quitarLogo(@Param('id', ParseIntPipe) id: number, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
     return this.empresasService.quitarImagen(id, 'logoArchivoId', actorId);
   }
 
@@ -75,7 +71,7 @@ export class EmpresasController {
   @Put(':id/firma')
   @UseInterceptors(FileInterceptor('imagen', { limits: { fileSize: IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES, files: 1 } }))
   cambiarFirma(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseIntPipe) id: number,
     @UploadedFile() archivo: Express.Multer.File | undefined,
     @UsuarioActual('id') actorId: string,
   ): Promise<EmpresaResponseDto> {
@@ -84,7 +80,7 @@ export class EmpresasController {
 
   @ApiOperation({ summary: 'Quitar la firma' })
   @Delete(':id/firma')
-  quitarFirma(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
+  quitarFirma(@Param('id', ParseIntPipe) id: number, @UsuarioActual('id') actorId: string): Promise<EmpresaResponseDto> {
     return this.empresasService.quitarImagen(id, 'firmaArchivoId', actorId);
   }
 }

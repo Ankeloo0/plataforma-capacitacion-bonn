@@ -2,15 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { EntityManager } from 'typeorm';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES } from '../../common/constants/roles.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
 import { ArchivosService } from '../archivos/archivos.service.js';
 import { NotificacionesService } from '../notificaciones/notificaciones.service.js';
+import { SabRepository } from '../sab/sab.repository.js';
 import { alcanceIncluye } from '../usuarios/alcance.service.js';
 import { CertificadoPdfService } from './certificado-pdf.service.js';
-import { type Certificado, CertificadosRepository, type ReferenciaCertificado } from './certificados.repository.js';
+import { type Certificado, type CertificadoConDueno, CertificadosRepository, type ReferenciaCertificado } from './certificados.repository.js';
 import { CertificadoResponseDto, type QueryCertificadosDto } from './dto/certificado.dto.js';
 
 const CERTIFICADO_NO_ENCONTRADO = { message: 'El certificado no existe.', code: 'CERTIFICADO_NO_ENCONTRADO' };
@@ -21,6 +21,7 @@ export class CertificadosService {
 
   constructor(
     private readonly certificadosRepository: CertificadosRepository,
+    private readonly sab: SabRepository,
     private readonly certificadoPdf: CertificadoPdfService,
     private readonly archivosService: ArchivosService,
     private readonly notificacionesService: NotificacionesService,
@@ -29,9 +30,12 @@ export class CertificadosService {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
   }
 
-  //dentro de la transaccion que aprueba la evaluacion final; el aviso va en la misma
+  //dentro de la transaccion que aprueba la evaluacion final; el aviso va en la misma.
+  //si SAB no responde se deshace todo y el intento se califica despues: nadie aprueba sin su certificado
   async emitir(empleadoId: string, cursoId: string, calificacion: number, manager: EntityManager): Promise<void> {
-    const folio = await this.certificadosRepository.emitir(empleadoId, cursoId, calificacion, this.zonaHoraria, manager);
+    const persona = await this.sab.buscarPersonaPorId(await this.certificadosRepository.sabUsuarioIdDe(empleadoId, manager));
+    if (!persona) throw new Error(`SAB no tiene a la persona del usuario ${empleadoId}`);
+    const folio = await this.certificadosRepository.emitir({ empleadoId, persona, cursoId, calificacion, zonaHoraria: this.zonaHoraria }, manager);
     if (folio) await this.notificacionesService.certificadoEmitido(empleadoId, cursoId, folio, manager);
   }
 
@@ -44,22 +48,27 @@ export class CertificadosService {
     return certificados.map((c) => CertificadoResponseDto.desde(c));
   }
 
+  //el alcance es por la sucursal actual del empleado, tambien si esta de baja: quien lo recibe en un traslado ve su historial
   async listar(filtros: QueryCertificadosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<CertificadoResponseDto>> {
-    const { certificados, total } = await this.certificadosRepository.listar(filtros, actor.alcance);
+    const { empresaId, marcaId, sucursalId, sabUsuarioId } = filtros;
+    const ids = sabUsuarioId === undefined ? undefined : [sabUsuarioId];
+    const personas = await this.sab.personasDe({ empresaId, marcaId, sucursalId, ids }, actor.alcance);
+    const { certificados, total } = await this.certificadosRepository.listar(personas.map((p) => p.idUsuario), filtros);
     return PaginatedResponseDto.crear(certificados.map((c) => CertificadoResponseDto.desde(c)), total, filtros);
   }
 
   //404 y no 403, para no revelar que el certificado existe
   async pdf(id: string, actor: UsuarioSesion): Promise<{ folio: string; contenido: Buffer }> {
     const certificado = await this.certificadosRepository.buscarConDueno(id);
-    if (!certificado || !this.puedeVer(certificado, actor)) throw new NotFoundException(CERTIFICADO_NO_ENCONTRADO);
+    if (!certificado || !(await this.puedeVer(certificado, actor))) throw new NotFoundException(CERTIFICADO_NO_ENCONTRADO);
     return { folio: certificado.folio, contenido: await this.generarPdf(certificado) };
   }
 
-  private puedeVer(certificado: { usuarioId: string; sucursalId: string | null }, actor: UsuarioSesion): boolean {
-    if (actor.rol === ROLES.EMPLEADO) return certificado.usuarioId === actor.id;
+  private async puedeVer({ empleadoId, sabUsuarioId }: CertificadoConDueno, actor: UsuarioSesion): Promise<boolean> {
+    if (empleadoId === actor.id) return true;
     if (!actor.permisos.includes(PERMISOS.CERTIFICADOS_VER)) return false;
-    return alcanceIncluye(actor.alcance, certificado.sucursalId);
+    const persona = await this.sab.buscarPersonaPorId(sabUsuarioId);
+    return persona !== null && alcanceIncluye(actor.alcance, persona.idSucursal);
   }
 
   private async generarPdf(c: Certificado): Promise<Buffer> {
