@@ -16,16 +16,14 @@
   grid-template-areas: 'material';
 }
 
-/* columna de temas: dos tarjetas, la del curso y la del contenido; fija al desplazarse, ocupa
-   el alto de la pantalla (menos el margen de abajo de la pagina) y la lista con su propio scroll */
+/* columna de temas: dos tarjetas, la del curso y la del contenido. la del curso se va al desplazarse;
+   la del contenido queda fija con el alto de la pantalla y la lista con su propio scroll */
 .columna {
   grid-area: temas;
-  position: sticky;
-  top: var(--tope);
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
-  height: calc(100dvh - var(--tope) - var(--esp-12));
 }
 
 /* datos del curso, en una tarjeta blanca como la de los temas */
@@ -39,10 +37,11 @@
 }
 
 .temas {
+  position: sticky;
+  top: var(--tope);
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
+  height: calc(100dvh - var(--tope) - var(--esp-12));
   overflow: hidden;
   border: 1px solid var(--borde-tarjeta);
   border-radius: var(--radio-lg);
@@ -100,7 +99,9 @@
   list-style: none;
 }
 
+/* relative: el texto para lectores de pantalla de cada material no se sale de la lista y alarga la pagina */
 .lista {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -539,7 +540,7 @@
     gap: var(--esp-4);
   }
 
-  .columna {
+  .temas {
     position: static;
     height: auto;
   }
