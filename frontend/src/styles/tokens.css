@@ -37,7 +37,8 @@
   --crema: #faf3e3;
   --crema-borde: #ecd9ad;
   --crema-texto: #5c4310;
-  --avance-degradado: linear-gradient(90deg, var(--noche-700), var(--azul-cielo));
+  /* barras de avance: azul marino solido */
+  --avance-degradado: var(--noche-900);
   /* boton primario: azul marino solido */
   --boton-degradado: var(--noche-900);
   /* brillo calido arriba a la izquierda y frio a la derecha, sobre el lienzo del panel y del acceso */
