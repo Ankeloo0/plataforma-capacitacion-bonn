@@ -16,10 +16,10 @@
     radial-gradient(90% 30% at 100% 100%, rgb(74 143 212 / 0.12), transparent 70%),
     linear-gradient(170deg, var(--noche-700) 0%, var(--noche-800) 35%, var(--noche-900) 70%, var(--noche-950) 100%);
   /* termina en noche-700: el texto suave sobre noche conserva 5:1 en todo el bloque (noche-600 lo bajaba a 3.2:1) */
-  --noche-hero: linear-gradient(125deg, var(--noche-900) 0%, var(--noche-800) 45%, var(--noche-700) 100%);
-  /* reticula de puntos y brillo de la esquina: textura de las superficies azul noche */
-  --noche-reticula: radial-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1.4px) 0 0 / 22px 22px;
-  --noche-brillo: radial-gradient(120% 60% at 0% 0%, rgb(74 143 212 / 0.16), transparent 60%);
+  --noche-hero: linear-gradient(135deg, var(--noche-900) 0%, var(--noche-800) 100%);
+  /* las superficies azul noche van planas: sin reticula ni brillo */
+  --noche-reticula: linear-gradient(transparent, transparent);
+  --noche-brillo: linear-gradient(transparent, transparent);
   --sobre-noche-texto: rgb(255 255 255 / 0.92);
   --sobre-noche-suave: #a9b6cf;
   --sobre-noche-velo: rgb(255 255 255 / 0.07);
@@ -109,7 +109,7 @@
   --sombra-boton-dorado: 0 1px 2px rgb(0 0 0 / 0.16), 0 8px 20px rgb(212 173 98 / 0.28);
   --sombra-pildora-activa: 0 2px 8px rgb(15 31 61 / 0.18);
   --sombra-monograma: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 16px rgb(0 0 0 / 0.25);
-  --sombra-hero: 0 24px 48px rgb(15 31 61 / 0.18);
+  --sombra-hero: 0 1px 2px rgb(15 31 61 / 0.06), 0 8px 24px rgb(15 31 61 / 0.08);
   /* barra fija al pie, por encima del contenido */
   --sombra-barra-inferior: 0 -4px 12px rgb(15 31 61 / 0.06);
   /* halo de los campos con foco */

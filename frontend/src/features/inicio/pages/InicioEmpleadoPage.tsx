@@ -85,7 +85,6 @@ export function InicioEmpleadoPage() {
 
       <section aria-labelledby="mis-cursos">
         <div className={styles.encabezadoSeccion}>
-          <span className="etiqueta-seccion">Formación</span>
           <h2 id="mis-cursos" className={styles.tituloSeccion}>
             Mis cursos
           </h2>

@@ -1,4 +1,4 @@
-import { Award, CircleCheck, CircleDashed, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Award, CircleCheck, CircleDashed, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { AnilloAvance } from '../../../components/ui/AnilloAvance';
 import { fechaDia } from '../../../utils/formato';
@@ -28,10 +28,6 @@ export function HeroEmpleado({ nombre, alcance, resumen, alFiltrar }: HeroEmplea
   return (
     <header className={styles.hero}>
       <div className={styles.texto}>
-        <span className={styles.chip}>
-          <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
-          Mi capacitación
-        </span>
         <h1 className={styles.titular}>
           Hola, <em>{nombre}</em>
         </h1>

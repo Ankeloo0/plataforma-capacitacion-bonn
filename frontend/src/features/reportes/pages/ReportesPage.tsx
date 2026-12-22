@@ -132,7 +132,7 @@ export function ReportesPage() {
           ))}
         </fieldset>
 
-        <Tarjeta etiqueta="Filtros" titulo={reporte.titulo} className={styles.panel}>
+        <Tarjeta titulo={reporte.titulo} className={styles.panel}>
           <div className={styles.campos}>
             <p className={styles.alcance}>
               <span className={styles.alcanceEtiqueta}>Sucursales</span>

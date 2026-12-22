@@ -23,6 +23,11 @@
   line-height: 1.15;
 }
 
+.nota {
+  color: var(--texto-terciario);
+  font-size: var(--texto-sm);
+}
+
 .cuerpo {
   display: flex;
   flex-wrap: wrap;

@@ -1,4 +1,4 @@
-import { Clock, Eye, Layers, Send, Settings2 } from 'lucide-react';
+import { Clock, Eye, Layers, Send, Settings2, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
@@ -61,12 +61,12 @@ function Encabezado({ curso, totalTemas, publicando, acciones, alVistaPrevia, al
         <PortadaCurso src={curso.portadaUrl} titulo={curso.titulo} />
       </div>
       <div className={styles.identidad}>
-        <span className="etiqueta-seccion">{curso.esObligatorio ? 'Curso obligatorio' : 'Curso'}</span>
         <h1 className="titulo-pagina">{curso.titulo}</h1>
         <div className={styles.resumen}>
           <Chip tono={estado.tono} icono={estado.icono}>
             {estado.etiqueta}
           </Chip>
+          {curso.esObligatorio && <Chip icono={ShieldCheck}>Obligatorio</Chip>}
           <span className={styles.dato}>
             <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
             <span className="cifras-tabulares">{curso.duracionHoras > 0 ? duracion(curso.duracionHoras) : 'Sin duración'}</span>

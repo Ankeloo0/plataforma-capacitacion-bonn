@@ -17,10 +17,10 @@ export function ResumenCapacitacion({ sabUsuarioId }: { sabUsuarioId: number }) 
   return (
     <section className={styles.resumen} aria-labelledby="titulo-capacitacion">
       <div className={styles.encabezado}>
-        <span className="etiqueta-seccion">A la fecha de hoy</span>
         <h2 id="titulo-capacitacion" className={styles.titulo}>
           Capacitación
         </h2>
+        <p className={styles.nota}>A la fecha de hoy</p>
       </div>
 
       {resumen.estado === 'error' && !datos && (

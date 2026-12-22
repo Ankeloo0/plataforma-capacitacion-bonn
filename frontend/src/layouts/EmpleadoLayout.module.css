@@ -60,17 +60,17 @@
   margin: 0;
   padding: var(--esp-1);
   border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-pildora);
-  background: var(--gris-50);
+  border-radius: var(--radio-md);
+  background: var(--gris-100);
   list-style: none;
 }
 
 .opcion {
   display: inline-flex;
   align-items: center;
-  height: 42px;
+  height: 40px;
   padding: 0 var(--esp-5);
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-sm);
   color: var(--texto-secundario);
   font-weight: 500;
   white-space: nowrap;
@@ -87,11 +87,13 @@
   outline-offset: 2px;
 }
 
+/* la seccion actual en blanco sobre el riel gris, como las pestanas */
 .activa,
 .activa:hover {
-  background: var(--noche-900);
-  color: var(--fondo);
-  box-shadow: var(--sombra-pildora-activa);
+  background: var(--fondo);
+  color: var(--noche-900);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(15 31 61 / 0.1), 0 1px 3px rgb(15 31 61 / 0.06);
 }
 
 .barra > :last-child {
