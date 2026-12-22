@@ -12,7 +12,7 @@ interface FiltrosDashboardProps {
 // Filtros que aplican a todo el panel. Empresa, marca y sucursal estan en la barra superior;
 // el periodo, en la seccion que lo usa
 export function FiltrosDashboard({ filtros, opciones, alCambiar }: FiltrosDashboardProps) {
-  const puestos = (opciones?.puestos ?? []).filter((p) => !filtros.areaId || p.areaId === filtros.areaId);
+  const puestos = (opciones?.puestos ?? []).filter((p) => !filtros.areaId || p.areaIds.includes(Number(filtros.areaId)));
 
   return (
     <div className={styles.filtros}>
@@ -20,7 +20,7 @@ export function FiltrosDashboard({ filtros, opciones, alCambiar }: FiltrosDashbo
         etiqueta="Área"
         className={`${pagina.filtroLista} ${styles.campo}`}
         textoVacio="Todas las áreas"
-        opciones={(opciones?.areas ?? []).map((a) => ({ valor: a.id, etiqueta: a.nombre }))}
+        opciones={(opciones?.areas ?? []).map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
         value={filtros.areaId}
         onChange={(e) => alCambiar({ areaId: e.target.value, puestoId: '' })}
       />
@@ -28,7 +28,7 @@ export function FiltrosDashboard({ filtros, opciones, alCambiar }: FiltrosDashbo
         etiqueta="Puesto"
         className={`${pagina.filtroLista} ${styles.campo}`}
         textoVacio="Todos los puestos"
-        opciones={puestos.map((p) => ({ valor: p.id, etiqueta: p.nombre }))}
+        opciones={puestos.map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
         value={filtros.puestoId}
         onChange={(e) => alCambiar({ puestoId: e.target.value })}
       />

@@ -55,7 +55,7 @@ export function useNavegacionDesglose({ consulta, filtros, opciones, alCambiar }
   };
 
   const pasos = useMemo(() => {
-    const nombre = (lista: { id: string; nombre: string }[] | undefined, id: string) => lista?.find((x) => x.id === id)?.nombre ?? '…';
+    const nombre = (lista: { id: number; nombre: string }[] | undefined, id: string) => lista?.find((x) => String(x.id) === id)?.nombre ?? '…';
     const lista: { destino: DestinoMigas | null; nombre: string }[] = [{ destino: 'raiz', nombre: esSuperusuario ? 'Toda la plataforma' : 'Todas mis sucursales' }];
     if (seleccion.tipo !== 'TODAS') lista.push({ destino: 'seleccion', nombre: seleccion.nombre });
     if (filtros.areaId) lista.push({ destino: 'area', nombre: nombre(opciones?.areas, filtros.areaId) });

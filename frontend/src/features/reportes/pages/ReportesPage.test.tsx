@@ -12,8 +12,8 @@ describe('Reportes', () => {
   beforeEach(() => {
     useSeleccionStore.setState({ seleccion: { tipo: 'TODAS' } });
     vi.spyOn(dashboardService, 'opciones').mockResolvedValue({
-      areas: [{ id: 'a1', nombre: 'Servicio' }],
-      puestos: [{ id: 'p1', nombre: 'Asesor', areaId: 'a1' }],
+      areas: [{ id: 31, nombre: 'Servicio' }],
+      puestos: [{ id: 41, nombre: 'Asesor', areaIds: [31] }],
       cursos: [{ id: 'c1', titulo: 'Seguridad' }],
     });
   });
@@ -29,18 +29,18 @@ describe('Reportes', () => {
 
   it('descarga el ejecutivo con el periodo y los filtros elegidos, y las sucursales de la barra superior', async () => {
     conSesion({ rol: 'SUPERUSUARIO' });
-    useSeleccionStore.setState({ seleccion: { tipo: 'EMPRESA', id: 'e1', nombre: 'Grupo Centro' } });
+    useSeleccionStore.setState({ seleccion: { tipo: 'EMPRESA', id: 1, nombre: 'Grupo Centro' } });
     const descargar = vi.spyOn(reportesService, 'descargar').mockResolvedValue();
     abrir();
     expect(await screen.findAllByRole('radio')).toHaveLength(9);
     expect(screen.getByText('Grupo Centro')).toBeInTheDocument();
     await screen.findByRole('option', { name: 'Servicio' });
-    fireEvent.change(screen.getByLabelText('Área'), { target: { value: 'a1' } });
+    fireEvent.change(screen.getByLabelText('Área'), { target: { value: '31' } });
     fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF' }));
     await waitFor(() =>
       expect(descargar).toHaveBeenCalledWith(
         'ejecutivo',
-        expect.objectContaining({ empresaId: 'e1', areaId: 'a1', periodo: expect.objectContaining({ desde: expect.any(String) }) }),
+        expect.objectContaining({ empresaId: 1, areaId: '31', periodo: expect.objectContaining({ desde: expect.any(String) }) }),
         'pdf',
       ),
     );
@@ -59,7 +59,7 @@ describe('Reportes', () => {
 
   it('el historial pide elegir un empleado antes de descargar', async () => {
     conSesion({ rol: 'ADMIN', permisos: ['REPORTES_VER'] });
-    vi.spyOn(reportesService, 'buscarEmpleados').mockResolvedValue([{ id: 'em1', numero: '101', nombre: 'Ana López', sucursal: 'Centro', activo: false }]);
+    vi.spyOn(reportesService, 'buscarEmpleados').mockResolvedValue([{ sabUsuarioId: 501, numero: '101', nombre: 'Ana López', sucursal: 'Centro', activo: false }]);
     const descargar = vi.spyOn(reportesService, 'descargar').mockResolvedValue();
     abrir();
     fireEvent.click(await screen.findByRole('radio', { name: /Historial de un empleado/ }));
@@ -70,7 +70,7 @@ describe('Reportes', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Ana López/ }));
     expect(screen.getByText(/Dado de baja/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF' }));
-    await waitFor(() => expect(descargar).toHaveBeenCalledWith('historial-empleado', expect.objectContaining({ empleadoId: 'em1', periodo: undefined }), 'pdf'));
+    await waitFor(() => expect(descargar).toHaveBeenCalledWith('historial-empleado', expect.objectContaining({ sabUsuarioId: 501, periodo: undefined }), 'pdf'));
   });
 
   it('el mismo reporte se descarga en Excel', async () => {

@@ -17,7 +17,7 @@ type Medida = (g: FilaDesglose) => { valor: number | null; detalle: string };
 //de menor a mayor: lo que hay que atender primero queda arriba. Los grupos sin datos solo van en la tabla
 function barras(filas: FilaDesglose[], medir: Medida): FilaBarra[] {
   return filas
-    .map((g) => ({ id: g.id, etiqueta: g.nombre, ...medir(g) }))
+    .map((g) => ({ id: String(g.id), etiqueta: g.nombre, ...medir(g) }))
     .filter((f): f is FilaBarra => f.valor !== null)
     .sort((a, b) => a.valor - b.valor || a.etiqueta.localeCompare(b.etiqueta, 'es'));
 }
@@ -42,7 +42,7 @@ function PorNivel({ id, titulo, nota, filas, eje, columna, medir, unidad, maximo
   const filasBarra = barras(filas, medir);
   const elegir = alElegir
     ? (idFila: string) => {
-        const fila = filas.find((f) => f.id === idFila);
+        const fila = filas.find((f) => String(f.id) === idFila);
         if (fila) alElegir(fila);
       }
     : undefined;

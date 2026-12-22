@@ -21,8 +21,11 @@ const resumen = (datos: Partial<ResumenDashboard> = {}): ResumenDashboard => ({
   ...datos,
 });
 
+//ids de SAB fijos por nombre, para revisar lo que se manda al bajar
+const ID_GRUPO: Record<string, number> = { Ventas: 31, Servicio: 32, Vendedor: 41, Gerente: 42 };
+
 const grupo = (nombre: string, parte: number, total: number): FilaDesglose => ({
-  id: nombre,
+  id: ID_GRUPO[nombre] ?? nombre.length,
   nombre,
   cumplimientoObligatorios: { parte, total },
   vencidas: total - parte,
@@ -43,11 +46,11 @@ function simular(datos: { resumen?: ResumenDashboard; grupos?: FilaDesglose[] } 
   ]);
   vi.spyOn(dashboardService, 'tiempos').mockResolvedValue([]);
   vi.spyOn(dashboardService, 'lista').mockImplementation(async (tipo) =>
-    tipo === 'rezagados' ? [{ id: 'em1', nombre: 'Ana Ruiz', puesto: 'Asesor', sucursal: 'Centro', vencidas: 2, sinIniciar: 1 }] : [],
+    tipo === 'rezagados' ? [{ sabUsuarioId: 501, nombre: 'Ana Ruiz', puesto: 'Asesor', sucursal: 'Centro', vencidas: 2, sinIniciar: 1 }] : [],
   );
   return vi.spyOn(dashboardService, 'opciones').mockResolvedValue({
-    areas: [{ id: 'a1', nombre: 'Servicio' }],
-    puestos: [{ id: 'p1', nombre: 'Asesor', areaId: 'a1' }],
+    areas: [{ id: 31, nombre: 'Servicio' }],
+    puestos: [{ id: 41, nombre: 'Asesor', areaIds: [31] }],
     cursos: [{ id: 'c1', titulo: 'Seguridad' }],
   });
 }
@@ -101,7 +104,7 @@ describe('Dashboard', () => {
     simular();
     abrir();
     const rezagados = await screen.findByRole('region', { name: 'Empleados rezagados' });
-    expect(await within(rezagados).findByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/empleados/em1');
+    expect(await within(rezagados).findByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/empleados/501');
     expect(within(rezagados).getByText('2 vencidas · 1 sin iniciar')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Cursos por vencer' })).getByText('Ningún curso vence en los próximos días.')).toBeInTheDocument();
     expect(dashboardService.lista).toHaveBeenCalledWith('mayor-avance', expect.anything());
@@ -135,33 +138,33 @@ describe('Dashboard', () => {
 
   it('los filtros viven en la URL y el selector de la barra superior se manda a la API', async () => {
     simular();
-    useSeleccionStore.setState({ seleccion: { tipo: 'EMPRESA', id: 'e1', nombre: 'Grupo Bonn' } });
-    abrir('/?seccion=actividad&periodo=rango&desde=2026-03-01&hasta=2026-03-31&areaId=a1');
+    useSeleccionStore.setState({ seleccion: { tipo: 'EMPRESA', id: 1, nombre: 'Grupo Bonn' } });
+    abrir('/?seccion=actividad&periodo=rango&desde=2026-03-01&hasta=2026-03-31&areaId=31');
 
     expect(await screen.findByText('Grupo Bonn')).toBeInTheDocument();
     await waitFor(() =>
       expect(dashboardService.resumen).toHaveBeenCalledWith(
-        expect.objectContaining({ empresaId: 'e1', areaId: 'a1', periodo: { desde: '2026-03-01', hasta: '2026-03-31' } }),
+        expect.objectContaining({ empresaId: 1, areaId: '31', periodo: { desde: '2026-03-01', hasta: '2026-03-31' } }),
       ),
     );
     expect(await screen.findByLabelText('Desde')).toHaveValue('2026-03-01');
 
     fireEvent.change(screen.getByLabelText('Curso'), { target: { value: 'c1' } });
-    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ cursoId: 'c1', areaId: 'a1' })));
+    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ cursoId: 'c1', areaId: '31' })));
   });
   it('los cursos siguen al área y al puesto, y un curso que ya no corresponde se quita del filtro', async () => {
     const opciones = simular();
     opciones.mockImplementation(async (_sucursales, filtros = {}) => ({
-      areas: [{ id: 'a1', nombre: 'Servicio' }],
-      puestos: [{ id: 'p1', nombre: 'Asesor', areaId: 'a1' }],
+      areas: [{ id: 31, nombre: 'Servicio' }],
+      puestos: [{ id: 41, nombre: 'Asesor', areaIds: [31] }],
       cursos: filtros.areaId ? [{ id: 'c2', titulo: 'Recepción' }] : [{ id: 'c1', titulo: 'Seguridad' }, { id: 'c2', titulo: 'Recepción' }],
     }));
     abrir('/?cursoId=c1');
     await waitFor(() => expect(dashboardService.resumen).toHaveBeenCalledWith(expect.objectContaining({ cursoId: 'c1' })));
 
-    fireEvent.change(await screen.findByLabelText('Área'), { target: { value: 'a1' } });
-    await waitFor(() => expect(opciones).toHaveBeenLastCalledWith(expect.anything(), { areaId: 'a1', puestoId: '' }));
-    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: 'a1', cursoId: '' })));
+    fireEvent.change(await screen.findByLabelText('Área'), { target: { value: '31' } });
+    await waitFor(() => expect(opciones).toHaveBeenLastCalledWith(expect.anything(), { areaId: '31', puestoId: '' }));
+    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: '31', cursoId: '' })));
     expect(screen.getByLabelText('Curso')).toHaveValue('');
   });
 
@@ -173,8 +176,8 @@ describe('Dashboard', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Ver como tabla' }));
     fireEvent.click(within(panel).getByRole('button', { name: 'Ver el detalle de Ventas' }));
 
-    expect(useSeleccionStore.getState().seleccion).toEqual({ tipo: 'EMPRESA', id: 'Ventas', nombre: 'Ventas' });
-    await waitFor(() => expect(dashboardService.desglose).toHaveBeenLastCalledWith('sucursal', expect.objectContaining({ empresaId: 'Ventas' })));
+    expect(useSeleccionStore.getState().seleccion).toEqual({ tipo: 'EMPRESA', id: 31, nombre: 'Ventas' });
+    await waitFor(() => expect(dashboardService.desglose).toHaveBeenLastCalledWith('sucursal', expect.objectContaining({ empresaId: 31 })));
     const migas = screen.getByRole('navigation', { name: 'Nivel del desglose' });
     fireEvent.click(within(migas).getByRole('button', { name: 'Toda la plataforma' }));
     expect(useSeleccionStore.getState().seleccion).toEqual(TODAS);
@@ -228,14 +231,14 @@ describe('Dashboard', () => {
   });
 
   it('el área de un solo grupo que se saltó queda elegida al elegir un puesto', async () => {
-    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 's1', nombre: 'Centro' } });
+    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 11, nombre: 'Centro' } });
     simular();
-    vi.spyOn(dashboardService, 'desglose').mockImplementation(async (nivel) => (nivel === 'area' ? [{ ...grupo('Servicio', 1, 2), id: 'a1' }] : [grupo('Vendedor', 1, 2), grupo('Gerente', 0, 2)]));
+    vi.spyOn(dashboardService, 'desglose').mockImplementation(async (nivel) => (nivel === 'area' ? [{ ...grupo('Servicio', 1, 2), id: 31 }] : [grupo('Vendedor', 1, 2), grupo('Gerente', 0, 2)]));
     abrir('/?seccion=comparativo');
     const tabla = await screen.findByRole('table', { name: 'Comparativo por puesto' });
     fireEvent.click(within(tabla).getByRole('button', { name: 'Ver el detalle de Vendedor' }));
 
-    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: 'a1', puestoId: 'Vendedor' })));
+    await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: '31', puestoId: '41' })));
     const migas = screen.getByRole('navigation', { name: 'Nivel del desglose' });
     expect(within(migas).getByRole('button', { name: 'Servicio' })).toBeInTheDocument();
   });

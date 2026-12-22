@@ -26,7 +26,8 @@ export type NivelDesglose = 'empresa' | 'marca' | 'sucursal' | 'area' | 'puesto'
 
 //un grupo del desglose; los porcentajes se calculan aqui sobre los conteos
 export interface FilaDesglose {
-  id: string;
+  //id de SAB del grupo
+  id: number;
   nombre: string;
   //a hoy
   cumplimientoObligatorios: Proporcion;
@@ -54,8 +55,9 @@ export interface CursoTiempo {
 }
 
 export interface OpcionesDashboard {
-  areas: { id: string; nombre: string }[];
-  puestos: { id: string; nombre: string; areaId: string }[];
+  areas: { id: number; nombre: string }[];
+  //las areas donde alguien tiene ese puesto: en SAB el area es de la persona, no del puesto
+  puestos: { id: number; nombre: string; areaIds: number[] }[];
   cursos: { id: string; titulo: string }[];
 }
 
@@ -64,7 +66,7 @@ export type Atajo = 'mes' | 'mes-anterior' | 'tres-meses' | 'ano' | 'rango';
 //los filtros de la pagina (en la url); empresa, marca y sucursal vienen de la barra superior
 export interface FiltrosDashboard {
   seccion: SeccionDashboard;
-  //en toda la plataforma, el superusuario compara por empresa o por marca
+  //en toda la plataforma, el superusuario compara por empresa o por marca. areaId y puestoId son ids de SAB en texto, como en la url
   por: 'empresa' | 'marca';
   atajo: Atajo;
   desde: string;
@@ -88,9 +90,9 @@ export interface CursoPorVencer {
 }
 
 export interface EmpleadoRezagado {
-  id: string;
+  sabUsuarioId: number;
   nombre: string;
-  puesto: string;
+  puesto: string | null;
   sucursal: string;
   vencidas: number;
   sinIniciar: number;
@@ -128,9 +130,9 @@ export interface MaterialConsultado {
 }
 
 export interface EmpleadoAvance {
-  id: string;
+  sabUsuarioId: number;
   nombre: string;
-  puesto: string;
+  puesto: string | null;
   sucursal: string;
   avance: number;
   cursos: number;

@@ -57,11 +57,11 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     vacio: 'Nadie tiene obligatorios vencidos ni sin iniciar.',
     filas: (datos, enlaces) =>
       datos.map((e) => ({
-        id: e.id,
+        id: String(e.sabUsuarioId),
         tipo: 'persona',
         principal: e.nombre,
-        enlace: enlaces.empleado(e.id),
-        secundario: `${e.puesto} · ${e.sucursal}`,
+        enlace: enlaces.empleado(String(e.sabUsuarioId)),
+        secundario: [e.puesto, e.sucursal].filter(Boolean).join(' · '),
         valor: cifra(e.vencidas + e.sinIniciar),
         detalle: [e.vencidas > 0 && plural(e.vencidas, 'vencida', 'vencidas'), e.sinIniciar > 0 && `${e.sinIniciar} sin iniciar`].filter(Boolean).join(' · '),
       })),
@@ -73,11 +73,11 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
     vacio: 'Todavía nadie tiene avance en sus cursos.',
     filas: (datos, enlaces) =>
       datos.map((e) => ({
-        id: e.id,
+        id: String(e.sabUsuarioId),
         tipo: 'persona',
         principal: e.nombre,
-        enlace: enlaces.empleado(e.id),
-        secundario: `${e.puesto} · ${e.sucursal}`,
+        enlace: enlaces.empleado(String(e.sabUsuarioId)),
+        secundario: [e.puesto, e.sucursal].filter(Boolean).join(' · '),
         valor: cifra(e.avance, ' %'),
         avance: e.avance,
         detalle: `promedio de ${plural(e.cursos, 'curso', 'cursos')}`,

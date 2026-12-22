@@ -66,7 +66,7 @@ export function ReportesPage() {
     ),
   );
   const areas = opciones.datos?.areas ?? [];
-  const puestos = (opciones.datos?.puestos ?? []).filter((p) => !filtros.areaId || p.areaId === filtros.areaId);
+  const puestos = (opciones.datos?.puestos ?? []).filter((p) => !filtros.areaId || p.areaIds.includes(Number(filtros.areaId)));
   const cursos = opciones.datos?.cursos ?? [];
 
   //si cambia la barra superior y el curso ya no esta entre las opciones, no se filtra con algo que no se ve
@@ -97,7 +97,7 @@ export function ReportesPage() {
         puestoId: usa('puesto') ? filtros.puestoId : undefined,
         cursoId: usa('curso') ? cursoId : undefined,
         incluirBajas: usa('bajas') ? filtros.incluirBajas : undefined,
-        empleadoId: usa('empleado') ? empleado?.id : undefined,
+        sabUsuarioId: usa('empleado') ? empleado?.sabUsuarioId : undefined,
         nivel: usa('nivel') ? filtros.nivel : undefined,
       }, formato);
       mostrarToast('Reporte descargado');
@@ -183,7 +183,7 @@ export function ReportesPage() {
               <Select
                 etiqueta="Área"
                 textoVacio="Todas las áreas"
-                opciones={areas.map((a) => ({ valor: a.id, etiqueta: a.nombre }))}
+                opciones={areas.map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
                 value={filtros.areaId}
                 onChange={(e) => cambiar({ areaId: e.target.value, puestoId: '', cursoId: '' })}
               />
@@ -192,7 +192,7 @@ export function ReportesPage() {
               <Select
                 etiqueta="Puesto"
                 textoVacio="Todos los puestos"
-                opciones={puestos.map((p) => ({ valor: p.id, etiqueta: p.nombre }))}
+                opciones={puestos.map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
                 value={filtros.puestoId}
                 onChange={(e) => cambiar({ puestoId: e.target.value, cursoId: '' })}
               />

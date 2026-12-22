@@ -9,7 +9,8 @@ export interface ConsultaReporte extends FiltroSucursales {
   puestoId?: string;
   cursoId?: string;
   incluirBajas?: boolean;
-  empleadoId?: string;
+  //el historial es de una persona, por su id de SAB
+  sabUsuarioId?: number;
   nivel?: NivelComparativo;
 }
 
@@ -43,7 +44,7 @@ export const reportesService = {
       desde: c.periodo?.desde,
       hasta: c.periodo?.hasta,
       incluirBajas: c.incluirBajas || undefined,
-      empleadoId: c.empleadoId,
+      sabUsuarioId: c.sabUsuarioId,
       nivel: c.nivel,
     };
     const respuesta = await apiClient.get<Blob>(`/reportes/${tipo}`, { params, responseType: 'blob', timeout: ESPERA_REPORTE_MS });

@@ -38,8 +38,8 @@ export interface FiltrosReporte {
 }
 
 export interface EmpleadoEncontrado {
-  id: string;
-  numero: string | null;
+  sabUsuarioId: number;
+  numero: string;
   nombre: string;
   sucursal: string;
   activo: boolean;

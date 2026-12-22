@@ -49,7 +49,7 @@ export function siguienteNivel(nivel: NivelDesglose): NivelDesglose | null {
 
 export interface Elegido {
   nivel: NivelDesglose;
-  id: string;
+  id: number;
   nombre: string;
 }
 
@@ -65,8 +65,8 @@ const SELECCION_DE = { empresa: 'EMPRESA', marca: 'MARCA', sucursal: 'SUCURSAL' 
 export function cambiosAlBajar(elegidos: Elegido[]): CambiosAlBajar {
   const cambios: CambiosAlBajar = {};
   for (const { nivel, id, nombre } of elegidos) {
-    if (nivel === 'area') cambios.filtros = { areaId: id, puestoId: '' };
-    else if (nivel === 'puesto') cambios.filtros = { ...cambios.filtros, puestoId: id };
+    if (nivel === 'area') cambios.filtros = { areaId: String(id), puestoId: '' };
+    else if (nivel === 'puesto') cambios.filtros = { ...cambios.filtros, puestoId: String(id) };
     else cambios.seleccion = { tipo: SELECCION_DE[nivel], id, nombre };
   }
   return cambios;

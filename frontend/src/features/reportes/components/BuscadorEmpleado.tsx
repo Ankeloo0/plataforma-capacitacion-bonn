@@ -62,7 +62,7 @@ export function BuscadorEmpleado({ sucursales, elegido, alElegir }: BuscadorEmpl
       {lista.length > 0 && (
         <ul className={styles.resultados} aria-label="Empleados encontrados">
           {lista.map((e) => (
-            <li key={e.id}>
+            <li key={e.sabUsuarioId}>
               <button type="button" className={styles.opcion} onClick={() => alElegir(e)}>
                 <Empleado empleado={e} />
               </button>

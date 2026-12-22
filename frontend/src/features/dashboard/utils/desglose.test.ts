@@ -18,11 +18,11 @@ describe('desglose: el nivel baja con lo elegido', () => {
   });
 
   it('una empresa o una marca, por sucursal; una sucursal, por área; un área, por puesto; un puesto, sin desglose', () => {
-    expect(nivelDe(contexto({ seleccion: { tipo: 'EMPRESA', id: 'e1', nombre: 'Grupo Bonn' } }))).toBe('sucursal');
-    expect(nivelDe(contexto({ seleccion: { tipo: 'MARCA', id: 'm1', nombre: 'Volkswagen' } }))).toBe('sucursal');
-    expect(nivelDe(contexto({ seleccion: { tipo: 'SUCURSAL', id: 's1', nombre: 'Centro' } }))).toBe('area');
-    expect(nivelDe(contexto({ areaId: 'a1' }))).toBe('puesto');
-    expect(nivelDe(contexto({ areaId: 'a1', puestoId: 'p1' }))).toBeNull();
+    expect(nivelDe(contexto({ seleccion: { tipo: 'EMPRESA', id: 1, nombre: 'Grupo Bonn' } }))).toBe('sucursal');
+    expect(nivelDe(contexto({ seleccion: { tipo: 'MARCA', id: 21, nombre: 'Volkswagen' } }))).toBe('sucursal');
+    expect(nivelDe(contexto({ seleccion: { tipo: 'SUCURSAL', id: 11, nombre: 'Centro' } }))).toBe('area');
+    expect(nivelDe(contexto({ areaId: '31' }))).toBe('puesto');
+    expect(nivelDe(contexto({ areaId: '31', puestoId: '41' }))).toBeNull();
   });
 
   it('el administrador empieza por sus sucursales, o por áreas si solo tiene una', () => {
@@ -38,17 +38,17 @@ describe('desglose: el nivel baja con lo elegido', () => {
   });
 
   it('al bajar se elige el grupo tocado y los niveles de un solo grupo que se saltaron', () => {
-    expect(cambiosAlBajar([{ nivel: 'empresa', id: 'e1', nombre: 'Grupo Bonn' }])).toEqual({ seleccion: { tipo: 'EMPRESA', id: 'e1', nombre: 'Grupo Bonn' } });
+    expect(cambiosAlBajar([{ nivel: 'empresa', id: 1, nombre: 'Grupo Bonn' }])).toEqual({ seleccion: { tipo: 'EMPRESA', id: 1, nombre: 'Grupo Bonn' } });
     //el puesto solo cambia el puesto: el area ya estaba elegida
-    expect(cambiosAlBajar([{ nivel: 'puesto', id: 'p1', nombre: 'Vendedor' }])).toEqual({ filtros: { puestoId: 'p1' } });
+    expect(cambiosAlBajar([{ nivel: 'puesto', id: 41, nombre: 'Vendedor' }])).toEqual({ filtros: { puestoId: '41' } });
     //empresa con una sola sucursal y esa sucursal con una sola area: se elige el puesto con su sucursal y su area
     expect(
       cambiosAlBajar([
-        { nivel: 'empresa', id: 'e1', nombre: 'Grupo Bonn' },
-        { nivel: 'sucursal', id: 's1', nombre: 'Centro' },
-        { nivel: 'area', id: 'a1', nombre: 'Ventas' },
-        { nivel: 'puesto', id: 'p1', nombre: 'Vendedor' },
+        { nivel: 'empresa', id: 1, nombre: 'Grupo Bonn' },
+        { nivel: 'sucursal', id: 11, nombre: 'Centro' },
+        { nivel: 'area', id: 31, nombre: 'Ventas' },
+        { nivel: 'puesto', id: 41, nombre: 'Vendedor' },
       ]),
-    ).toEqual({ seleccion: { tipo: 'SUCURSAL', id: 's1', nombre: 'Centro' }, filtros: { areaId: 'a1', puestoId: 'p1' } });
+    ).toEqual({ seleccion: { tipo: 'SUCURSAL', id: 11, nombre: 'Centro' }, filtros: { areaId: '31', puestoId: '41' } });
   });
 });
