@@ -13,7 +13,8 @@ body {
   font-size: var(--texto-base);
   line-height: 1.55;
   color: var(--texto);
-  background: var(--fondo);
+  /* el gris del lienzo: es lo que se ve si el navegador rebota al final de la pagina */
+  background: var(--lienzo);
   -webkit-font-smoothing: antialiased;
 }
 

@@ -2,7 +2,7 @@
    en el html el material va primero (asi se lee en celular); las areas ponen los temas a la izquierda */
 .visor {
   --ancho-temas: clamp(340px, 30%, 480px);
-  --tope: calc(var(--alto-barra-superior) + var(--esp-6));
+  --tope: calc(var(--alto-barra-superior) + var(--esp-8));
 
   display: grid;
   grid-template-columns: var(--ancho-temas) minmax(0, 1fr);
@@ -16,8 +16,8 @@
   grid-template-areas: 'material';
 }
 
-/* columna de temas: dos tarjetas, la del curso y la del contenido; fija al desplazarse y
-   la lista con su propio scroll */
+/* columna de temas: dos tarjetas, la del curso y la del contenido; fija al desplazarse, ocupa
+   el alto de la pantalla (menos el margen de abajo de la pagina) y la lista con su propio scroll */
 .columna {
   grid-area: temas;
   position: sticky;
@@ -25,7 +25,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-4);
-  max-height: calc(100dvh - var(--tope) - var(--esp-6));
+  height: calc(100dvh - var(--tope) - var(--esp-12));
 }
 
 /* datos del curso, en una tarjeta blanca como la de los temas */
@@ -40,6 +40,7 @@
 
 .temas {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
@@ -100,6 +101,7 @@
 }
 
 .lista {
+  flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -539,7 +541,7 @@
 
   .columna {
     position: static;
-    max-height: none;
+    height: auto;
   }
 
   .contenido {
