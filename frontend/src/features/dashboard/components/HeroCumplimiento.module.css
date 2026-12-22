@@ -6,9 +6,8 @@
   padding: var(--esp-8);
   overflow: hidden;
   border-radius: var(--radio-lg);
-  background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
+  background: linear-gradient(135deg, var(--noche-900) 0%, var(--noche-800) 100%);
   color: var(--sobre-noche-texto);
-  box-shadow: var(--sombra-hero);
 }
 
 .hero ::selection {
@@ -46,12 +45,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--esp-2);
-  margin-top: var(--esp-8);
+  margin-top: var(--esp-6);
 }
 
 .valor {
   color: var(--fondo);
-  font-size: clamp(3.5rem, 2.6rem + 2.4vw, 4.5rem);
+  font-size: 2.75rem;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -69,9 +69,9 @@
 /* avance dorado sobre su riel de linea blanca */
 .barra {
   height: 8px;
-  margin-top: var(--esp-6);
+  margin-top: var(--esp-5);
   overflow: hidden;
-  border-radius: var(--radio-pildora);
+  border-radius: 4px;
   background: var(--sobre-noche-linea);
 }
 
@@ -96,7 +96,7 @@
 }
 
 .barra + .pie {
-  margin-top: var(--esp-8);
+  margin-top: var(--esp-6);
   border-top: 1px solid var(--sobre-noche-linea);
 }
 

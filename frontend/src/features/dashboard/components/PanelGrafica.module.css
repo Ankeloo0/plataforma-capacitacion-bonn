@@ -24,7 +24,7 @@
 
 .titulo {
   font-family: var(--fuente-marca);
-  font-size: var(--texto-2xl);
+  font-size: var(--texto-xl);
   font-weight: 600;
   line-height: 1.2;
   text-wrap: balance;

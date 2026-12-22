@@ -118,12 +118,13 @@ export function DashboardPage() {
   return (
     <>
       <header className={styles.encabezado}>
-        <span className="etiqueta-seccion">Panel de capacitación</span>
-        <h1 className="titulo-pagina">
-          Hola, <em>{usuario?.nombres}</em>
-        </h1>
-        <div className={styles.alcance}>
-          <span className={styles.de}>{de}</span>
+        <div className={styles.textos}>
+          <p className={styles.fecha}>
+            {fechaDeHoy()} · <span className={styles.de}>{de}</span>
+          </p>
+          <h1 className="titulo-pagina">
+            {saludo()}, {usuario?.nombres}
+          </h1>
           {contenido && (
             <ul className={styles.contexto} aria-label="Contexto">
               <li>{plural(contenido.resumen.contexto.empleadosActivos, 'empleado activo', 'empleados activos')}</li>
@@ -131,10 +132,10 @@ export function DashboardPage() {
               <li>{plural(contenido.resumen.contexto.areasConEmpleados, 'área', 'áreas')}</li>
             </ul>
           )}
-          <Button variante="secundario" icono={Download} cargando={exportando} textoCargando="Generando…" onClick={exportar} className={styles.exportar}>
-            Exportar PDF
-          </Button>
         </div>
+        <Button variante="secundario" icono={Download} cargando={exportando} textoCargando="Generando…" onClick={exportar} className={styles.exportar}>
+          Exportar reporte
+        </Button>
       </header>
 
       <FiltrosDashboard filtros={filtros} opciones={opciones.datos} alCambiar={cambiarFiltros} />
@@ -173,6 +174,18 @@ export function DashboardPage() {
       )}
     </>
   );
+}
+
+function saludo(): string {
+  const hora = new Date().getHours();
+  if (hora < 12) return 'Buenos días';
+  return hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+}
+
+//"Martes 22 de diciembre de 2026"
+function fechaDeHoy(): string {
+  const texto = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  return texto.charAt(0).toUpperCase() + texto.slice(1).replace(',', '');
 }
 
 //lo elegido en la barra superior; "todas" depende de quien mira

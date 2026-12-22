@@ -15,8 +15,8 @@ const HUECO = 4;
 export function EstadoAsignaciones({ resumen }: { resumen: ResumenDashboard }) {
   const { estados } = resumen;
   const partes = [
-    { clave: 'completadas', etiqueta: 'Completadas', valor: estados.completadas, color: 'var(--color-marca)' },
-    { clave: 'enProceso', etiqueta: 'En proceso', valor: estados.enProceso, color: 'var(--serie-2)' },
+    { clave: 'completadas', etiqueta: 'Completadas', valor: estados.completadas, color: 'var(--noche-900)' },
+    { clave: 'enProceso', etiqueta: 'En proceso', valor: estados.enProceso, color: 'var(--dorado)' },
     { clave: 'sinIniciar', etiqueta: 'Sin iniciar', valor: estados.sinIniciar, color: 'var(--gris-300)' },
   ];
   const total = partes.reduce((suma, p) => suma + p.valor, 0);
@@ -64,8 +64,8 @@ export function EstadoAsignaciones({ resumen }: { resumen: ResumenDashboard }) {
               ))}
             </svg>
             <p className={styles.centro}>
-              <span className={`${styles.total} cifra-serif`}>{cifra(total)}</span>
-              <span className={styles.totalTexto}>{total === 1 ? 'asignación' : 'asignaciones'}</span>
+              <span className={`${styles.total} cifra-serif`}>{cifra(Math.round((estados.completadas / total) * 100), ' %')}</span>
+              <span className={styles.totalTexto}>completadas</span>
             </p>
           </div>
 

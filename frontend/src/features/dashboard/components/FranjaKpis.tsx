@@ -1,4 +1,4 @@
-import { Award, CircleAlert, CircleCheck, Clock, Target, Timer } from 'lucide-react';
+import { Award, CircleAlert, CircleCheck, CircleDashed, Clock, Target, Timer } from 'lucide-react';
 import { TarjetaIndicador } from '../../../components/ui/TarjetaIndicador';
 import type { MesDashboard, ResumenDashboard } from '../types/dashboard.types';
 import { cifra, comparar, plural, porcentaje, type Comparacion } from '../utils/cifras';
@@ -11,12 +11,13 @@ function tendencia(comparacion: Comparacion | null) {
   return comparacion ? { texto: comparacion.texto, tendencia: TENDENCIA[comparacion.direccion] } : null;
 }
 
-// Vencidas y finalizacion, a hoy. El cumplimiento de obligatorios va en el hero
-//apiladas: una sobre otra, en la columna al lado del hero
-export function IndicadoresHoy({ resumen, apiladas = false }: { resumen: ResumenDashboard; apiladas?: boolean }) {
-  const { finalizacion, vencidas } = resumen;
+// Vencidas, finalizacion y asignaciones en proceso, a hoy. El cumplimiento de obligatorios va en el hero
+//van sueltos: se acomodan en la cuadricula del hero
+export function IndicadoresHoy({ resumen }: { resumen: ResumenDashboard }) {
+  const { finalizacion, vencidas, estados } = resumen;
+  const vigentes = estados.completadas + estados.enProceso + estados.sinIniciar;
   return (
-    <div className={apiladas ? styles.apiladas : styles.franja}>
+    <>
       <TarjetaIndicador
         icono={CircleAlert}
         tono={vencidas.asignaciones > 0 ? 'critico' : 'exito'}
@@ -31,7 +32,14 @@ export function IndicadoresHoy({ resumen, apiladas = false }: { resumen: Resumen
         valor={cifra(porcentaje(finalizacion), ' %')}
         detalle={`${cifra(finalizacion.parte)} de ${plural(finalizacion.total, 'asignación', 'asignaciones')}`}
       />
-    </div>
+      <TarjetaIndicador
+        icono={CircleDashed}
+        tono="info"
+        etiqueta="Asignaciones en proceso"
+        valor={cifra(estados.enProceso)}
+        detalle={`de ${plural(vigentes, 'asignación vigente', 'asignaciones vigentes')}`}
+      />
+    </>
   );
 }
 

@@ -75,8 +75,9 @@
 }
 
 .valor {
-  color: var(--texto);
+  color: var(--noche-900);
   font-size: 2.75rem;
+  font-weight: 700;
 }
 
 .detalle {

@@ -1,48 +1,45 @@
 .encabezado {
   display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-4) var(--esp-6);
   margin-bottom: var(--esp-8);
 }
 
-.alcance {
+.textos {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3);
-  margin-top: var(--esp-1);
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.fecha {
+  color: var(--texto-secundario);
+  font-size: var(--texto-base);
 }
 
 .de {
+  color: var(--texto);
   font-weight: 600;
 }
 
-/* a la derecha del contexto; en celular baja a su propia linea */
-.exportar {
-  margin-left: auto;
-}
-
-/* el contexto del alcance, en pildoras de solo lectura */
+/* el contexto del alcance en una linea separada por puntos */
 .contexto {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-2);
   margin: 0;
   padding: 0;
+  color: var(--texto-secundario);
+  font-size: var(--texto-lg);
+  font-variant-numeric: tabular-nums;
   list-style: none;
 }
 
-.contexto li {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 var(--esp-4);
-  border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-pildora);
-  background: var(--fondo);
-  color: var(--texto-secundario);
-  font-size: var(--texto-sm);
-  font-variant-numeric: tabular-nums;
+.contexto li + li::before {
+  content: '·';
+  margin: 0 var(--esp-2);
+  color: var(--texto-terciario);
 }
 
 .cargando,

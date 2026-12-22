@@ -24,10 +24,10 @@ interface PanelesCumplimientoProps {
 export function PanelesCumplimiento({ resumen, desglose, consulta, enlaces }: PanelesCumplimientoProps) {
   return (
     <>
-      {/* el indicador principal en azul noche y, a su lado, los otros dos de hoy apilados */}
+      {/* el indicador principal en azul marino y los otros tres de hoy, en cuadricula de 2 x 2 */}
       <div className={styles.resumen}>
         <HeroCumplimiento resumen={resumen} idDetalle={ID_CUMPLIMIENTO} />
-        <IndicadoresHoy resumen={resumen} apiladas />
+        <IndicadoresHoy resumen={resumen} />
       </div>
       <EstadoAsignaciones resumen={resumen} />
 

@@ -1,11 +1,11 @@
-/* Control segmentado: pista gris y la opcion elegida en azul noche */
+/* Control segmentado: pista gris y la opcion elegida en blanco, igual que las pestanas */
 .grupo {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--esp-1);
   padding: var(--esp-1);
   border: 1px solid var(--borde-suave);
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-md);
   background: var(--gris-100);
 }
 
@@ -13,7 +13,7 @@
   height: 40px;
   padding: 0 var(--esp-5);
   border: 0;
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-sm);
   background: transparent;
   color: var(--texto-secundario);
   font-size: var(--texto-sm);
@@ -23,14 +23,13 @@
 }
 
 .chip:hover {
-  background: var(--fondo);
   color: var(--texto);
 }
 
 .chip[aria-pressed='true'] {
-  background: var(--noche-900);
-  box-shadow: var(--sombra-pildora-activa);
-  color: var(--fondo);
+  background: var(--fondo);
+  box-shadow: 0 1px 2px rgb(15 31 61 / 0.1), 0 1px 3px rgb(15 31 61 / 0.06);
+  color: var(--noche-900);
   font-weight: 600;
 }
 
