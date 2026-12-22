@@ -1,9 +1,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
-import { AdministradorPage } from '../features/administradores/pages/AdministradorPage';
 import { AsistentePage } from '../features/asistente/pages/AsistentePage';
 import { ConfiguracionAsistentePage } from '../features/asistente/pages/ConfiguracionAsistentePage';
 import { MiCursoPage } from '../features/aprendizaje/pages/MiCursoPage';
-import { AdministradoresPage } from '../features/administradores/pages/AdministradoresPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { EmpresaDetallePage } from '../features/empresas/pages/EmpresaDetallePage';
 import { EmpresasPage } from '../features/empresas/pages/EmpresasPage';
@@ -21,6 +19,7 @@ import { InicioEmpleadoPage } from '../features/inicio/pages/InicioEmpleadoPage'
 import { MarcasPage } from '../features/marcas/pages/MarcasPage';
 import { AvisosPage } from '../features/notificaciones/pages/AvisosPage';
 import { PerfilPage } from '../features/perfil/pages/PerfilPage';
+import { PermisosPage } from '../features/permisos/pages/PermisosPage';
 import { ReportesPage } from '../features/reportes/pages/ReportesPage';
 import { EmpleadoLayout } from '../layouts/EmpleadoLayout';
 import { PanelLayout } from '../layouts/PanelLayout';
@@ -58,8 +57,7 @@ const rutas: RouteObject[] = [
                 children: [
                   { path: '/empresas', element: <EmpresasPage /> },
                   { path: '/empresas/:id', element: <EmpresaDetallePage /> },
-                  { path: '/administradores', element: <AdministradoresPage /> },
-                  { path: '/administradores/:id', element: <AdministradorPage /> },
+                  { path: '/empleados/:sabUsuarioId/permisos', element: <PermisosPage /> },
                   { path: '/configuracion/asistente', element: <ConfiguracionAsistentePage /> },
                 ],
               },

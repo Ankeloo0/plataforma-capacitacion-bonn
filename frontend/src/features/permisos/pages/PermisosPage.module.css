@@ -1,0 +1,243 @@
+/* Encabezado en tarjeta, con la foto del administrador */
+.encabezado {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-5);
+  margin-bottom: var(--esp-10);
+  padding: var(--esp-6) var(--esp-8);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-xl);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.identidad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.identidadDatos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  color: var(--texto-secundario);
+}
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+}
+
+/* Deja espacio para la barra fija de abajo */
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  padding-bottom: 112px;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.seccionEncabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.ayuda {
+  max-width: var(--ancho-lectura);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.plantillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.plantillasEtiqueta {
+  font-size: var(--texto-sm);
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+/* Una sola tarjeta: cada grupo es una fila, con su nombre a la izquierda y sus casillas en columnas */
+.grupos {
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background: var(--fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.grupo {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--esp-4);
+  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-6);
+}
+
+.grupo + .grupo {
+  border-top: 1px solid var(--borde-suave);
+}
+
+/* alineado con el nombre de la primera casilla */
+.grupoTitulo {
+  padding-top: var(--esp-3);
+  font-size: var(--texto-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--texto);
+}
+
+.casillas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: var(--esp-2);
+}
+
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
+}
+
+.casilla:hover {
+  background: var(--gris-50);
+}
+
+.casilla input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-marca);
+  cursor: pointer;
+}
+
+.casilla input:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+.casilla:has(input:checked) {
+  background: var(--color-marca-tinte);
+}
+
+.casillaTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.casillaNombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.casillaDescripcion {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.casillaAlcance {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  font-size: var(--texto-xs);
+  color: var(--texto-terciario);
+}
+
+.sucursal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--esp-3) 0;
+}
+
+.sucursal + .sucursal {
+  border-top: 1px solid var(--borde-suave);
+}
+
+.barra {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: var(--ancho-barra-lateral);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3) var(--esp-6);
+  padding: var(--esp-4) var(--esp-8);
+  border-top: 1px solid var(--borde-suave);
+  background: var(--fondo);
+  box-shadow: var(--sombra-barra-inferior);
+}
+
+.resumen {
+  font-weight: 500;
+}
+
+.pendiente {
+  color: var(--color-aviso);
+}
+
+.error {
+  flex-basis: 100%;
+  order: 3;
+  font-size: var(--texto-sm);
+  color: var(--color-critico);
+}
+
+.barraAcciones {
+  display: flex;
+  gap: var(--esp-3);
+}
+
+@media (max-width: 1023px) {
+  .barra {
+    left: 0;
+    padding: var(--esp-3) var(--esp-4);
+  }
+}
+
+@media (max-width: 767px) {
+  .grupo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-2);
+    padding: var(--esp-3) var(--esp-2);
+  }
+
+  .grupoTitulo {
+    padding: var(--esp-2) var(--esp-4) 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .encabezado {
+    padding: var(--esp-5);
+    border-radius: var(--radio-lg);
+  }
+}
