@@ -96,8 +96,8 @@
   --esp-8: 32px; --esp-10: 40px; --esp-12: 48px; --esp-16: 64px;
 
   /* Forma y profundidad */
-  /* esquinas casi rectas: estilo corporativo */
-  --radio-pildora: 2px; --radio-xl: 4px; --radio-lg: 4px; --radio-md: 2px; --radio-sm: 2px;
+  /* redondeo moderado, sin pildoras */
+  --radio-pildora: 8px; --radio-xl: 16px; --radio-lg: 14px; --radio-md: 10px; --radio-sm: 6px;
   --sombra-1: 0 1px 2px rgb(19 28 36 / 0.06), 0 2px 8px rgb(19 28 36 / 0.06);
   --sombra-2: 0 4px 12px rgb(19 28 36 / 0.08), 0 12px 32px rgb(19 28 36 / 0.10);
   /* tarjetas de contenido: sombra apenas visible, del color de la tinta noche */

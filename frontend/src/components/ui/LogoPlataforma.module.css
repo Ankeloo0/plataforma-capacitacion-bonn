@@ -41,17 +41,17 @@
 }
 
 .nombre {
-  font-size: calc(var(--alto-logo) * 0.5);
+  font-size: calc(var(--alto-logo) * 0.46);
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .linea {
   color: var(--dorado-texto);
   font-family: var(--fuente-interfaz);
-  font-size: var(--texto-xs);
-  font-weight: 600;
-  letter-spacing: var(--espaciado-versalitas-amplio);
-  text-transform: uppercase;
+  font-size: var(--texto-sm);
+  font-weight: 500;
 }
 
 .blanco .linea {

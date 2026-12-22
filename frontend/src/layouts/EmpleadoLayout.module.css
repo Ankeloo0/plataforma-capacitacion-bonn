@@ -1,8 +1,6 @@
 .pagina {
   min-height: 100dvh;
-  background: var(--lienzo-brillo), var(--lienzo);
-  background-size: 100% 960px;
-  background-repeat: no-repeat;
+  background: var(--lienzo);
 }
 
 .saltar {
@@ -25,14 +23,13 @@
   outline-offset: 2px;
 }
 
-/* Barra superior blanca con la marca completa y la navegacion en pildoras */
+/* Barra superior blanca con la marca completa y la navegacion */
 .superior {
   position: sticky;
   top: 0;
   z-index: 5;
   border-bottom: 1px solid var(--borde-suave);
-  background: rgb(255 255 255 / 0.55);
-  backdrop-filter: blur(16px);
+  background: var(--fondo);
 }
 
 .barra {

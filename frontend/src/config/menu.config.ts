@@ -40,6 +40,16 @@ const OPCIONES: OpcionMenu[] = [
   { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'] },
 ];
 
+//nombre de la seccion a la que pertenece una ruta: /empleados/12 -> Empleados
+export function seccionDeRuta(ruta: string): string | undefined {
+  let elegida: OpcionMenu | undefined;
+  for (const opcion of OPCIONES) {
+    const coincide = opcion.ruta === '/panel' ? ruta === '/panel' : ruta === opcion.ruta || ruta.startsWith(`${opcion.ruta}/`);
+    if (coincide && (!elegida || opcion.ruta.length > elegida.ruta.length)) elegida = opcion;
+  }
+  return elegida?.etiqueta;
+}
+
 function opcionesDeMenu(usuario: Perfil, asistenteDisponible: boolean): OpcionMenu[] {
   return OPCIONES.filter(
     (opcion) =>

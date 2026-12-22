@@ -56,9 +56,9 @@ textarea {
 .titulo-pagina {
   font-family: var(--fuente-marca);
   font-size: clamp(2rem, 1.6rem + 1.2vw, var(--titulo-pagina));
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   color: var(--noche-900);
   text-wrap: balance;
 }

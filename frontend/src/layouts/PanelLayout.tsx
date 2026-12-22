@@ -1,10 +1,10 @@
-import { Menu, X } from 'lucide-react';
+import { ChevronRight, Menu, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { Avatar } from '../components/ui/Avatar';
 import { LogoPlataforma } from '../components/ui/LogoPlataforma';
 import { Toaster } from '../components/ui/Toaster';
-import { NOMBRE_ROL } from '../config/menu.config';
+import { NOMBRE_ROL, seccionDeRuta } from '../config/menu.config';
 import { CampanaAvisos } from '../features/notificaciones/components/CampanaAvisos';
 import { SelectorSucursales } from '../features/selector-sucursales/components/SelectorSucursales';
 import { aplicaAlcance } from '../features/selector-sucursales/utils/seleccion';
@@ -27,6 +27,7 @@ export function PanelLayout() {
   }, [ubicacion.pathname]);
 
   if (!usuario) return null;
+  const seccion = seccionDeRuta(ubicacion.pathname);
 
   const pie = (
     <div className={styles.pie}>
@@ -48,7 +49,9 @@ export function PanelLayout() {
       </a>
 
       <aside className={styles.lateral}>
-        <LogoPlataforma alto={52} tono="blanco" variante="completa" className={styles.logoLateral} />
+        <div className={styles.logoLateral}>
+          <LogoPlataforma alto={44} tono="blanco" variante="completa" />
+        </div>
         <NavegacionPanel usuario={usuario} />
         {pie}
       </aside>
@@ -87,6 +90,17 @@ export function PanelLayout() {
         <Link to={rutaInicio(usuario.rol)} className={styles.logoSuperior} aria-label="Cursos, ir al inicio">
           <LogoPlataforma alto={40} variante="completa" />
         </Link>
+        {seccion && (
+          <nav aria-label="Ubicación">
+            <ol className={styles.ruta}>
+              <li>Panel</li>
+              <li>
+                <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span aria-current="page">{seccion}</span>
+              </li>
+            </ol>
+          </nav>
+        )}
         {aplicaAlcance(ubicacion.pathname, puede(usuario, 'REPORTES_VER')) && <SelectorSucursales />}
         <div className={styles.cuenta}>
           {/* el superusuario no recibe avisos */}
