@@ -99,12 +99,22 @@
   grid-template-columns: 12px minmax(0, 1fr) auto 56px;
   align-items: center;
   gap: var(--esp-3);
-  padding: var(--esp-3) 0;
-  border-top: 1px solid var(--borde-suave);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-md);
+  cursor: default;
+  transition: background-color var(--dur-rapida) var(--curva-salida);
 }
 
-.fila:first-child {
-  border-top: 0;
+/* la fila del estado bajo el mouse, igual que su segmento */
+.fila[data-activa] {
+  background: var(--gris-100);
+}
+
+.segmento {
+  cursor: default;
+  transition:
+    stroke-width var(--dur-media) var(--curva-salida),
+    opacity var(--dur-media) var(--curva-salida);
 }
 
 .punto {

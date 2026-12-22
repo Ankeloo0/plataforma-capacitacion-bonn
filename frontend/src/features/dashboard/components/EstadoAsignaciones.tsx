@@ -1,11 +1,14 @@
 import { TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
 import type { ResumenDashboard } from '../types/dashboard.types';
 import { cifra, plural } from '../utils/cifras';
 import styles from './EstadoAsignaciones.module.css';
 
 const LADO = 220;
 const TRAZO = 26;
-const RADIO = (LADO - TRAZO) / 2;
+//aire alrededor para que el segmento resaltado crezca sin cortarse
+const CRECE = 8;
+const RADIO = (LADO - TRAZO - CRECE) / 2;
 const CIRCUNFERENCIA = 2 * Math.PI * RADIO;
 //hueco entre segmentos, en unidades del trazo
 const HUECO = 4;
@@ -14,6 +17,8 @@ const HUECO = 4;
 // las vencidas son parte de las no completadas, por eso van aparte y no en la dona
 export function EstadoAsignaciones({ resumen }: { resumen: ResumenDashboard }) {
   const { estados } = resumen;
+  //el estado bajo el mouse: su segmento y su fila se resaltan y el centro dice su porcentaje
+  const [activo, setActivo] = useState<string | null>(null);
   const partes = [
     { clave: 'completadas', etiqueta: 'Completadas', valor: estados.completadas, color: 'var(--noche-900)' },
     { clave: 'enProceso', etiqueta: 'En proceso', valor: estados.enProceso, color: 'var(--dorado)' },
@@ -31,6 +36,8 @@ export function EstadoAsignaciones({ resumen }: { resumen: ResumenDashboard }) {
     recorrido += largo;
     return segmento;
   });
+
+  const enCentro = partes.find((p) => p.clave === activo) ?? partes[0];
 
   return (
     <section className={styles.tarjeta} aria-labelledby="titulo-estado">
@@ -51,12 +58,16 @@ export function EstadoAsignaciones({ resumen }: { resumen: ResumenDashboard }) {
               {segmentos.map((s) => (
                 <circle
                   key={s.clave}
+                  className={styles.segmento}
                   cx={LADO / 2}
                   cy={LADO / 2}
                   r={RADIO}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth={TRAZO}
+                  strokeWidth={activo === s.clave ? TRAZO + CRECE : TRAZO}
+                  opacity={activo && activo !== s.clave ? 0.3 : 1}
+                  onMouseEnter={() => setActivo(s.clave)}
+                  onMouseLeave={() => setActivo(null)}
                   strokeDasharray={`${s.largo} ${CIRCUNFERENCIA - s.largo}`}
                   strokeDashoffset={-s.inicio}
                   transform={`rotate(-90 ${LADO / 2} ${LADO / 2})`}
@@ -64,15 +75,21 @@ export function EstadoAsignaciones({ resumen }: { resumen: ResumenDashboard }) {
               ))}
             </svg>
             <p className={styles.centro}>
-              <span className={`${styles.total} cifra-serif`}>{cifra(Math.round((estados.completadas / total) * 100), ' %')}</span>
-              <span className={styles.totalTexto}>completadas</span>
+              <span className={`${styles.total} cifra-serif`}>{cifra(Math.round((enCentro.valor / total) * 100), ' %')}</span>
+              <span className={styles.totalTexto}>{enCentro.etiqueta.toLowerCase()}</span>
             </p>
           </div>
 
           <div className={styles.lado}>
             <ul className={styles.leyenda} aria-label="Asignaciones por estado">
               {partes.map((p) => (
-                <li key={p.clave} className={styles.fila}>
+                <li
+                  key={p.clave}
+                  className={styles.fila}
+                  data-activa={activo === p.clave || undefined}
+                  onMouseEnter={() => setActivo(p.clave)}
+                  onMouseLeave={() => setActivo(null)}
+                >
                   <span className={styles.punto} style={{ background: p.color }} aria-hidden="true" />
                   <span className={styles.nombre}>{p.etiqueta}</span>
                   <span className={`${styles.valor} cifras-tabulares`}>{cifra(p.valor)}</span>

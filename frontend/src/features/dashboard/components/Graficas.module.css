@@ -3,40 +3,34 @@
   min-width: 0;
 }
 
+/* recuadro azul marino del punto bajo el mouse */
 .tooltip {
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--borde-suave);
+  min-width: 168px;
+  padding: var(--esp-3) var(--esp-4);
   border-radius: var(--radio-md);
-  background: var(--fondo);
+  background: var(--noche-900);
   box-shadow: var(--sombra-2);
+  color: var(--fondo);
   font-size: var(--texto-sm);
 }
 
 .tooltipTitulo {
-  color: var(--gris-600);
-  font-size: var(--texto-xs);
+  font-weight: 600;
 }
 
 .tooltipValor {
   display: flex;
   align-items: center;
-  gap: var(--esp-2);
-  margin-top: 2px;
-  color: var(--gris-900);
+  justify-content: space-between;
+  gap: var(--esp-4);
+  margin-top: var(--esp-1);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .tooltipDetalle {
-  color: var(--gris-600);
+  color: var(--sobre-noche-suave);
   font-weight: 400;
-}
-
-.marca {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-marca);
 }
 
 /* ── Barras por grupo ─────────────── */
