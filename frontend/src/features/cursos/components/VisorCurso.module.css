@@ -17,7 +17,7 @@
 }
 
 /* columna de temas: dos tarjetas, la del curso y la del contenido. la del curso se va al desplazarse;
-   la del contenido queda fija con el alto de la pantalla y la lista con su propio scroll */
+   la del contenido queda fija, mide lo que su lista y como maximo el alto de la pantalla (despues, scroll propio) */
 .columna {
   grid-area: temas;
   align-self: stretch;
@@ -41,7 +41,7 @@
   top: var(--tope);
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--tope) - var(--esp-12));
+  max-height: calc(100dvh - var(--tope) - var(--esp-12));
   overflow: hidden;
   border: 1px solid var(--borde-tarjeta);
   border-radius: var(--radio-lg);
@@ -542,7 +542,7 @@
 
   .temas {
     position: static;
-    height: auto;
+    max-height: none;
   }
 
   .contenido {
