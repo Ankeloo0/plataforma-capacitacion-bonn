@@ -25,7 +25,7 @@ export function AvisoRepetidos({ repetidos, destinos, fechaFija = false }: { rep
         </p>
         <ul className={styles.lista}>
           {empleados.map((e) => (
-            <li key={e.id}>
+            <li key={e.sabUsuarioId}>
               {e.nombre} · No. {e.numeroEmpleado} · {e.sucursal}
               <span className={styles.via}>Le llega por: {via(e.destinoIds)}</span>
             </li>

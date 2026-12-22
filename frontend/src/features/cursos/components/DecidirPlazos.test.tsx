@@ -5,7 +5,7 @@ import { DecidirPlazos } from './DecidirPlazos';
 const empresa: Destino = {
   id: 'd1',
   tipo: 'EMPRESA',
-  empresa: { id: 'e1', nombre: 'Grupo Bonn' },
+  empresa: { id: 1, nombre: 'Grupo Bonn' },
   marca: null,
   sucursal: null,
   empleado: null,
@@ -17,7 +17,7 @@ const empresa: Destino = {
   creadoEn: '2026-10-15T15:00:00Z',
   creadoPor: 'Superusuario',
 };
-const sucursal: Destino = { ...empresa, id: 'd2', tipo: 'SUCURSAL', empresa: null, sucursal: { id: 's1', nombre: 'VW Bonn Oaxaca', empresa: 'Grupo Bonn' }, diasParaCompletar: null };
+const sucursal: Destino = { ...empresa, id: 'd2', tipo: 'SUCURSAL', empresa: null, sucursal: { id: 11, nombre: 'VW Bonn Oaxaca', empresa: 'Grupo Bonn' }, diasParaCompletar: null };
 
 const cambio = {
   total: 40,

@@ -3,8 +3,10 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { useToastStore } from '../../../components/ui/toast.store';
 import { conSesion } from '../../../test/sesion';
 import { contenidoService } from '../services/contenido.service';
-import { catalogoService } from '../../catalogo/services/catalogo.service';
-import { sucursalesService } from '../../empresas/services/sucursales.service';
+import { catalogoSabService } from '../../catalogo/services/catalogo-sab.service';
+import { alcanceService } from '../../selector-sucursales/services/alcance.service';
+import { empresasService } from '../../empresas/services/empresas.service';
+import { marcasService } from '../../marcas/services/marcas.service';
 import { cursosService } from '../services/cursos.service';
 import { destinosService } from '../services/destinos.service';
 import { evaluacionesService } from '../../evaluaciones/services/evaluaciones.service';
@@ -515,11 +517,11 @@ describe('Editor de contenido del curso', () => {
       id: 'd1',
       tipo: 'MARCA',
       empresa: null,
-      marca: { id: 'm1', nombre: 'Volkswagen' },
+      marca: { id: 21, nombre: 'Volkswagen' },
       sucursal: null,
       empleado: null,
       area: null,
-      puesto: { id: 'p1', nombre: 'Asesor de servicio', area: 'Servicio' },
+      puesto: { id: 41, nombre: 'Asesor de servicio' },
       diasParaCompletar: 30,
       empleados: 12,
       puedeRetirar: true,
@@ -550,9 +552,9 @@ describe('Editor de contenido del curso', () => {
           id: 'd2',
           tipo: 'SUCURSAL',
           marca: null,
-          sucursal: { id: 's1', nombre: 'VW Oaxaca', empresa: 'Grupo Bonn' },
+          sucursal: { id: 11, nombre: 'VW Oaxaca', empresa: 'Grupo Bonn' },
           puesto: null,
-          area: { id: 'a1', nombre: 'Ventas' },
+          area: { id: 31, nombre: 'Ventas' },
           diasParaCompletar: null,
           empleados: 4,
           puedeRetirar: false,
@@ -580,9 +582,9 @@ describe('Editor de contenido del curso', () => {
       vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ fechaLimite: '2026-12-15' }));
       vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
       vi.spyOn(destinosService, 'listar').mockResolvedValue([]);
-      vi.spyOn(sucursalesService, 'listarEnAlcance').mockResolvedValue([]);
-      vi.spyOn(catalogoService, 'listarAreas').mockResolvedValue([]);
-      vi.spyOn(catalogoService, 'listarPuestos').mockResolvedValue([]);
+      vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarAreas').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarPuestos').mockResolvedValue([]);
       abrir();
 
       fireEvent.click(await screen.findByRole('tab', { name: 'Destinos' }));
@@ -593,6 +595,42 @@ describe('Editor de contenido del curso', () => {
       expect(screen.getByText(/fecha límite fija \(15 dic 2026\)/)).toBeInTheDocument();
     });
 
+    it('el superusuario agrega una marca activa de SAB hasta un puesto, con los ids de SAB como números', async () => {
+      conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso());
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(destinosService, 'listar').mockResolvedValue([]);
+      vi.spyOn(destinosService, 'repetidos').mockResolvedValue({ total: 0, empleados: [] });
+      vi.spyOn(empresasService, 'listar').mockResolvedValue([]);
+      vi.spyOn(marcasService, 'listar').mockResolvedValue([
+        { id: 21, nombre: 'Volkswagen', activo: true, sucursales: 4, empresas: 2, logoUrl: null, instruccionesAsistente: null, actualizadoEn: null, actualizadoPor: null },
+        { id: 22, nombre: 'Seat', activo: false, sucursales: 0, empresas: 0, logoUrl: null, instruccionesAsistente: null, actualizadoEn: null, actualizadoPor: null },
+      ]);
+      vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarAreas').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarPuestos').mockResolvedValue([
+        { id: 41, nombre: 'Asesor de servicio', activo: true },
+        { id: 42, nombre: 'Lavador', activo: false },
+      ]);
+      const agregar = vi.spyOn(destinosService, 'agregar').mockResolvedValue({ ...destino({}), empleadosNuevos: 0 });
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Destinos' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Agregar destino' }));
+      fireEvent.change(await screen.findByLabelText(/Dirigido a/), { target: { value: 'MARCA' } });
+      const marca = await screen.findByLabelText(/^Marca/);
+      await waitFor(() => expect(within(marca).getAllByRole('option').map((o) => o.textContent)).toEqual(['Elige una marca', 'Volkswagen']));
+      fireEvent.change(marca, { target: { value: '21' } });
+      fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: 'puesto' } });
+      const puesto = await screen.findByLabelText(/^Puesto/);
+      expect(within(puesto).getAllByRole('option').map((o) => o.textContent)).toEqual(['Elige un puesto', 'Asesor de servicio']);
+      fireEvent.change(puesto, { target: { value: '41' } });
+      fireEvent.change(screen.getByLabelText('Días para completarlo'), { target: { value: '30' } });
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar destino' }));
+
+      await waitFor(() => expect(agregar).toHaveBeenCalledWith('c1', { tipo: 'MARCA', marcaId: 21, puestoId: 41, diasParaCompletar: 30 }));
+    });
+
     it('a quién llega: fecha en que lo recibió, fecha límite, vencidos y por qué destino', async () => {
       conSesion({ rol: 'SUPERUSUARIO' });
       vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ estado: 'PUBLICADO', publicadoEn: '2026-10-01T15:00:00Z' }));
@@ -601,7 +639,7 @@ describe('Editor de contenido del curso', () => {
       vi.spyOn(destinosService, 'listarAsignados').mockResolvedValue({
         data: [
           {
-            empleadoId: 'e1',
+            sabUsuarioId: 501,
             nombres: 'Luis',
             apellidoPaterno: 'Mora',
             apellidoMaterno: null,
@@ -615,7 +653,7 @@ describe('Editor de contenido del curso', () => {
             destinoIds: ['d1'],
           },
           {
-            empleadoId: 'e2',
+            sabUsuarioId: 502,
             nombres: 'Ana',
             apellidoPaterno: 'Ruiz',
             apellidoMaterno: null,

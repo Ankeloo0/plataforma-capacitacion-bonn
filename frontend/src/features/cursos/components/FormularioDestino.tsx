@@ -11,25 +11,25 @@ import { Select } from '../../../components/ui/Select';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { fechaDia } from '../../../utils/formato';
-import { catalogoService } from '../../catalogo/services/catalogo.service';
+import { catalogoSabService } from '../../catalogo/services/catalogo-sab.service';
 import { empleadosService } from '../../empleados/services/empleados.service';
 import { empresasService } from '../../empresas/services/empresas.service';
-import { sucursalesService } from '../../empresas/services/sucursales.service';
 import { marcasService } from '../../marcas/services/marcas.service';
+import { alcanceService } from '../../selector-sucursales/services/alcance.service';
 import type { DatosDestino, TipoDestino } from '../types/destinos.types';
 import type { Curso } from '../types/cursos.types';
 import { TIPOS_DESTINO } from '../utils/destino';
 
 type Filtro = 'ninguno' | 'area' | 'puesto';
 
-type CampoDestino = 'empresaId' | 'marcaId' | 'sucursalId' | 'empleadoId' | 'areaId' | 'puestoId';
+type CampoDestino = 'empresaId' | 'marcaId' | 'sucursalId' | 'sabUsuarioId' | 'areaId' | 'puestoId';
 
 //el campo que pide cada tipo de destino y cada filtro, con su mensaje si falta
 const CAMPO_DEL_TIPO: Partial<Record<TipoDestino, { campo: CampoDestino; falta: string }>> = {
   EMPRESA: { campo: 'empresaId', falta: 'Elige la empresa.' },
   MARCA: { campo: 'marcaId', falta: 'Elige la marca.' },
   SUCURSAL: { campo: 'sucursalId', falta: 'Elige la sucursal.' },
-  EMPLEADO: { campo: 'empleadoId', falta: 'Elige al empleado.' },
+  EMPLEADO: { campo: 'sabUsuarioId', falta: 'Elige al empleado.' },
 };
 
 const CAMPO_DEL_FILTRO: Partial<Record<Filtro, { campo: CampoDestino; falta: string }>> = {
@@ -43,7 +43,7 @@ const esquema = z
     empresaId: z.string(),
     marcaId: z.string(),
     sucursalId: z.string(),
-    empleadoId: z.string(),
+    sabUsuarioId: z.string(),
     filtro: z.enum(['ninguno', 'area', 'puesto']),
     areaId: z.string(),
     puestoId: z.string(),
@@ -60,7 +60,7 @@ const esquema = z
 
 type Datos = z.infer<typeof esquema>;
 
-// Que error de la API va junto a que campo
+//que error de la API va junto a que campo
 const CAMPO_DEL_ERROR: Record<string, keyof Datos> = {
   EMPRESA_INACTIVA: 'empresaId',
   EMPRESA_NO_ENCONTRADA: 'empresaId',
@@ -68,9 +68,11 @@ const CAMPO_DEL_ERROR: Record<string, keyof Datos> = {
   MARCA_NO_ENCONTRADA: 'marcaId',
   SUCURSAL_INACTIVA: 'sucursalId',
   SUCURSAL_NO_ENCONTRADA: 'sucursalId',
-  EMPLEADO_INACTIVO: 'empleadoId',
-  EMPLEADO_NO_ENCONTRADO: 'empleadoId',
+  EMPLEADO_INACTIVO: 'sabUsuarioId',
+  EMPLEADO_NO_ENCONTRADO: 'sabUsuarioId',
+  AREA_NO_ENCONTRADA: 'areaId',
   AREA_INACTIVA: 'areaId',
+  PUESTO_NO_ENCONTRADO: 'puestoId',
   PUESTO_INACTIVO: 'puestoId',
   DESTINO_DIAS_CON_FECHA_FIJA: 'dias',
 };
@@ -81,8 +83,8 @@ const OPCIONES_FILTRO: { valor: Filtro; etiqueta: string }[] = [
   { valor: 'puesto', etiqueta: 'Solo un puesto' },
 ];
 
-// Agregar un destino: a quien, opcionalmente hasta el area o el puesto,
-// y el plazo en dias. El administrador solo elige sus sucursales o sus empleados; la API lo vuelve a revisar.
+//agregar un destino: a quien, opcionalmente hasta el area o el puesto, y el plazo en dias.
+//el administrador solo elige sus sucursales o sus empleados; la API lo vuelve a revisar
 export function FormularioDestino({
   curso,
   esSuperusuario,
@@ -112,31 +114,29 @@ export function FormularioDestino({
       empresaId: '',
       marcaId: '',
       sucursalId: '',
-      empleadoId: '',
+      sabUsuarioId: '',
       filtro: 'ninguno',
       areaId: '',
       puestoId: '',
       dias: '',
     },
   });
-  const [tipo, filtro, areaId] = useWatch({ control, name: ['tipo', 'filtro', 'areaId'] });
+  const [tipo, filtro] = useWatch({ control, name: ['tipo', 'filtro'] });
 
+  //de SAB llegan completas; solo se ofrecen las activas
   const empresas = useConsulta(
-    useCallback(
-      () => (esSuperusuario ? empresasService.listar({ page: 1, limit: 100, search: '', activo: 'true' }).then((p) => p.data) : Promise.resolve([])),
-      [esSuperusuario],
-    ),
+    useCallback(async () => (esSuperusuario ? (await empresasService.listar()).filter((e) => e.activo) : []), [esSuperusuario]),
   );
-  const marcas = useConsulta(useCallback(() => (esSuperusuario ? marcasService.listar({ activo: true }) : Promise.resolve([])), [esSuperusuario]));
-  const sucursales = useConsulta(useCallback(() => sucursalesService.listarEnAlcance(), []));
-  const areas = useConsulta(useCallback(() => catalogoService.listarAreas({ activo: true }), []));
-  const puestos = useConsulta(useCallback(() => catalogoService.listarPuestos({ activo: true }), []));
+  const marcas = useConsulta(useCallback(async () => (esSuperusuario ? (await marcasService.listar()).filter((m) => m.activo) : []), [esSuperusuario]));
+  const sucursales = useConsulta(useCallback(() => alcanceService.listarSucursales(), []));
+  const areas = useConsulta(useCallback(async () => (await catalogoSabService.listarAreas()).filter((a) => a.activo), []));
+  const puestos = useConsulta(useCallback(async () => (await catalogoSabService.listarPuestos()).filter((p) => p.activo), []));
   const empleados = useConsulta(
     useCallback(
       () =>
         tipo === 'EMPLEADO'
           ? empleadosService
-              .listar({ page: 1, limit: 20, search: busquedaEmpleado, areaId: '', puestoId: '', activo: 'true' })
+              .listar({ page: 1, limit: 20, search: busquedaEmpleado, rol: 'todos', areaId: '', puestoId: '', activo: 'true' })
               .then((p) => p.data)
           : Promise.resolve([]),
       [tipo, busquedaEmpleado],
@@ -144,7 +144,6 @@ export function FormularioDestino({
   );
 
   const fechaFija = curso.fechaLimite;
-  const puestosDelArea = (puestos.datos ?? []).filter((p) => !areaId || p.area.id === areaId);
 
   async function enviar(v: Datos) {
     setErrorServidor(null);
@@ -174,7 +173,7 @@ export function FormularioDestino({
           etiqueta="Empresa"
           required
           textoVacio={empresas.datos ? 'Elige una empresa' : 'Cargando empresas…'}
-          opciones={(empresas.datos ?? []).map((e) => ({ valor: e.id, etiqueta: e.nombre }))}
+          opciones={(empresas.datos ?? []).map((e) => ({ valor: String(e.id), etiqueta: e.nombre }))}
           error={errors.empresaId?.message}
           {...register('empresaId')}
         />
@@ -184,7 +183,7 @@ export function FormularioDestino({
           etiqueta="Marca"
           required
           textoVacio={marcas.datos ? 'Elige una marca' : 'Cargando marcas…'}
-          opciones={(marcas.datos ?? []).map((m) => ({ valor: m.id, etiqueta: m.nombre }))}
+          opciones={(marcas.datos ?? []).map((m) => ({ valor: String(m.id), etiqueta: m.nombre }))}
           ayuda="Llega a las sucursales de esa marca en todas las empresas."
           error={errors.marcaId?.message}
           {...register('marcaId')}
@@ -195,9 +194,7 @@ export function FormularioDestino({
           etiqueta="Sucursal"
           required
           textoVacio={sucursales.datos ? 'Elige una sucursal' : 'Cargando sucursales…'}
-          opciones={(sucursales.datos ?? [])
-            .filter((s) => s.activo && s.empresa.activo)
-            .map((s) => ({ valor: s.id, etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
+          opciones={(sucursales.datos ?? []).map((s) => ({ valor: String(s.id), etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
           error={errors.sucursalId?.message}
           {...register('sucursalId')}
         />
@@ -210,11 +207,11 @@ export function FormularioDestino({
             required
             textoVacio={empleados.datos ? (empleados.datos.length ? 'Elige un empleado' : 'Ningún empleado coincide') : 'Buscando…'}
             opciones={(empleados.datos ?? []).map((e) => ({
-              valor: e.id,
+              valor: String(e.sabUsuarioId),
               etiqueta: `${[e.nombres, e.apellidoPaterno, e.apellidoMaterno].filter(Boolean).join(' ')} · No. ${e.numeroEmpleado} · ${e.sucursal.nombre}`,
             }))}
-            error={errors.empleadoId?.message}
-            {...register('empleadoId')}
+            error={errors.sabUsuarioId?.message}
+            {...register('sabUsuarioId')}
           />
         </div>
       )}
@@ -227,7 +224,7 @@ export function FormularioDestino({
               etiqueta="Área"
               required
               textoVacio="Elige un área"
-              opciones={(areas.datos ?? []).map((a) => ({ valor: a.id, etiqueta: a.nombre }))}
+              opciones={(areas.datos ?? []).map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
               error={errors.areaId?.message}
               {...register('areaId')}
             />
@@ -237,7 +234,7 @@ export function FormularioDestino({
               etiqueta="Puesto"
               required
               textoVacio="Elige un puesto"
-              opciones={puestosDelArea.map((p) => ({ valor: p.id, etiqueta: `${p.nombre} · ${p.area.nombre}` }))}
+              opciones={(puestos.datos ?? []).map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
               error={errors.puestoId?.message}
               {...register('puestoId')}
             />
@@ -279,9 +276,9 @@ export function FormularioDestino({
 function aDatosDestino(v: Datos, fechaFija: string | null): DatosDestino {
   const datos: DatosDestino = { tipo: v.tipo };
   const delTipo = CAMPO_DEL_TIPO[v.tipo];
-  if (delTipo) datos[delTipo.campo] = v[delTipo.campo];
+  if (delTipo) datos[delTipo.campo] = Number(v[delTipo.campo]);
   const delFiltro = v.tipo === 'EMPLEADO' ? undefined : CAMPO_DEL_FILTRO[v.filtro];
-  if (delFiltro) datos[delFiltro.campo] = v[delFiltro.campo];
+  if (delFiltro) datos[delFiltro.campo] = Number(v[delFiltro.campo]);
   if (v.dias && !fechaFija) datos.diasParaCompletar = Number(v.dias);
   return datos;
 }

@@ -88,14 +88,14 @@ export function AsignadosCurso({ curso, destinos, esSuperusuario }: { curso: Cur
             </thead>
             <tbody>
               {datos.data.map((a) => (
-                <tr key={a.empleadoId}>
+                <tr key={a.sabUsuarioId}>
                   <td>
                     <strong>{nombre(a)}</strong>
                     <span className={`${clasesTabla.secundario} cifras-tabulares`}>No. {a.numeroEmpleado}</span>
                   </td>
                   <td data-etiqueta="Puesto">
-                    {a.puesto}
-                    <span className={clasesTabla.secundario}>{a.area}</span>
+                    {a.puesto ?? <span className={clasesTabla.secundario}>Sin puesto en SAB</span>}
+                    {a.area && <span className={clasesTabla.secundario}>{a.area}</span>}
                   </td>
                   <td data-etiqueta="Sucursal">
                     {a.sucursal}

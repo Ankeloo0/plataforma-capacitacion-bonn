@@ -1,20 +1,17 @@
 export type TipoDestino = 'TODOS' | 'EMPRESA' | 'MARCA' | 'SUCURSAL' | 'EMPLEADO';
 
-interface Ref {
-  id: string;
-  nombre: string;
-}
+import type { ReferenciaSab } from '../../auth/types/auth.types';
 
 // Solo viene la referencia de su tipo; area o puesto, si el destino filtra por ellos
 export interface Destino {
   id: string;
   tipo: TipoDestino;
-  empresa: Ref | null;
-  marca: Ref | null;
-  sucursal: (Ref & { empresa: string }) | null;
-  empleado: { id: string; nombre: string; numeroEmpleado: string } | null;
-  area: Ref | null;
-  puesto: (Ref & { area: string }) | null;
+  empresa: ReferenciaSab | null;
+  marca: ReferenciaSab | null;
+  sucursal: (ReferenciaSab & { empresa: string }) | null;
+  empleado: { sabUsuarioId: number; nombre: string; numeroEmpleado: string } | null;
+  area: ReferenciaSab | null;
+  puesto: ReferenciaSab | null;
   // null = sin plazo, o el curso usa fecha fija
   diasParaCompletar: number | null;
   // Empleados activos a los que llega; al administrador solo se le cuentan los de sus sucursales
@@ -29,17 +26,17 @@ export interface Destino {
 //empleados que reciben el curso por mas de un destino: los primeros, y total dice cuantos son en realidad
 export interface Repetidos {
   total: number;
-  empleados: { id: string; nombre: string; numeroEmpleado: string; sucursal: string; destinoIds: string[] }[];
+  empleados: { sabUsuarioId: number; nombre: string; numeroEmpleado: string; sucursal: string; destinoIds: string[] }[];
 }
 
 export interface DatosDestino {
   tipo: TipoDestino;
-  empresaId?: string;
-  marcaId?: string;
-  sucursalId?: string;
-  empleadoId?: string;
-  areaId?: string;
-  puestoId?: string;
+  empresaId?: number;
+  marcaId?: number;
+  sucursalId?: number;
+  sabUsuarioId?: number;
+  areaId?: number;
+  puestoId?: number;
   diasParaCompletar?: number;
   plazoExistente?: PlazoExistente;
 }
@@ -57,15 +54,15 @@ export interface CambioDePlazos {
 
 // Un empleado que recibe el curso publicado, y por que destinos
 export interface Asignado {
-  empleadoId: string;
+  sabUsuarioId: number;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;
   numeroEmpleado: string;
   sucursal: string;
   empresa: string;
-  puesto: string;
-  area: string;
+  puesto: string | null;
+  area: string | null;
   asignadoEn: string | null;
   // La que vale para el: la fija del curso o la de su asignacion. null = sin plazo.
   fechaLimite: string | null;

@@ -6,7 +6,7 @@ const marca: Destino = {
   id: 'd1',
   tipo: 'MARCA',
   empresa: null,
-  marca: { id: 'm1', nombre: 'Volkswagen' },
+  marca: { id: 21, nombre: 'Volkswagen' },
   sucursal: null,
   empleado: null,
   area: null,
@@ -24,9 +24,9 @@ describe('AvisoRepetidos', () => {
       <AvisoRepetidos
         repetidos={{
           total: 3,
-          empleados: [{ id: 'e1', nombre: 'Ana Ruiz', numeroEmpleado: '120', sucursal: 'VW Oaxaca', destinoIds: ['d1', 'd2'] }],
+          empleados: [{ sabUsuarioId: 501, nombre: 'Ana Ruiz', numeroEmpleado: '120', sucursal: 'VW Oaxaca', destinoIds: ['d1', 'd2'] }],
         }}
-        destinos={[marca, { ...marca, id: 'd2', tipo: 'SUCURSAL', marca: null, sucursal: { id: 's1', nombre: 'VW Oaxaca', empresa: 'Grupo Bonn' } }]}
+        destinos={[marca, { ...marca, id: 'd2', tipo: 'SUCURSAL', marca: null, sucursal: { id: 11, nombre: 'VW Oaxaca', empresa: 'Grupo Bonn' } }]}
       />,
     );
 
