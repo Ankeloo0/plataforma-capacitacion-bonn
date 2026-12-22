@@ -20,5 +20,5 @@ export interface FiltrosCertificados {
   limit: number;
   search: string;
   //los de una persona, en su ficha
-  empleadoId?: string;
+  sabUsuarioId?: number;
 }

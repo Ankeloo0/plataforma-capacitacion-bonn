@@ -23,19 +23,19 @@ describe('Resumen de capacitación en la ficha del empleado', () => {
 
   it('muestra sus obligatorios, sus cursos por estado y sus certificados', async () => {
     const pedir = vi.spyOn(empleadosService, 'resumen').mockResolvedValue(resumen());
-    render(<ResumenCapacitacion empleadoId="em1" />);
+    render(<ResumenCapacitacion sabUsuarioId={501} />);
 
     expect(await screen.findByText('3 de 4')).toBeInTheDocument();
     expect(screen.getByText('El próximo vence el 20 nov 2026')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Obligatorios completados/ })).toBeInTheDocument();
     expect(screen.getByText('Certificados').nextSibling).toHaveTextContent('3');
     expect(screen.getByText('Horas').nextSibling).toHaveTextContent('7.5 h');
-    expect(pedir).toHaveBeenCalledWith('em1');
+    expect(pedir).toHaveBeenCalledWith(501);
   });
 
   it('sin cursos lo dice en lugar de mostrar ceros', async () => {
     vi.spyOn(empleadosService, 'resumen').mockResolvedValue(resumen({ obligatorios: 0, obligatoriosPendientes: 0, proximoVencimiento: null, asignados: 0, completados: 0, sinIniciar: 0, enProceso: 0, certificados: 0, horas: 0 }));
-    render(<ResumenCapacitacion empleadoId="em1" />);
+    render(<ResumenCapacitacion sabUsuarioId={501} />);
     expect(await screen.findByText('Todavía no recibe cursos.')).toBeInTheDocument();
   });
 });

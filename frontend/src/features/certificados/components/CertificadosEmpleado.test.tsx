@@ -22,17 +22,17 @@ describe('Certificados en la ficha del empleado', () => {
 
   it('lista los de ese empleado y los descarga', async () => {
     const pedir = vi.spyOn(certificadosService, 'listar').mockResolvedValue(pagina([certificado]));
-    render(<CertificadosEmpleado empleadoId="em1" />);
+    render(<CertificadosEmpleado sabUsuarioId={501} />);
 
     expect(await screen.findByText('GB-2026-000001')).toBeInTheDocument();
     expect(screen.getByText('Seguridad')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Descargar certificado GB-2026-000001' })).toHaveAttribute('href', '/api/v1/certificados/c1/pdf');
-    expect(pedir).toHaveBeenCalledWith({ page: 1, limit: 10, search: '', empleadoId: 'em1' });
+    expect(pedir).toHaveBeenCalledWith({ page: 1, limit: 10, search: '', sabUsuarioId: 501 });
   });
 
   it('sin certificados lo dice', async () => {
     vi.spyOn(certificadosService, 'listar').mockResolvedValue(pagina([]));
-    render(<CertificadosEmpleado empleadoId="em1" />);
+    render(<CertificadosEmpleado sabUsuarioId={501} />);
     expect(await screen.findByText('Todavía no tiene certificados.')).toBeInTheDocument();
   });
 });

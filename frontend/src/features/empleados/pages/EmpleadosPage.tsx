@@ -1,4 +1,4 @@
-import { Layers, RotateCw, SearchX, UserPlus, Users } from 'lucide-react';
+import { Layers, RotateCw, SearchX, Users } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
@@ -18,13 +18,13 @@ import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { useConsulta } from '../../../hooks/useConsulta';
-import { puede, usaPermisos } from '../../../utils/permisos';
-import { EstadoCuenta } from '../../administradores/components/EstadoCuenta';
+import { NOMBRE_ROL } from '../../../config/menu.config';
+import { usaPermisos } from '../../../utils/permisos';
 import { useAuthStore } from '../../auth/stores/auth.store';
-import { catalogoService } from '../../catalogo/services/catalogo.service';
+import { catalogoSabService } from '../../catalogo/services/catalogo-sab.service';
 import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
 import { filtroDeSeleccion } from '../../selector-sucursales/utils/seleccion';
-import { sucursalesService } from '../../empresas/services/sucursales.service';
+import { EstadoCuenta } from '../components/EstadoCuenta';
 import { GestionEmpleado } from '../components/GestionEmpleado';
 import { accionesDeEmpleado, nombreEmpleado, type AccionEmpleado } from '../utils/empleado';
 import { empleadosService } from '../services/empleados.service';
@@ -36,33 +36,42 @@ const OPCIONES_ESTADO: { valor: FiltrosEmpleados['activo']; etiqueta: string }[]
   { valor: 'false', etiqueta: 'De baja' },
 ];
 
+const OPCIONES_ROL: { valor: Exclude<FiltrosEmpleados['rol'], 'todos'>; etiqueta: string }[] = [
+  { valor: 'EMPLEADO', etiqueta: 'Empleados' },
+  { valor: 'ADMIN', etiqueta: 'Administradores' },
+  { valor: 'INSTRUCTOR', etiqueta: 'Instructores' },
+];
+
+const esRol = (valor: string | null): valor is Exclude<FiltrosEmpleados['rol'], 'todos'> =>
+  valor === 'EMPLEADO' || valor === 'ADMIN' || valor === 'INSTRUCTOR';
+
 function leerFiltros(params: URLSearchParams): FiltrosEmpleados {
   const activo = params.get('activo');
+  const rol = params.get('rol');
   return {
     page: Number(params.get('page')) || 1,
     limit: Number(params.get('limit')) || 20,
     search: params.get('search') ?? '',
     areaId: params.get('areaId') ?? '',
     puestoId: params.get('puestoId') ?? '',
+    rol: esRol(rol) ? rol : 'todos',
     activo: activo === 'true' || activo === 'false' ? activo : 'todos',
   };
 }
 
-// Empleados de las sucursales del alcance. Los filtros viven en la URL.
+//personas de SAB en las sucursales del alcance, con su rol; los filtros viven en la URL
 export function EmpleadosPage() {
   const usuario = useAuthStore((s) => s.usuario);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const filtros = useMemo(() => leerFiltros(params), [params]);
-  const hayFiltros = filtros.search !== '' || filtros.areaId !== '' || filtros.puestoId !== '' || filtros.activo !== 'todos';
+  const hayFiltros = filtros.search !== '' || filtros.areaId !== '' || filtros.puestoId !== '' || filtros.rol !== 'todos' || filtros.activo !== 'todos';
   const [accion, setAccion] = useState<AccionEmpleado>(null);
 
   const seleccion = useSeleccionStore((s) => s.seleccion);
   const consulta = useConsulta(useCallback(() => empleadosService.listar(filtros, filtroDeSeleccion(seleccion)), [filtros, seleccion]));
-  const sucursales = useConsulta(useCallback(() => sucursalesService.listarEnAlcance(), []));
-  const areas = useConsulta(useCallback(() => catalogoService.listarAreas(), []));
-  const puestos = useConsulta(useCallback(() => catalogoService.listarPuestos(), []));
-  const gestionar = puede(usuario, 'EMPLEADOS_GESTIONAR');
+  const areas = useConsulta(useCallback(() => catalogoSabService.listarAreas(), []));
+  const puestos = useConsulta(useCallback(() => catalogoSabService.listarPuestos(), []));
 
   const cambiarFiltros = useCallback(
     (cambios: Partial<FiltrosEmpleados>) => {
@@ -73,6 +82,7 @@ export function EmpleadosPage() {
       if (siguientes.search) nuevos.set('search', siguientes.search);
       if (siguientes.areaId) nuevos.set('areaId', siguientes.areaId);
       if (siguientes.puestoId) nuevos.set('puestoId', siguientes.puestoId);
+      if (siguientes.rol !== 'todos') nuevos.set('rol', siguientes.rol);
       if (siguientes.activo !== 'todos') nuevos.set('activo', siguientes.activo);
       setParams(nuevos, { replace: true });
     },
@@ -80,26 +90,13 @@ export function EmpleadosPage() {
   );
   const buscar = useCallback((search: string) => cambiarFiltros({ search }), [cambiarFiltros]);
 
-  // Al elegir un area, el filtro de puesto solo ofrece los de esa area
-  const puestosDelFiltro = (puestos.datos ?? []).filter((p) => !filtros.areaId || p.area.id === filtros.areaId);
   const pagina = consulta.datos;
-  // Sin catalogo no se puede dar de alta: el formulario necesita puestos y sucursales
-  const listoParaAlta = sucursales.datos !== null && puestos.datos !== null;
 
   return (
     <>
       <EncabezadoPagina
         titulo="Empleados"
-        descripcion="Los empleados de cada sucursal, con su puesto y los cursos que les llegan."
-        acciones={
-          <>
-            {gestionar && (
-              <Button icono={UserPlus} disabled={!listoParaAlta} motivoDeshabilitado="Cargando sucursales y puestos" onClick={() => setAccion({ tipo: 'nuevo' })}>
-                Nuevo empleado
-              </Button>
-            )}
-          </>
-        }
+        descripcion="Las personas de cada sucursal según SAB, con su puesto y los cursos que les llegan. Las altas, bajas y cambios se hacen en SAB."
       />
 
       <BarraFiltros
@@ -111,17 +108,25 @@ export function EmpleadosPage() {
           etiqueta="Área"
           className={styles.filtroLista}
           textoVacio="Todas las áreas"
-          opciones={(areas.datos ?? []).map((a) => ({ valor: a.id, etiqueta: a.nombre }))}
+          opciones={(areas.datos ?? []).filter((a) => a.activo).map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
           value={filtros.areaId}
-          onChange={(e) => cambiarFiltros({ areaId: e.target.value, puestoId: '' })}
+          onChange={(e) => cambiarFiltros({ areaId: e.target.value })}
         />
         <Select
           etiqueta="Puesto"
           className={styles.filtroLista}
           textoVacio="Todos los puestos"
-          opciones={puestosDelFiltro.map((p) => ({ valor: p.id, etiqueta: p.nombre }))}
+          opciones={(puestos.datos ?? []).filter((p) => p.activo).map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
           value={filtros.puestoId}
           onChange={(e) => cambiarFiltros({ puestoId: e.target.value })}
+        />
+        <Select
+          etiqueta="Rol"
+          className={styles.filtroLista}
+          textoVacio="Todos los roles"
+          opciones={OPCIONES_ROL}
+          value={filtros.rol === 'todos' ? '' : filtros.rol}
+          onChange={(e) => cambiarFiltros({ rol: esRol(e.target.value) ? e.target.value : 'todos' })}
         />
       </BarraFiltros>
 
@@ -140,19 +145,11 @@ export function EmpleadosPage() {
         <EstadoVacio
           icono={Users}
           titulo="Aún no hay empleados"
-          accion={
-            gestionar &&
-            listoParaAlta && (
-              <Button icono={UserPlus} onClick={() => setAccion({ tipo: 'nuevo' })}>
-                Nuevo empleado
-              </Button>
-            )
-          }
         >
           <p>
             {usuario && usaPermisos(usuario.rol) && usuario.sucursales.length === 0
-              ? 'Todavía no tienes sucursales asignadas. Pídeselas al superusuario.'
-              : 'Cada empleado entra con su empresa y su número de empleado, y recibe los cursos de su sucursal y su puesto.'}
+              ? 'Todavía no tienes sucursales asignadas. Se asignan en SAB.'
+              : 'Las personas activas de SAB en estas sucursales aparecen aquí solas.'}
           </p>
         </EstadoVacio>
       )}
@@ -187,11 +184,11 @@ export function EmpleadosPage() {
             </thead>
             <tbody>
               {pagina.data.map((empleado) => (
-                <tr key={empleado.id}>
+                <tr key={empleado.sabUsuarioId}>
                   <td>
                     <div className={clasesTabla.persona}>
                       <Avatar
-                        id={empleado.usuarioId}
+                        id={String(empleado.sabUsuarioId)}
                         nombres={empleado.nombres}
                         apellidoPaterno={empleado.apellidoPaterno}
                         src={empleado.fotoUrl}
@@ -199,21 +196,24 @@ export function EmpleadosPage() {
                         decorativo
                       />
                       <div>
-                        <Link to={`/empleados/${empleado.id}`}>
+                        <Link to={`/empleados/${empleado.sabUsuarioId}`}>
                           <strong>{nombreEmpleado(empleado)}</strong>
                         </Link>
                         <span className={`${styles.usuarioSecundario} cifras-tabulares`}>
                           No. {empleado.numeroEmpleado}
+                          {empleado.rol !== 'EMPLEADO' && ` · ${NOMBRE_ROL[empleado.rol]}`}
                           {!empleado.ultimoAccesoEn && ' · Sin acceso'}
                         </span>
                       </div>
                     </div>
                   </td>
                   <td data-etiqueta="Puesto">
-                    {empleado.puesto.nombre}
-                    <span className={clasesTabla.chipDebajo}>
-                      <Chip tono="marca" icono={Layers}>{empleado.area.nombre}</Chip>
-                    </span>
+                    {empleado.puesto?.nombre ?? <span className={clasesTabla.secundario}>Sin puesto en SAB</span>}
+                    {empleado.area && (
+                      <span className={clasesTabla.chipDebajo}>
+                        <Chip tono="marca" icono={Layers}>{empleado.area.nombre}</Chip>
+                      </span>
+                    )}
                   </td>
                   <td data-etiqueta="Sucursal">
                     {empleado.sucursal.nombre}
@@ -226,7 +226,8 @@ export function EmpleadosPage() {
                     <MenuAcciones
                       etiqueta={`Acciones de ${nombreEmpleado(empleado)}`}
                       acciones={accionesDeEmpleado(empleado, usuario, setAccion, consulta.recargar, {
-                        verFicha: () => navigate(`/empleados/${empleado.id}`),
+                        verFicha: () => navigate(`/empleados/${empleado.sabUsuarioId}`),
+                        verPermisos: () => navigate(`/empleados/${empleado.sabUsuarioId}/permisos`),
                       })}
                     />
                   </td>
@@ -243,17 +244,7 @@ export function EmpleadosPage() {
         </div>
       )}
 
-      <GestionEmpleado
-        accion={accion}
-        sucursales={sucursales.datos ?? []}
-        puestos={puestos.datos ?? []}
-        alCerrar={() => setAccion(null)}
-        alCambiar={(empleado) => {
-          // Despues del alta se abre su ficha; despues de editar se recarga la lista
-          if (empleado && accion?.tipo === 'nuevo') navigate(`/empleados/${empleado.id}`);
-          else consulta.recargar();
-        }}
-      />
+      <GestionEmpleado accion={accion} alCerrar={() => setAccion(null)} />
     </>
   );
 }

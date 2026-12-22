@@ -37,7 +37,7 @@ export function AsignarCursos({
   const [errorDias, setErrorDias] = useState<string | null>(null);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const cursos = useConsulta(useCallback(() => empleadosService.cursosAsignables(empleado.id, busqueda, LIMITE), [empleado.id, busqueda]));
+  const cursos = useConsulta(useCallback(() => empleadosService.cursosAsignables(empleado.sabUsuarioId, busqueda, LIMITE), [empleado.sabUsuarioId, busqueda]));
 
   const alternar = (id: string) => setElegidos((actuales) => (actuales.includes(id) ? actuales.filter((e) => e !== id) : [...actuales, id]));
 

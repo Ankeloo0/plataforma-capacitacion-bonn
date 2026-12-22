@@ -14,8 +14,8 @@ import { calificacion } from '../utils/evaluacion';
 import styles from './IntentosAgotados.module.css';
 
 // En la ficha del empleado: solo aparece si tiene evaluaciones sin intentos
-export function IntentosAgotados({ empleadoId, activo }: { empleadoId: string; activo: boolean }) {
-  const agotadas = useConsulta(useCallback(() => intentosService.agotadas(empleadoId), [empleadoId]));
+export function IntentosAgotados({ sabUsuarioId, activo }: { sabUsuarioId: number; activo: boolean }) {
+  const agotadas = useConsulta(useCallback(() => intentosService.agotadas(sabUsuarioId), [sabUsuarioId]));
   const [elegida, setElegida] = useState<EvaluacionAgotada | null>(null);
   const [cantidad, setCantidad] = useState('1');
   const [guardando, setGuardando] = useState(false);
@@ -32,7 +32,7 @@ export function IntentosAgotados({ empleadoId, activo }: { empleadoId: string; a
     setGuardando(true);
     setError(null);
     try {
-      await intentosService.otorgar(elegida.evaluacionId, empleadoId, numero);
+      await intentosService.otorgar(elegida.evaluacionId, sabUsuarioId, numero);
       mostrarToast(numero === 1 ? 'Se otorgó 1 intento' : `Se otorgaron ${numero} intentos`);
       setElegida(null);
       agotadas.recargar();

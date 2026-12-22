@@ -2,9 +2,9 @@ import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion
 import { apiClient } from '../../../services/api/client';
 import type { Paginado } from '../../../types/api.types';
 import type { ResumenEmpleado } from '../../aprendizaje/types/aprendizaje.types';
-import type { CursoAsignable, DatosEmpleado, Empleado, FiltrosEmpleados } from '../types/empleados.types';
+import type { CursoAsignable, Empleado, FiltrosEmpleados } from '../types/empleados.types';
 
-// Activar, desactivar, desbloquear y restablecer usan /usuarios con el usuarioId del empleado
+//a las personas se les nombra con su id de SAB. altas, bajas y cambios se hacen en SAB
 export const empleadosService = {
   //sucursales: lo elegido en la barra superior
   async listar(filtros: FiltrosEmpleados, sucursales: FiltroSucursales = {}): Promise<Paginado<Empleado>> {
@@ -16,65 +16,36 @@ export const empleadosService = {
         search: filtros.search || undefined,
         areaId: filtros.areaId || undefined,
         puestoId: filtros.puestoId || undefined,
+        rol: filtros.rol === 'todos' ? undefined : filtros.rol,
         activo: filtros.activo === 'todos' ? undefined : filtros.activo,
       },
     });
     return data;
   },
 
-  async resumen(id: string): Promise<ResumenEmpleado> {
-    const { data } = await apiClient.get<ResumenEmpleado>(`/empleados/${id}/resumen`);
+  async resumen(sabUsuarioId: number): Promise<ResumenEmpleado> {
+    const { data } = await apiClient.get<ResumenEmpleado>(`/empleados/${sabUsuarioId}/resumen`);
     return data;
   },
 
-  async obtener(id: string): Promise<Empleado> {
-    const { data } = await apiClient.get<Empleado>(`/empleados/${id}`);
+  async obtener(sabUsuarioId: number): Promise<Empleado> {
+    const { data } = await apiClient.get<Empleado>(`/empleados/${sabUsuarioId}`);
     return data;
   },
 
-  async crear(datos: DatosEmpleado & { passwordTemporal: string }): Promise<Empleado> {
-    const { data } = await apiClient.post<Empleado>('/empleados', datos);
-    return data;
+  async desbloquear(sabUsuarioId: number): Promise<void> {
+    await apiClient.post(`/empleados/${sabUsuarioId}/desbloquear`);
   },
 
-  async actualizar(id: string, datos: DatosEmpleado): Promise<Empleado> {
-    const { data } = await apiClient.patch<Empleado>(`/empleados/${id}`, datos);
-    return data;
-  },
-
-  async cambiarFoto(id: string, foto: File): Promise<Empleado> {
-    const formulario = new FormData();
-    formulario.append('foto', foto);
-    const { data } = await apiClient.put<Empleado>(`/empleados/${id}/foto`, formulario);
-    return data;
-  },
-
-  async quitarFoto(id: string): Promise<Empleado> {
-    const { data } = await apiClient.delete<Empleado>(`/empleados/${id}/foto`);
-    return data;
-  },
-
-  async restablecerPassword(usuarioId: string, passwordTemporal: string): Promise<void> {
-    await apiClient.post(`/usuarios/${usuarioId}/restablecer-password`, { passwordTemporal });
-  },
-
-  async cambiarEstado(usuarioId: string, activo: boolean): Promise<void> {
-    await apiClient.post(`/usuarios/${usuarioId}/${activo ? 'activar' : 'desactivar'}`);
-  },
-
-  async desbloquear(usuarioId: string): Promise<void> {
-    await apiClient.post(`/usuarios/${usuarioId}/desbloquear`);
-  },
-
-  async cursosAsignables(id: string, search: string, limit: number): Promise<Paginado<CursoAsignable>> {
-    const { data } = await apiClient.get<Paginado<CursoAsignable>>(`/empleados/${id}/cursos-asignables`, {
+  async cursosAsignables(sabUsuarioId: number, search: string, limit: number): Promise<Paginado<CursoAsignable>> {
+    const { data } = await apiClient.get<Paginado<CursoAsignable>>(`/empleados/${sabUsuarioId}/cursos-asignables`, {
       params: { limit, search: search || undefined },
     });
     return data;
   },
 
-  // Un destino de empleado en cada curso, todos o ninguno
-  async asignarCursos(id: string, cursoIds: string[], diasParaCompletar?: number): Promise<void> {
-    await apiClient.post(`/empleados/${id}/cursos`, { cursoIds, diasParaCompletar });
+  //un destino de empleado en cada curso, todos o ninguno
+  async asignarCursos(sabUsuarioId: number, cursoIds: string[], diasParaCompletar?: number): Promise<void> {
+    await apiClient.post(`/empleados/${sabUsuarioId}/cursos`, { cursoIds, diasParaCompletar });
   },
 };

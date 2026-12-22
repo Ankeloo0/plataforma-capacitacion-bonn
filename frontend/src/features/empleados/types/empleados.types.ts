@@ -1,39 +1,24 @@
-import type { Auditoria } from '../../../types/api.types';
+import type { ReferenciaSab, Rol } from '../../auth/types/auth.types';
 
-interface Referencia {
-  id: string;
-  nombre: string;
-}
-
-// `id` es el del empleado; `usuarioId` se usa para activar, desactivar, desbloquear y restablecer
-export interface Empleado extends Auditoria {
-  id: string;
-  usuarioId: string;
+//los datos personales y laborales son los de SAB; foto, bloqueo y ultimo acceso, de la plataforma
+export interface Empleado {
+  sabUsuarioId: number;
   numeroEmpleado: string;
   fechaIngreso: string;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;
   fotoUrl: string | null;
+  //administrador e instructor tambien son personas de SAB y toman cursos
+  rol: Exclude<Rol, 'SUPERUSUARIO'>;
   activo: boolean;
   bloqueadoHasta: string | null;
-  debeCambiarPassword: boolean;
   ultimoAccesoEn: string | null;
-  puesto: Referencia;
-  area: Referencia;
-  sucursal: Referencia & { activo: boolean };
-  empresa: Referencia;
-  marca: Referencia;
-}
-
-export interface DatosEmpleado {
-  sucursalId: string;
-  numeroEmpleado: string;
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno: string | null;
-  puestoId: string;
-  fechaIngreso: string;
+  puesto: ReferenciaSab | null;
+  area: ReferenciaSab | null;
+  sucursal: ReferenciaSab;
+  empresa: ReferenciaSab;
+  marca: ReferenciaSab;
 }
 
 export interface FiltrosEmpleados {
@@ -42,10 +27,11 @@ export interface FiltrosEmpleados {
   search: string;
   areaId: string;
   puestoId: string;
+  rol: 'todos' | Empleado['rol'];
   activo: 'todos' | 'true' | 'false';
 }
 
-// Un curso publicado que se puede asignar al empleado; asignado = ya le llega por algun destino
+//un curso publicado que se puede asignar al empleado; asignado = ya le llega por algun destino
 export interface CursoAsignable {
   id: string;
   titulo: string;

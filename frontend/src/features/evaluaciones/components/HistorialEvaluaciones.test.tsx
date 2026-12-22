@@ -28,7 +28,7 @@ describe('Historial de evaluaciones en la ficha del empleado', () => {
         intento({ calificacion: 40, aprobado: false }),
       ]),
     );
-    render(<HistorialEvaluaciones empleadoId="em1" />);
+    render(<HistorialEvaluaciones sabUsuarioId={501} />);
 
     const [, abierto, aprobado, reprobado] = await screen.findAllByRole('row');
     expect(within(abierto).getByText('Seguridad · Evaluación final')).toBeInTheDocument();
@@ -42,14 +42,14 @@ describe('Historial de evaluaciones en la ficha del empleado', () => {
 
   it('pide la página siguiente', async () => {
     const pedir = vi.spyOn(intentosService, 'historial').mockResolvedValue(pagina([intento()], 12));
-    render(<HistorialEvaluaciones empleadoId="em1" />);
+    render(<HistorialEvaluaciones sabUsuarioId={501} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Página siguiente' }));
-    await waitFor(() => expect(pedir).toHaveBeenLastCalledWith('em1', 2, 10));
+    await waitFor(() => expect(pedir).toHaveBeenLastCalledWith(501, 2, 10));
   });
 
   it('sin intentos lo dice; si falla, deja reintentar', async () => {
     const pedir = vi.spyOn(intentosService, 'historial').mockRejectedValueOnce({ statusCode: 500, message: 'Ocurrió un error.' }).mockResolvedValue(pagina([]));
-    render(<HistorialEvaluaciones empleadoId="em1" />);
+    render(<HistorialEvaluaciones sabUsuarioId={501} />);
     expect(await screen.findByText('Ocurrió un error.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Todavía no presenta evaluaciones.')).toBeInTheDocument();

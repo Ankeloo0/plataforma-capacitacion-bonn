@@ -20,6 +20,11 @@ export interface ReferenciaSab {
   nombre: string;
 }
 
+//de un catalogo de SAB, con lo inactivo marcado
+export interface ElementoSab extends ReferenciaSab {
+  activo: boolean;
+}
+
 export interface SucursalResumen extends ReferenciaSab {
   empresa: ReferenciaSab;
   marca: ReferenciaSab;

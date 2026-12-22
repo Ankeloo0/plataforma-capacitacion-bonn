@@ -13,10 +13,10 @@ import { certificadosService } from '../services/certificados.service';
 import { DescargarCertificado } from './DescargarCertificado';
 
 // En la ficha del empleado; tambien los de cursos que ya no recibe
-export function CertificadosEmpleado({ empleadoId }: { empleadoId: string }) {
+export function CertificadosEmpleado({ sabUsuarioId }: { sabUsuarioId: number }) {
   const [{ page, limit }, setPaginacion] = useState({ page: 1, limit: 10 });
   const certificados = useConsulta(
-    useCallback(() => certificadosService.listar({ page, limit, search: '', empleadoId }), [empleadoId, page, limit]),
+    useCallback(() => certificadosService.listar({ page, limit, search: '', sabUsuarioId }), [sabUsuarioId, page, limit]),
   );
   const datos = certificados.datos;
 

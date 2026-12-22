@@ -15,9 +15,9 @@ import type { IntentoDelHistorial } from '../types/intentos.types';
 import { calificacion } from '../utils/evaluacion';
 
 // En la ficha del empleado: todos sus intentos, del mas reciente al mas antiguo
-export function HistorialEvaluaciones({ empleadoId }: { empleadoId: string }) {
+export function HistorialEvaluaciones({ sabUsuarioId }: { sabUsuarioId: number }) {
   const [{ page, limit }, setPaginacion] = useState({ page: 1, limit: 10 });
-  const historial = useConsulta(useCallback(() => intentosService.historial(empleadoId, page, limit), [empleadoId, page, limit]));
+  const historial = useConsulta(useCallback(() => intentosService.historial(sabUsuarioId, page, limit), [sabUsuarioId, page, limit]));
   const datos = historial.datos;
 
   return (

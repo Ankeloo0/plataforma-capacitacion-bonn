@@ -10,8 +10,8 @@ import { empleadosService } from '../services/empleados.service';
 import styles from './ResumenCapacitacion.module.css';
 
 //la ficha muestra su avance en lugar de filtrar el dashboard por empleado
-export function ResumenCapacitacion({ empleadoId }: { empleadoId: string }) {
-  const resumen = useConsulta(useCallback(() => empleadosService.resumen(empleadoId), [empleadoId]));
+export function ResumenCapacitacion({ sabUsuarioId }: { sabUsuarioId: number }) {
+  const resumen = useConsulta(useCallback(() => empleadosService.resumen(sabUsuarioId), [sabUsuarioId]));
   const datos = resumen.datos;
 
   return (
