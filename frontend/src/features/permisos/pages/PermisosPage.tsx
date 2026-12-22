@@ -13,7 +13,7 @@ import { useConsulta, type Consulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import type { Permiso } from '../../auth/types/auth.types';
 import { permisosService } from '../services/permisos.service';
-import type { DescripcionPermiso, GrupoPermisos, PermisosPersona, PersonaPermisos } from '../types/permisos.types';
+import type { CatalogoPermisos, DescripcionPermiso, GrupoPermisos, PermisosPersona, PersonaPermisos } from '../types/permisos.types';
 import styles from './PermisosPage.module.css';
 
 const GRUPOS: { grupo: GrupoPermisos; titulo: string }[] = [
@@ -92,7 +92,6 @@ export function PermisosPage() {
   const datos = acceso.datos;
   const conPermisos = datos?.rol === 'ADMIN' || datos?.rol === 'INSTRUCTOR';
   const esInstructor = datos?.rol === 'INSTRUCTOR';
-  const posibles = catalogo.datos?.permisos.filter((p) => !esInstructor || catalogo.datos?.permisosInstructor.includes(p.permiso)) ?? [];
 
   return (
     <>
@@ -133,69 +132,27 @@ export function PermisosPage() {
 
       {datos && conPermisos && permisos && catalogo.datos && (
         <div className={styles.contenido}>
-          <section aria-labelledby="titulo-permisos" className={styles.seccion}>
-            <div className={styles.seccionEncabezado}>
-              <h2 id="titulo-permisos" className={pagina.seccionTitulo}>
-                ¿Qué puede hacer?
-              </h2>
-              {!esInstructor && (
-                <div className={styles.plantillas} role="group" aria-label="Plantillas de permisos">
-                  <span className={styles.plantillasEtiqueta}>Plantillas:</span>
-                  {catalogo.datos.plantillas.map((plantilla) => (
-                    <Button key={plantilla.clave} variante="secundario" tamano="compacto" onClick={() => cambiar(plantilla.permisos)}>
-                      {plantilla.nombre}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <p className={styles.ayuda}>
-              {esInstructor
-                ? 'Un instructor crea cursos y da seguimiento: estos son los únicos permisos que puede tener.'
-                : 'Una plantilla marca varias casillas a la vez; después puedes ajustarlas una por una.'}
-            </p>
-
-            {permisos.length === 0 && <Alerta tono="info">Esta persona no puede hacer nada todavía. Marca al menos un permiso.</Alerta>}
-
-            <div className={styles.grupos}>
-              {GRUPOS.map(({ grupo, titulo }) => {
-                const delGrupo = posibles.filter((p) => p.grupo === grupo);
-                if (delGrupo.length === 0) return null;
-                return (
-                  <GrupoCasillas key={grupo} titulo={titulo}>
-                    {delGrupo.map((p) => (
-                      <CasillaPermiso key={p.permiso} permiso={p} marcado={permisos.includes(p.permiso)} alCambiar={() => alternar(p.permiso)} />
-                    ))}
-                  </GrupoCasillas>
-                );
-              })}
-            </div>
-          </section>
+          <CasillasPermisos
+            catalogo={catalogo.datos}
+            esInstructor={esInstructor}
+            permisos={permisos}
+            alUsarPlantilla={cambiar}
+            alAlternar={alternar}
+          />
 
           <SucursalesDeSab acceso={datos} />
         </div>
       )}
 
       {datos && conPermisos && permisos && (
-        <div className={styles.barra} role="region" aria-label="Guardar cambios">
-          <p className={`cifras-tabulares ${styles.resumen}`}>
-            {permisos.length} {permisos.length === 1 ? 'permiso' : 'permisos'}
-            {hayCambios && <span className={styles.pendiente}> · Cambios sin guardar</span>}
-          </p>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-          <div className={styles.barraAcciones}>
-            <Button variante="secundario" disabled={!hayCambios || guardando} motivoDeshabilitado="No hay cambios" onClick={() => setCambios(null)}>
-              Descartar
-            </Button>
-            <Button disabled={!hayCambios} motivoDeshabilitado="No hay cambios" cargando={guardando} textoCargando="Guardando…" onClick={guardar}>
-              Guardar cambios
-            </Button>
-          </div>
-        </div>
+        <BarraGuardar
+          total={permisos.length}
+          hayCambios={hayCambios}
+          guardando={guardando}
+          error={error}
+          alDescartar={() => setCambios(null)}
+          alGuardar={guardar}
+        />
       )}
 
       <Dialogo
@@ -209,6 +166,101 @@ export function PermisosPage() {
         <p>Los cambios en los permisos de esta persona se perderán.</p>
       </Dialogo>
     </>
+  );
+}
+
+//las casillas por grupo; el instructor solo ve los permisos que su rol admite
+function CasillasPermisos({
+  catalogo,
+  esInstructor,
+  permisos,
+  alUsarPlantilla,
+  alAlternar,
+}: {
+  catalogo: CatalogoPermisos;
+  esInstructor: boolean;
+  permisos: Permiso[];
+  alUsarPlantilla: (permisos: Permiso[]) => void;
+  alAlternar: (permiso: Permiso) => void;
+}) {
+  const posibles = catalogo.permisos.filter((p) => !esInstructor || catalogo.permisosInstructor.includes(p.permiso));
+  return (
+    <section aria-labelledby="titulo-permisos" className={styles.seccion}>
+      <div className={styles.seccionEncabezado}>
+        <h2 id="titulo-permisos" className={pagina.seccionTitulo}>
+          ¿Qué puede hacer?
+        </h2>
+        {!esInstructor && (
+          <div className={styles.plantillas} role="group" aria-label="Plantillas de permisos">
+            <span className={styles.plantillasEtiqueta}>Plantillas:</span>
+            {catalogo.plantillas.map((plantilla) => (
+              <Button key={plantilla.clave} variante="secundario" tamano="compacto" onClick={() => alUsarPlantilla(plantilla.permisos)}>
+                {plantilla.nombre}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className={styles.ayuda}>
+        {esInstructor
+          ? 'Un instructor crea cursos y da seguimiento: estos son los únicos permisos que puede tener.'
+          : 'Una plantilla marca varias casillas a la vez; después puedes ajustarlas una por una.'}
+      </p>
+
+      {permisos.length === 0 && <Alerta tono="info">Esta persona no puede hacer nada todavía. Marca al menos un permiso.</Alerta>}
+
+      <div className={styles.grupos}>
+        {GRUPOS.map(({ grupo, titulo }) => {
+          const delGrupo = posibles.filter((p) => p.grupo === grupo);
+          if (delGrupo.length === 0) return null;
+          return (
+            <GrupoCasillas key={grupo} titulo={titulo}>
+              {delGrupo.map((p) => (
+                <CasillaPermiso key={p.permiso} permiso={p} marcado={permisos.includes(p.permiso)} alCambiar={() => alAlternar(p.permiso)} />
+              ))}
+            </GrupoCasillas>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function BarraGuardar({
+  total,
+  hayCambios,
+  guardando,
+  error,
+  alDescartar,
+  alGuardar,
+}: {
+  total: number;
+  hayCambios: boolean;
+  guardando: boolean;
+  error: string | null;
+  alDescartar: () => void;
+  alGuardar: () => void;
+}) {
+  return (
+    <div className={styles.barra} role="region" aria-label="Guardar cambios">
+      <p className={`cifras-tabulares ${styles.resumen}`}>
+        {total} {total === 1 ? 'permiso' : 'permisos'}
+        {hayCambios && <span className={styles.pendiente}> · Cambios sin guardar</span>}
+      </p>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      <div className={styles.barraAcciones}>
+        <Button variante="secundario" disabled={!hayCambios || guardando} motivoDeshabilitado="No hay cambios" onClick={alDescartar}>
+          Descartar
+        </Button>
+        <Button disabled={!hayCambios} motivoDeshabilitado="No hay cambios" cargando={guardando} textoCargando="Guardando…" onClick={alGuardar}>
+          Guardar cambios
+        </Button>
+      </div>
+    </div>
   );
 }
 
