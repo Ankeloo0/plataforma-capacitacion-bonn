@@ -12,6 +12,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   // Compacto (32 px) en tablas - normal (40 px) - grande (48 px) en el inicio de sesion.
   tamano?: TamanoBoton;
   icono?: LucideIcon;
+  //el icono va despues del texto, como una flecha de avanzar
+  iconoAlFinal?: boolean;
   // Muestra el indicador y `textoCargando`; el boton no se puede volver a presionar.
   cargando?: boolean;
   // Texto mientras carga, con la accion en curso: "Guardando...".
@@ -28,6 +30,7 @@ export function Button({
   variante = 'primario',
   tamano = 'normal',
   icono: Icono,
+  iconoAlFinal = false,
   cargando = false,
   textoCargando,
   motivoDeshabilitado,
@@ -64,9 +67,10 @@ export function Button({
       {cargando ? (
         <LoaderCircle className={styles.indicador} size={18} strokeWidth={2} aria-hidden="true" />
       ) : (
-        Icono && <Icono size={20} strokeWidth={1.75} aria-hidden="true" />
+        Icono && !iconoAlFinal && <Icono size={20} strokeWidth={1.75} aria-hidden="true" />
       )}
       <span>{cargando && textoCargando ? textoCargando : children}</span>
+      {!cargando && Icono && iconoAlFinal && <Icono size={20} strokeWidth={1.75} aria-hidden="true" />}
     </button>
   );
 }

@@ -1,36 +1,38 @@
-import { Award, GraduationCap, ShieldCheck, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { LogoPlataforma } from '../components/ui/LogoPlataforma';
 import styles from './AuthLayout.module.css';
 
 //solo lo que la plataforma ya hace
-const FUNCIONES: { icono: LucideIcon; titulo: string; texto: string }[] = [
-  { icono: GraduationCap, titulo: 'Cursos y evaluaciones', texto: 'Aprende a tu ritmo desde cualquier sucursal.' },
-  { icono: Award, titulo: 'Certificados', texto: 'Descarga tu certificado al aprobar cada curso.' },
-  { icono: ShieldCheck, titulo: 'Cumplimiento al día', texto: 'Sigue tus capacitaciones obligatorias y sus fechas.' },
+const FUNCIONES: { titulo: string; texto: string }[] = [
+  { titulo: 'Cursos y evaluaciones', texto: 'A tu ritmo, desde cualquier sucursal.' },
+  { titulo: 'Certificados', texto: 'Al aprobar la evaluación final.' },
+  { titulo: 'Cumplimiento', texto: 'Obligatorios y fechas límite al día.' },
 ];
 
-// Inicio de sesion y cambio de contrasena: marca en azul noche a la izquierda, tarjeta de acceso a la derecha
+function Marca({ claro = false }: { claro?: boolean }) {
+  return (
+    <div className={`${styles.marcaLogo} ${claro ? styles.marcaLogoClaro : ''}`}>
+      <span className={styles.monograma} aria-hidden="true">
+        C
+      </span>
+      <span className={styles.nombre}>Cursos</span>
+    </div>
+  );
+}
+
+//inicio de sesion: marca en azul marino a la izquierda, formulario sobre blanco a la derecha
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className={styles.pantalla}>
       <aside className={styles.marca} aria-label="Acerca de la plataforma">
-        <LogoPlataforma variante="completa" tono="blanco" alto={56} />
+        <Marca />
 
         <div className={styles.mensaje}>
-          <p className={styles.titular}>Plataforma de capacitación</p>
-          <p className={styles.bajada}>Cursos, evaluaciones y certificados de todas las sucursales.</p>
-
+          <p className={styles.titular}>La capacitación de todas las sucursales, en un solo lugar.</p>
           <ul className={styles.funciones}>
-            {FUNCIONES.map(({ icono: Icono, titulo, texto }) => (
-              <li key={titulo} className={styles.funcion}>
-                <span className={styles.funcionIcono}>
-                  <Icono size={22} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span>
-                  <span className={styles.funcionTitulo}>{titulo}</span>
-                  <span className={styles.funcionTexto}>{texto}</span>
-                </span>
+            {FUNCIONES.map(({ titulo, texto }) => (
+              <li key={titulo}>
+                <span className={styles.funcionTitulo}>{titulo}</span>
+                <span className={styles.funcionTexto}>{texto}</span>
               </li>
             ))}
           </ul>
@@ -38,8 +40,10 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <main className={styles.acceso}>
-        <LogoPlataforma variante="completa" alto={48} className={styles.logoMovil} />
-        <div className={styles.tarjeta}>{children}</div>
+        <div className={styles.logoMovil}>
+          <Marca claro />
+        </div>
+        <div className={styles.contenido}>{children}</div>
       </main>
     </div>
   );

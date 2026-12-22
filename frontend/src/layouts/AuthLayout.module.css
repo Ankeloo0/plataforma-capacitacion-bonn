@@ -1,156 +1,156 @@
+/* esquinas casi rectas en todo el acceso: los campos y el boton toman estos radios */
 .pantalla {
+  --radio-sm: 2px;
+  --radio-md: 2px;
+  --radio-pildora: 2px;
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100dvh;
-  background: var(--lienzo);
+  background: var(--fondo);
 }
 
-/* ── Marca: azul noche con reticula y dos aros tenues ── */
+/* ── Marca: azul marino con una reticula fina que se desvanece hacia abajo ── */
 .marca {
   position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: var(--esp-16);
   overflow: hidden;
-  padding: var(--esp-12) var(--esp-16);
-  background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
+  padding: var(--esp-16);
+  background: linear-gradient(180deg, var(--noche-900) 0%, var(--noche-950) 100%);
   color: var(--sobre-noche-texto);
 }
 
-.marca::before,
-.marca::after {
+.marca::before {
   content: '';
   position: absolute;
-  border: 1px solid var(--sobre-noche-linea);
-  border-radius: 50%;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 70%);
   pointer-events: none;
 }
 
-.marca::before {
-  top: -18%;
-  right: -22%;
-  width: 70%;
-  aspect-ratio: 1;
+.marca > * {
+  position: relative;
 }
 
-.marca::after {
-  bottom: -30%;
-  left: -18%;
-  width: 55%;
-  aspect-ratio: 1;
+.marcaLogo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.monograma {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--dorado);
+  color: var(--dorado);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.nombre {
+  color: var(--fondo);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.marcaLogoClaro .monograma {
+  border-color: var(--dorado-texto);
+  color: var(--dorado-texto);
+}
+
+.marcaLogoClaro .nombre {
+  color: var(--noche-900);
 }
 
 .mensaje {
-  position: relative;
   display: flex;
-  flex: 1;
   flex-direction: column;
-  justify-content: center;
-  gap: var(--esp-6);
-  max-width: 34rem;
+  gap: var(--esp-12);
+  max-width: 36rem;
 }
 
+/* una linea dorada corta anuncia el titular */
 .titular {
-  font-family: var(--fuente-marca);
-  font-size: clamp(2.5rem, 3.6vw, 3.5rem);
-  font-weight: 500;
+  font-size: clamp(2.25rem, 1.4rem + 2.2vw, 3.25rem);
+  font-weight: 600;
   line-height: 1.08;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.03em;
   color: var(--fondo);
   text-wrap: balance;
 }
 
-.bajada {
-  max-width: 30rem;
-  color: var(--sobre-noche-suave);
-  font-size: var(--texto-lg);
-  line-height: 1.5;
-  text-wrap: pretty;
+.titular::before {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 2px;
+  margin-bottom: var(--esp-8);
+  background: var(--dorado);
 }
 
 .funciones {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
-  margin: var(--esp-4) 0 0;
-  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-6);
+  margin: 0;
+  padding: var(--esp-6) 0 0;
+  border-top: 1px solid var(--sobre-noche-linea);
   list-style: none;
-}
-
-.funcion {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-4);
-  padding: var(--esp-4) var(--esp-5);
-  border: 1px solid var(--sobre-noche-linea);
-  border-radius: var(--radio-lg);
-  background: var(--sobre-noche-velo);
-}
-
-.funcionIcono {
-  display: inline-grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--sobre-noche-velo);
-  color: var(--dorado);
 }
 
 .funcionTitulo {
   display: block;
   color: var(--fondo);
+  font-size: var(--texto-sm);
   font-weight: 600;
 }
 
 .funcionTexto {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--esp-1);
   color: var(--sobre-noche-suave);
   font-size: var(--texto-sm);
+  line-height: 1.45;
 }
 
-/* ── Acceso: fondo claro con brillo calido y tarjeta blanca ── */
+/* ── Acceso: blanco plano, sin tarjeta ── */
 .acceso {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: var(--esp-12) var(--esp-10);
-  background: var(--lienzo-brillo), var(--lienzo);
 }
 
-.tarjeta {
+.contenido {
   width: 100%;
-  max-width: 520px;
-  padding: var(--esp-12);
-  border: 1px solid var(--borde-tarjeta);
-  border-radius: var(--radio-xl);
-  background: var(--fondo);
-  box-shadow: var(--sombra-tarjeta);
+  max-width: 440px;
 }
 
 /* el logotipo solo aparece aqui cuando se oculta la marca */
-.acceso .logoMovil {
+.logoMovil {
   display: none;
 }
 
 @media (max-width: 1279px) {
   .marca {
-    padding: var(--esp-10);
-  }
-
-  .acceso {
-    padding: var(--esp-10) var(--esp-6);
-  }
-
-  .tarjeta {
-    padding: var(--esp-10);
+    padding: var(--esp-12);
   }
 }
 
-/* en tableta la marca se queda con el mensaje y suelta las tarjetas */
+/* en tableta el titular se queda solo */
 @media (max-width: 1023px) {
   .funciones {
     display: none;
@@ -168,17 +168,12 @@
 
   .acceso {
     justify-content: flex-start;
-    gap: var(--esp-8);
-    padding: var(--esp-10) var(--esp-4) var(--esp-12);
+    gap: var(--esp-12);
+    padding: var(--esp-8) var(--esp-6) var(--esp-12);
   }
 
-  .acceso .logoMovil {
-    display: flex;
+  .logoMovil {
+    display: block;
     align-self: flex-start;
-  }
-
-  .tarjeta {
-    padding: var(--esp-8) var(--esp-6);
-    border-radius: var(--radio-lg);
   }
 }

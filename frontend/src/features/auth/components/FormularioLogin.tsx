@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, IdCard, LockKeyhole, LogIn } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -116,7 +116,6 @@ function Campos({ empresas, alEntrar }: { empresas: ReferenciaSab[]; alEntrar: (
       <Select
         etiqueta="Empresa"
         textoVacio="Elige tu empresa"
-        icono={Building2}
         opciones={empresas.map((e) => ({ valor: String(e.id), etiqueta: e.nombre }))}
         error={errors.empresaId?.message}
         {...register('empresaId')}
@@ -128,21 +127,19 @@ function Campos({ empresas, alEntrar }: { empresas: ReferenciaSab[]; alEntrar: (
         autoCorrect="off"
         spellCheck={false}
         placeholder="p. ej. 1024"
-        icono={IdCard}
         error={errors.numeroEmpleado?.message}
         {...register('numeroEmpleado')}
       />
       <PasswordInput
         etiqueta="Contraseña"
         autoComplete="current-password"
-        icono={LockKeyhole}
         error={errors.password?.message}
         {...register('password')}
       />
 
       {errorServidor && <Alerta>{errorServidor}</Alerta>}
 
-      <Button type="submit" tamano="grande" icono={LogIn} cargando={isSubmitting} textoCargando="Ingresando…" className={styles.ingresar}>
+      <Button type="submit" tamano="grande" icono={ArrowRight} iconoAlFinal cargando={isSubmitting} textoCargando="Ingresando…" className={styles.ingresar}>
         Ingresar
       </Button>
     </form>

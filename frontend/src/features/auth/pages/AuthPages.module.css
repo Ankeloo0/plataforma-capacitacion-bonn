@@ -1,40 +1,17 @@
-/* versalitas azules con una linea dorada delante */
-.etiqueta {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-3);
-  margin-bottom: var(--esp-4);
-  color: var(--color-marca);
-  font-size: var(--texto-xs);
-  font-weight: 600;
-  letter-spacing: var(--espaciado-versalitas-amplio);
-  text-transform: uppercase;
-}
-
-.etiqueta::before {
-  content: '';
-  width: 32px;
-  height: 1.5px;
-  background: var(--dorado);
-}
-
 .titulo {
-  font-family: var(--fuente-marca);
-  font-size: var(--titulo-marca);
-  font-weight: 500;
+  font-size: 2.5rem;
+  font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.01em;
-  color: var(--texto);
+  letter-spacing: -0.03em;
+  color: var(--noche-900);
   text-wrap: balance;
-}
-
-.titulo em {
-  color: var(--color-marca);
 }
 
 .bajada {
   margin-top: var(--esp-3);
   color: var(--texto-secundario);
+  font-size: var(--texto-lg);
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
@@ -51,8 +28,28 @@
   gap: var(--esp-3);
 }
 
+/* boton azul marino, ancho completo, texto a la izquierda y flecha a la derecha */
 .formulario .ingresar {
+  justify-content: space-between;
   width: 100%;
+  height: 52px;
+  margin-top: var(--esp-2);
+  padding: 0 var(--esp-6);
+  background: var(--noche-900);
+  box-shadow: none;
+}
+
+.formulario .ingresar:not([aria-disabled]):hover,
+.formulario .ingresar:not([aria-disabled]):active {
+  background: var(--noche-700);
+}
+
+.formulario .ingresar svg {
+  transition: transform var(--dur-rapida) var(--curva-salida);
+}
+
+.formulario .ingresar:not([aria-disabled]):hover svg {
+  transform: translateX(3px);
 }
 
 .acciones {
@@ -64,15 +61,28 @@
 }
 
 .nota {
-  margin-top: var(--esp-8);
+  margin-top: var(--esp-10);
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--borde-suave);
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .nota strong {
+  color: var(--texto);
   font-weight: 600;
 }
 
 @media (max-width: 639px) {
   .titulo {
-    font-size: var(--titulo-pagina);
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .formulario .ingresar svg {
+    transition: none;
   }
 }

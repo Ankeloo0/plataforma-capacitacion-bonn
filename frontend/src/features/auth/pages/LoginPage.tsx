@@ -1,6 +1,4 @@
-import { LockKeyhole } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
-import { Alerta } from '../../../components/ui/Alerta';
 import { AuthLayout } from '../../../layouts/AuthLayout';
 import { rutaInicio } from '../../../utils/rutas';
 import { FormularioLogin } from '../components/FormularioLogin';
@@ -19,19 +17,14 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <p className={styles.etiqueta}>Iniciar sesión</p>
-      <h1 className={styles.titulo}>
-        Te damos la <em>bienvenida</em>
-      </h1>
+      <h1 className={styles.titulo}>Iniciar sesión</h1>
       <p className={styles.bajada}>Ingresa con tu empresa, tu número de empleado y la misma contraseña que usas en SAB.</p>
 
       <FormularioLogin alEntrar={alEntrar} />
 
-      <div className={styles.nota}>
-        <Alerta tono="nota" icono={LockKeyhole}>
-          <strong>¿Olvidaste tu contraseña?</strong> Es la de SAB: pide ayuda al área de sistemas de tu empresa.
-        </Alerta>
-      </div>
+      <p className={styles.nota}>
+        <strong>¿Olvidaste tu contraseña?</strong> Es la de SAB: pide ayuda al área de sistemas de tu empresa.
+      </p>
     </AuthLayout>
   );
 }
