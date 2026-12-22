@@ -1,9 +1,4 @@
-/* esquinas casi rectas en todo el acceso: los campos y el boton toman estos radios */
 .pantalla {
-  --radio-sm: 2px;
-  --radio-md: 2px;
-  --radio-pildora: 2px;
-
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100dvh;

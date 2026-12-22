@@ -38,8 +38,8 @@
   --crema-borde: #ecd9ad;
   --crema-texto: #5c4310;
   --avance-degradado: linear-gradient(90deg, var(--noche-700), var(--azul-cielo));
-  /* boton primario (blanco 6.4:1 en su extremo claro) */
-  --boton-degradado: linear-gradient(90deg, var(--color-marca), var(--noche-600));
+  /* boton primario: azul marino solido */
+  --boton-degradado: var(--noche-900);
   /* brillo calido arriba a la izquierda y frio a la derecha, sobre el lienzo del panel y del acceso */
   --lienzo-brillo: radial-gradient(60% 55% at 15% 0%, rgb(247 233 204 / 0.95), transparent 72%),
     radial-gradient(60% 65% at 100% 0%, rgb(74 143 212 / 0.26), transparent 72%);
@@ -81,7 +81,8 @@
 
   /* Tipografía */
   --fuente-interfaz: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --fuente-marca: 'Spectral', Georgia, 'Times New Roman', serif;
+  /* titulos y cifras: la misma sans de la interfaz, mas gruesa */
+  --fuente-marca: var(--fuente-interfaz);
   --texto-xs: 0.75rem;  --texto-sm: 0.875rem; --texto-base: 1rem; --texto-lg: 1.125rem;
   --texto-xl: 1.375rem; --texto-2xl: 1.75rem; --texto-3xl: 2.125rem;
   --titulo-pagina: 2.5rem; --titulo-marca: 3rem; --titulo-tarjeta: 1.75rem;
@@ -95,7 +96,8 @@
   --esp-8: 32px; --esp-10: 40px; --esp-12: 48px; --esp-16: 64px;
 
   /* Forma y profundidad */
-  --radio-pildora: 999px; --radio-xl: 28px; --radio-lg: 20px; --radio-md: 12px; --radio-sm: 6px;
+  /* esquinas casi rectas: estilo corporativo */
+  --radio-pildora: 2px; --radio-xl: 4px; --radio-lg: 4px; --radio-md: 2px; --radio-sm: 2px;
   --sombra-1: 0 1px 2px rgb(19 28 36 / 0.06), 0 2px 8px rgb(19 28 36 / 0.06);
   --sombra-2: 0 4px 12px rgb(19 28 36 / 0.08), 0 12px 32px rgb(19 28 36 / 0.10);
   /* tarjetas de contenido: sombra apenas visible, del color de la tinta noche */

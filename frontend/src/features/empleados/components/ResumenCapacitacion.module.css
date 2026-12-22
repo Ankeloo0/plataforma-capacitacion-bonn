@@ -19,7 +19,7 @@
 .titulo {
   font-family: var(--fuente-marca);
   font-size: var(--titulo-tarjeta);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -48,7 +48,7 @@
   color: var(--texto);
   font-family: var(--fuente-marca);
   font-size: var(--texto-2xl);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .vence {
@@ -81,7 +81,7 @@
   margin: var(--esp-1) 0 0;
   font-family: var(--fuente-marca);
   font-size: var(--texto-2xl);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* vencidos con algun caso: la cifra en rojo, la etiqueta ya dice que es una alerta */

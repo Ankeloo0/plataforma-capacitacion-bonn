@@ -39,7 +39,7 @@
 .titulo {
   font-family: var(--fuente-marca);
   font-size: var(--texto-xl);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }

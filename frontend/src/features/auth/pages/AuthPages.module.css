@@ -35,13 +35,6 @@
   height: 52px;
   margin-top: var(--esp-2);
   padding: 0 var(--esp-6);
-  background: var(--noche-900);
-  box-shadow: none;
-}
-
-.formulario .ingresar:not([aria-disabled]):hover,
-.formulario .ingresar:not([aria-disabled]):active {
-  background: var(--noche-700);
 }
 
 .formulario .ingresar svg {

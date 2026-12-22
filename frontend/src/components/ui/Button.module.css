@@ -47,12 +47,11 @@
 .primario {
   background: var(--boton-degradado);
   color: var(--fondo);
-  box-shadow: var(--sombra-boton);
 }
 
 .primario:not([aria-disabled]):hover,
 .primario:not([aria-disabled]):active {
-  background: var(--color-marca-hover);
+  background: var(--noche-700);
 }
 
 .secundario {

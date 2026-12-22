@@ -43,7 +43,7 @@
   margin-bottom: var(--esp-6);
   font-family: var(--fuente-marca);
   font-size: var(--titulo-tarjeta);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -147,12 +147,13 @@
   max-width: 18ch;
   font-family: var(--fuente-marca);
   font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.1;
   text-wrap: balance;
 }
 
 .nocheTitular em {
+  font-style: normal;
   color: var(--dorado-claro);
 }
 

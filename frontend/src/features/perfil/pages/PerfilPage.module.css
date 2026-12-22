@@ -27,7 +27,7 @@
 .nombre {
   font-family: var(--fuente-marca);
   font-size: var(--titulo-tarjeta);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -62,7 +62,7 @@
   margin-bottom: var(--esp-5);
   font-family: var(--fuente-marca);
   font-size: var(--titulo-tarjeta);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.15;
 }
 

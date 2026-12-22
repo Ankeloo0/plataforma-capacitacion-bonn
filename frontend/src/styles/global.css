@@ -47,19 +47,19 @@ textarea {
   caret-color: var(--color-marca);
 }
 
-/* Titulo de cada pagina: la voz editorial en serif */
-/* la palabra destacada del titulo (el nombre en "Hola, Ana") va en italica azul */
+/* la palabra destacada del titulo (el nombre en "Hola, Ana") va en azul, sin italica */
 .titulo-pagina em {
+  font-style: normal;
   color: var(--color-marca);
 }
 
 .titulo-pagina {
   font-family: var(--fuente-marca);
   font-size: clamp(2rem, 1.6rem + 1.2vw, var(--titulo-pagina));
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.015em;
-  color: var(--texto);
+  letter-spacing: -0.025em;
+  color: var(--noche-900);
   text-wrap: balance;
 }
 
@@ -75,10 +75,10 @@ textarea {
   color: var(--texto-terciario);
 }
 
-/* Cifra protagonista: porcentajes y totales en la serif */
+/* Cifra protagonista: porcentajes y totales */
 .cifra-serif {
   font-family: var(--fuente-marca);
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
   line-height: 1;
