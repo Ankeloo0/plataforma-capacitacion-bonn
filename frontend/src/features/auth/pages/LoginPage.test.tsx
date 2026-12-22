@@ -5,8 +5,8 @@ import { authService } from '../services/auth.service';
 import { LoginPage } from './LoginPage';
 
 const EMPRESAS = [
-  { id: 'e1', nombre: 'Grupo Bonn' },
-  { id: 'e2', nombre: 'Grupo Bonn Dorada' },
+  { id: 1, nombre: 'Grupo Bonn' },
+  { id: 2, nombre: 'Grupo Bonn Dorada' },
 ];
 
 function abrir() {
@@ -15,7 +15,6 @@ function abrir() {
       { path: '/login', element: <LoginPage /> },
       { path: '/panel', element: <p>Panel admin</p> },
       { path: '/', element: <p>Inicio empleado</p> },
-      { path: '/cambiar-password', element: <p>Crear contraseña</p> },
     ],
     { initialEntries: ['/login'] },
   );
@@ -48,38 +47,45 @@ describe('LoginPage', () => {
     const llamada = vi.spyOn(authService, 'iniciarSesion').mockResolvedValue(perfil({ rol: 'EMPLEADO' }));
     abrir();
 
-    await llenar('e2', '1024', 'Clave2026');
+    await llenar('2', '1024', 'Clave2026');
 
     expect(await screen.findByText('Inicio empleado')).toBeInTheDocument();
-    expect(llamada).toHaveBeenCalledWith('e2', '1024', 'Clave2026');
+    expect(llamada).toHaveBeenCalledWith(2, '1024', 'Clave2026');
   });
 
   it('el administrador entra por el mismo formulario y llega al panel de su rol', async () => {
     const llamada = vi.spyOn(authService, 'iniciarSesion').mockResolvedValue(perfil({ rol: 'ADMIN' }));
     abrir();
 
-    await llenar('e1', 'A-100', 'Clave2026');
+    await llenar('1', '100', 'Clave2026');
 
     expect(await screen.findByText('Panel admin')).toBeInTheDocument();
-    expect(llamada).toHaveBeenCalledWith('e1', 'A-100', 'Clave2026');
+    expect(llamada).toHaveBeenCalledWith(1, '100', 'Clave2026');
   });
 
-  it('con contraseña temporal lleva a "Crea tu contraseña"', async () => {
-    vi.spyOn(authService, 'iniciarSesion').mockResolvedValue(perfil({ debeCambiarPassword: true }));
+  it('el número de empleado solo lleva números, como en SAB', async () => {
+    const llamada = vi.spyOn(authService, 'iniciarSesion');
     abrir();
-    await llenar('e1', '1', 'Temporal1');
-    expect(await screen.findByText('Crear contraseña')).toBeInTheDocument();
+    await llenar('1', 'A-100', 'Clave2026');
+    expect(await screen.findByText('El número de empleado solo lleva números.')).toBeInTheDocument();
+    expect(llamada).not.toHaveBeenCalled();
+  });
+
+  it('avisa que la contraseña es la de SAB', async () => {
+    abrir();
+    await screen.findByLabelText('Empresa');
+    expect(screen.getByText(/la misma contraseña que usas en SAB/)).toBeInTheDocument();
   });
 
   it('recuerda la empresa en el dispositivo para la próxima vez', async () => {
     vi.spyOn(authService, 'iniciarSesion').mockResolvedValue(perfil({ rol: 'EMPLEADO' }));
     abrir();
-    await llenar('e2', '1024', 'Clave2026');
+    await llenar('2', '1024', 'Clave2026');
     await screen.findByText('Inicio empleado');
 
     cleanup();
     abrir();
-    expect(await screen.findByLabelText('Empresa')).toHaveValue('e2');
+    expect(await screen.findByLabelText('Empresa')).toHaveValue('2');
   });
 
   it('pide la empresa, el número y la contraseña sin llamar a la API', async () => {
@@ -101,7 +107,7 @@ describe('LoginPage', () => {
       code: 'CREDENCIALES_INVALIDAS',
     });
     abrir();
-    await llenar('e1', '1024', 'Mala1234');
+    await llenar('1', '1024', 'Mala1234');
     expect(await screen.findByRole('alert')).toHaveTextContent('Empresa, número de empleado o contraseña incorrectos.');
   });
 

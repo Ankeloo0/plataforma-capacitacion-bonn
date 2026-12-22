@@ -1,37 +1,29 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { conSesion } from '../../../test/sesion';
-import { sucursalesService } from '../../empresas/services/sucursales.service';
-import type { Sucursal } from '../../empresas/types/empresas.types';
+import type { SucursalResumen } from '../../auth/types/auth.types';
+import { alcanceService } from '../services/alcance.service';
 import { TODAS, useSeleccionStore } from '../stores/seleccion.store';
 import { SelectorSucursales } from './SelectorSucursales';
 
-const sucursal = (id: string, nombre: string, empresa: [string, string], marca: [string, string]): Sucursal => ({
-  id,
-  nombre,
-  direccion: null,
-  activo: true,
-  empresa: { id: empresa[0], nombre: empresa[1], activo: true },
-  marca: { id: marca[0], nombre: marca[1] },
-  administradores: [],
-  empleadosActivos: 0,
-  creadoEn: '2026-01-01T00:00:00Z',
-  creadoPor: null,
-  actualizadoEn: '2026-01-01T00:00:00Z',
-  actualizadoPor: null,
-});
-
-const resumen = (id: string, nombre: string, empresa: [string, string] = ['e1', 'Grupo Bonn']) => ({
+const sucursal = (id: number, nombre: string, empresa: [number, string], marca: [number, string]): SucursalResumen => ({
   id,
   nombre,
   empresa: { id: empresa[0], nombre: empresa[1] },
-  marca: { id: 'm1', nombre: 'Volkswagen' },
+  marca: { id: marca[0], nombre: marca[1] },
+});
+
+const resumen = (id: number, nombre: string, empresa: [number, string] = [1, 'Grupo Bonn']) => ({
+  id,
+  nombre,
+  empresa: { id: empresa[0], nombre: empresa[1] },
+  marca: { id: 21, nombre: 'Volkswagen' },
 });
 
 function comoSuperusuario() {
   conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
-  vi.spyOn(sucursalesService, 'listarEnAlcance').mockResolvedValue([
-    sucursal('s1', 'VW Oaxaca', ['e1', 'Grupo Bonn'], ['m1', 'Volkswagen']),
-    sucursal('s2', 'Seat Dorada', ['e2', 'Bonn Dorada'], ['m2', 'Seat']),
+  vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([
+    sucursal(11, 'VW Oaxaca', [1, 'Grupo Bonn'], [21, 'Volkswagen']),
+    sucursal(12, 'Seat Dorada', [2, 'Bonn Dorada'], [22, 'Seat']),
   ]);
 }
 
@@ -61,7 +53,7 @@ describe('Selector de alcance de la barra superior', () => {
     expect(useSeleccionStore.getState().seleccion).toEqual(TODAS);
 
     fireEvent.click(aplicar);
-    expect(useSeleccionStore.getState().seleccion).toEqual({ tipo: 'MARCA', id: 'm2', nombre: 'Seat' });
+    expect(useSeleccionStore.getState().seleccion).toEqual({ tipo: 'MARCA', id: 22, nombre: 'Seat' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Alcance/ })).toHaveTextContent('Seat');
   });
@@ -92,7 +84,7 @@ describe('Selector de alcance de la barra superior', () => {
   });
 
   it('abre en la pestaña de lo elegido, con eso marcado', async () => {
-    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 's2', nombre: 'Seat Dorada' } });
+    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 12, nombre: 'Seat Dorada' } });
     comoSuperusuario();
     render(<SelectorSucursales />);
     const modal = await abrir();
@@ -101,7 +93,7 @@ describe('Selector de alcance de la barra superior', () => {
   });
 
   it('el administrador con varias sucursales solo ve las suyas, sin pestañas', async () => {
-    conSesion({ rol: 'ADMIN', sucursales: [resumen('s1', 'VW Oaxaca'), resumen('s2', 'VW Huatulco')] });
+    conSesion({ rol: 'ADMIN', sucursales: [resumen(11, 'VW Oaxaca'), resumen(12, 'VW Huatulco')] });
     render(<SelectorSucursales />);
     expect(await screen.findByRole('button', { name: /Alcance/ })).toHaveTextContent('Todas mis sucursales');
     const modal = await abrir();
@@ -110,15 +102,15 @@ describe('Selector de alcance de la barra superior', () => {
   });
 
   it('con una sola sucursal no hay selector: solo se dice cuál es', async () => {
-    conSesion({ rol: 'ADMIN', sucursales: [resumen('s1', 'VW Oaxaca')] });
+    conSesion({ rol: 'ADMIN', sucursales: [resumen(11, 'VW Oaxaca')] });
     render(<SelectorSucursales />);
     expect(await screen.findByText('VW Oaxaca · Grupo Bonn')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Alcance/ })).not.toBeInTheDocument();
   });
 
   it('si lo elegido ya no está entre sus opciones, vuelve a todas', async () => {
-    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 'otra', nombre: 'De otra sesión' } });
-    conSesion({ rol: 'ADMIN', sucursales: [resumen('s1', 'VW Oaxaca'), resumen('s2', 'VW Huatulco')] });
+    useSeleccionStore.setState({ seleccion: { tipo: 'SUCURSAL', id: 99, nombre: 'De otra sesión' } });
+    conSesion({ rol: 'ADMIN', sucursales: [resumen(11, 'VW Oaxaca'), resumen(12, 'VW Huatulco')] });
     render(<SelectorSucursales />);
     expect(await screen.findByRole('button', { name: /Alcance/ })).toHaveTextContent('Todas mis sucursales');
     expect(useSeleccionStore.getState().seleccion).toEqual(TODAS);

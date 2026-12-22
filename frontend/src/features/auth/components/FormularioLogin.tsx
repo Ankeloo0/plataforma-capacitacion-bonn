@@ -14,11 +14,15 @@ import type { ApiError } from '../../../services/api/client';
 import styles from '../pages/AuthPages.module.css';
 import { authService } from '../services/auth.service';
 import { useAuthStore } from '../stores/auth.store';
-import type { EmpresaLogin, Perfil } from '../types/auth.types';
+import type { Perfil, ReferenciaSab } from '../types/auth.types';
 
 const esquema = z.object({
   empresaId: z.string().min(1, 'Elige tu empresa.'),
-  numeroEmpleado: z.string().trim().min(1, 'Escribe tu número de empleado.'),
+  numeroEmpleado: z
+    .string()
+    .trim()
+    .min(1, 'Escribe tu número de empleado.')
+    .regex(/^\d{1,9}$/, 'El número de empleado solo lleva números.'),
   password: z.string().min(1, 'Escribe tu contraseña.'),
 });
 
@@ -44,7 +48,7 @@ function recordarEmpresa(id: string): void {
   }
 }
 
-// Para los tres roles. El numero de empleado solo es unico dentro de la empresa, por eso se pide la empresa
+// Para todos los roles, con los datos de SAB. El numero de empleado solo es unico dentro de la empresa, por eso se pide la empresa
 export function FormularioLogin({ alEntrar }: { alEntrar: (usuario: Perfil) => void }) {
   const empresas = useConsulta(authService.listarEmpresas);
 
@@ -70,7 +74,7 @@ export function FormularioLogin({ alEntrar }: { alEntrar: (usuario: Perfil) => v
   if (empresas.datos.length === 0) {
     return (
       <div className={styles.formulario}>
-        <Alerta tono="info">Todavía no hay empresas registradas. Pide ayuda al responsable de la plataforma.</Alerta>
+        <Alerta tono="info">No hay empresas activas en SAB. Pide ayuda al responsable de la plataforma.</Alerta>
       </div>
     );
   }
@@ -78,12 +82,13 @@ export function FormularioLogin({ alEntrar }: { alEntrar: (usuario: Perfil) => v
 }
 
 // Se monta con la lista ya cargada para que la empresa recordada quede elegida desde el inicio
-function Campos({ empresas, alEntrar }: { empresas: EmpresaLogin[]; alEntrar: (usuario: Perfil) => void }) {
+function Campos({ empresas, alEntrar }: { empresas: ReferenciaSab[]; alEntrar: (usuario: Perfil) => void }) {
   const iniciarSesion = useAuthStore((s) => s.iniciarSesion);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
   const recordada = empresaRecordada();
-  const inicial = empresas.some((e) => e.id === recordada) ? recordada : empresas.length === 1 ? empresas[0].id : '';
+  //el select trabaja con texto; el id de SAB se convierte al enviar
+  const inicial = empresas.some((e) => String(e.id) === recordada) ? recordada : empresas.length === 1 ? String(empresas[0].id) : '';
 
   const {
     register,
@@ -98,7 +103,7 @@ function Campos({ empresas, alEntrar }: { empresas: EmpresaLogin[]; alEntrar: (u
   async function enviar({ empresaId, numeroEmpleado, password }: Datos) {
     setErrorServidor(null);
     try {
-      const usuario = await iniciarSesion(empresaId, numeroEmpleado, password);
+      const usuario = await iniciarSesion(Number(empresaId), numeroEmpleado, password);
       recordarEmpresa(empresaId);
       alEntrar(usuario);
     } catch (error) {
@@ -112,7 +117,7 @@ function Campos({ empresas, alEntrar }: { empresas: EmpresaLogin[]; alEntrar: (u
         etiqueta="Empresa"
         textoVacio="Elige tu empresa"
         icono={Building2}
-        opciones={empresas.map((e) => ({ valor: e.id, etiqueta: e.nombre }))}
+        opciones={empresas.map((e) => ({ valor: String(e.id), etiqueta: e.nombre }))}
         error={errors.empresaId?.message}
         {...register('empresaId')}
       />

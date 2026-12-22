@@ -7,6 +7,6 @@ import { PantallaVerificando } from './ProtectedRoute';
 export function PublicOnlyRoute() {
   const { estado, usuario } = useAuthStore();
   if (estado === 'verificando') return <PantallaVerificando />;
-  if (usuario) return <Navigate to={usuario.debeCambiarPassword ? '/cambiar-password' : rutaInicio(usuario.rol)} replace />;
+  if (usuario) return <Navigate to={rutaInicio(usuario.rol)} replace />;
   return <Outlet />;
 }

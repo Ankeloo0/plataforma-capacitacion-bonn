@@ -98,32 +98,6 @@
   color: var(--texto-terciario);
 }
 
-/* Enlace con la forma del boton secundario (navega, por eso no es un button) */
-.enlaceBoton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-2);
-  height: 40px;
-  margin-top: var(--esp-5);
-  padding: 0 var(--esp-5);
-  border: 1.5px solid var(--color-marca);
-  border-radius: var(--radio-pildora);
-  background: var(--fondo);
-  color: var(--color-marca);
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color var(--dur-rapida) var(--curva-salida);
-}
-
-.enlaceBoton:hover {
-  background: var(--color-marca-tinte);
-}
-
-.enlaceBoton:focus-visible {
-  outline: 2px solid var(--color-marca);
-  outline-offset: 2px;
-}
-
 .cargando {
   display: flex;
   flex-direction: column;

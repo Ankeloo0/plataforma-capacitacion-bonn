@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useConsulta } from '../../../hooks/useConsulta';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import type { SucursalResumen } from '../../auth/types/auth.types';
-import { sucursalesService } from '../../empresas/services/sucursales.service';
+import { alcanceService } from '../services/alcance.service';
 import { TODAS, useSeleccionStore } from '../stores/seleccion.store';
 import { nombreDeSeleccion, seleccionVigente } from '../utils/alcance';
 import { ModalAlcance } from './ModalAlcance';
@@ -19,7 +19,7 @@ export function SelectorSucursales() {
 
   //el administrador ya trae sus sucursales en la sesion
   const cargar = useCallback(
-    (): Promise<SucursalResumen[]> => (esSuperusuario ? sucursalesService.listarEnAlcance() : Promise.resolve(usuario?.sucursales ?? [])),
+    (): Promise<SucursalResumen[]> => (esSuperusuario ? alcanceService.listarSucursales() : Promise.resolve(usuario?.sucursales ?? [])),
     [esSuperusuario, usuario?.sucursales],
   );
   const consulta = useConsulta(cargar);
@@ -80,3 +80,4 @@ function AlcanceUnico({ sucursal }: { sucursal: SucursalResumen }) {
     </div>
   );
 }
+

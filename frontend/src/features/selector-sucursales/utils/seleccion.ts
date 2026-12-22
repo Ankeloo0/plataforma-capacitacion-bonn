@@ -1,9 +1,9 @@
 import type { Seleccion } from '../stores/seleccion.store';
 
 export interface FiltroSucursales {
-  empresaId?: string;
-  marcaId?: string;
-  sucursalId?: string;
+  empresaId?: number;
+  marcaId?: number;
+  sucursalId?: number;
 }
 
 //los parametros que entiende la api

@@ -13,7 +13,6 @@ function abrir(ruta: string) {
       {
         element: <ProtectedRoute />,
         children: [
-          { path: '/cambiar-password', element: <p>Crear contraseña</p> },
           { element: <RoleRoute roles={['SUPERUSUARIO']} />, children: [{ path: '/empresas', element: <p>Empresas</p> }] },
           //el inicio de los dos roles del panel
           { element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} />, children: [{ path: '/panel', element: <p>Inicio del panel</p> }] },
@@ -41,12 +40,6 @@ describe('Rutas protegidas', () => {
     abrir('/login');
     expect(screen.queryByText('Pantalla de login')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Cargando')).toHaveAttribute('aria-busy', 'true');
-  });
-
-  it('con contraseña temporal solo deja ver "Crea tu contraseña"', () => {
-    conSesion({ debeCambiarPassword: true });
-    abrir('/panel');
-    expect(screen.getByText('Crear contraseña')).toBeInTheDocument();
   });
 
   it('un rol que escribe la URL de otro rol vuelve a su propio inicio', () => {

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
-import { sucursalesService } from '../features/empresas/services/sucursales.service';
 import { authService } from '../features/auth/services/auth.service';
 import { asistenteService } from '../features/asistente/services/asistente.service';
+import { alcanceService } from '../features/selector-sucursales/services/alcance.service';
 import { conSesion } from '../test/sesion';
 import { PanelLayout } from './PanelLayout';
 
@@ -93,7 +93,8 @@ describe('PanelLayout', () => {
 
     fireEvent.click(boton);
     expect(boton).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Cambiar contraseña' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cambiar contraseña' })).not.toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(boton).toHaveAttribute('aria-expanded', 'false');
@@ -118,11 +119,11 @@ describe('PanelLayout', () => {
 
   it('el selector de alcance solo aparece donde filtra, y al volver trae las empresas nuevas', async () => {
     conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
-    const sucursal = (id: string, empresa: string) => ({ id, nombre: `Sucursal ${id}`, empresa: { id: empresa, nombre: empresa }, marca: { id: 'm1', nombre: 'Volkswagen' } });
+    const sucursal = (id: number, empresaId: number, empresa: string) => ({ id, nombre: `Sucursal ${id}`, empresa: { id: empresaId, nombre: empresa }, marca: { id: 21, nombre: 'Volkswagen' } });
     const listar = vi
-      .spyOn(sucursalesService, 'listarEnAlcance')
-      .mockResolvedValueOnce([sucursal('s1', 'Grupo Bonn')] as never)
-      .mockResolvedValueOnce([sucursal('s1', 'Grupo Bonn'), sucursal('s2', 'Bonn Dorada')] as never);
+      .spyOn(alcanceService, 'listarSucursales')
+      .mockResolvedValueOnce([sucursal(11, 1, 'Grupo Bonn')])
+      .mockResolvedValueOnce([sucursal(11, 1, 'Grupo Bonn'), sucursal(12, 2, 'Bonn Dorada')]);
     abrir('/empleados');
     fireEvent.click(await screen.findByRole('button', { name: /Alcance/ }));
     expect(within(screen.getByRole('dialog')).getByRole('radio', { name: /Grupo Bonn/ })).toBeInTheDocument();

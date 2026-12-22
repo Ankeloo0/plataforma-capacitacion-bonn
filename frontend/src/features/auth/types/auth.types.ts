@@ -1,12 +1,10 @@
 export type Rol = 'SUPERUSUARIO' | 'ADMIN' | 'INSTRUCTOR' | 'EMPLEADO';
 
-// Catalogo de permisos de un administrador
+//tiene que coincidir con PERMISOS del backend
 export type Permiso =
   | 'MARCAS_GESTIONAR'
-  | 'CATALOGO_GESTIONAR'
   | 'EMPLEADOS_VER'
-  | 'EMPLEADOS_GESTIONAR'
-  | 'EMPLEADOS_RESTABLECER_PASSWORD'
+  | 'EMPLEADOS_DESBLOQUEAR'
   | 'EMPLEADOS_ENTRAR_COMO'
   | 'CURSOS_GESTIONAR'
   | 'CURSOS_PUBLICAR'
@@ -16,46 +14,37 @@ export type Permiso =
   | 'REPORTES_VER'
   | 'ASISTENTE_USAR';
 
-export interface SucursalResumen {
-  id: string;
-  nombre: string;
-  empresa: { id: string; nombre: string };
-  marca: { id: string; nombre: string };
-}
-
-// Empresas activas para el inicio de sesion (/auth/empresas)
-export interface EmpresaLogin {
-  id: string;
+//algo que vive en SAB, con su id
+export interface ReferenciaSab {
+  id: number;
   nombre: string;
 }
 
-// Datos laborales del empleado
-export interface DatosLaborales {
-  fechaIngreso: string;
-  puesto: { id: string; nombre: string };
-  area: { id: string; nombre: string };
+export interface SucursalResumen extends ReferenciaSab {
+  empresa: ReferenciaSab;
+  marca: ReferenciaSab;
 }
 
-// Respuesta de /auth/me y /perfil
+//respuesta de /auth/me y /perfil. los datos personales son los de SAB
 export interface Perfil {
   id: string;
-  // Datos de acceso de los tres roles; null en un administrador que aun no tiene numero
-  numeroEmpleado: string | null;
-  empresa: { id: string; nombre: string } | null;
+  sabUsuarioId: number;
+  numeroEmpleado: string;
   rol: Rol;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;
   fotoUrl: string | null;
-  debeCambiarPassword: boolean;
   ultimoAccesoEn: string | null;
-  // Superusuario: todos; administrador: los que le marco el superusuario; empleado: ninguno
+  //superusuario todos, administrador e instructor sus casillas, empleado ninguno
   permisos: Permiso[];
-  // Administrador: las sucursales activas en las que opera
+  //administrador e instructor: donde operan
   sucursales: SucursalResumen[];
-  // Empleado: su sucursal y sus datos laborales
-  sucursal: SucursalResumen | null;
-  empleado: DatosLaborales | null;
+  //donde trabaja
+  sucursal: SucursalResumen;
+  fechaIngreso: string;
+  puesto: ReferenciaSab | null;
+  area: ReferenciaSab | null;
   //si el superusuario o un administrador entro como este empleado: solo puede ver
   entradoPor: { id: string; nombre: string } | null;
 }

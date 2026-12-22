@@ -16,7 +16,7 @@ export interface OpcionAlcance {
 
 const porNombre = (a: { nombre: string }, b: { nombre: string }) => a.nombre.localeCompare(b.nombre, 'es');
 
-function opcion(tipo: PestanaAlcance, id: string, nombre: string, detalle: string, grupo?: string): OpcionAlcance {
+function opcion(tipo: PestanaAlcance, id: number, nombre: string, detalle: string, grupo?: string): OpcionAlcance {
   const seleccion = { tipo, id, nombre };
   return { seleccion, valor: valorDeSeleccion(seleccion), nombre, detalle, grupo };
 }
@@ -30,10 +30,10 @@ export function opcionesDe(sucursales: SucursalResumen[], pestana: PestanaAlcanc
       .map((s) => opcion('SUCURSAL', s.id, s.nombre, s.marca.nombre, s.empresa.nombre))
       .sort((a, b) => a.grupo!.localeCompare(b.grupo!, 'es') || porNombre(a, b));
   }
-  const grupos = new Map<string, { nombre: string; sucursales: number; empresas: Set<string> }>();
+  const grupos = new Map<number, { nombre: string; sucursales: number; empresas: Set<number> }>();
   for (const s of sucursales) {
     const { id, nombre } = pestana === 'EMPRESA' ? s.empresa : s.marca;
-    const grupo = grupos.get(id) ?? { nombre, sucursales: 0, empresas: new Set<string>() };
+    const grupo = grupos.get(id) ?? { nombre, sucursales: 0, empresas: new Set<number>() };
     grupo.sucursales += 1;
     grupo.empresas.add(s.empresa.id);
     grupos.set(id, grupo);

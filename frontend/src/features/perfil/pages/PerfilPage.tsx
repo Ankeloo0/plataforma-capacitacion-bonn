@@ -26,7 +26,7 @@ export function PerfilPage() {
 
   return (
     <>
-      <EncabezadoPagina titulo="Mi perfil" descripcion="Tus datos en la plataforma, tu foto y tu contraseña." />
+      <EncabezadoPagina titulo="Mi perfil" descripcion="Tus datos de SAB, tu foto y tu último inicio de sesión." />
 
       {perfil.estado === 'error' && !datos && (
         <div className={styles.errorCarga}>

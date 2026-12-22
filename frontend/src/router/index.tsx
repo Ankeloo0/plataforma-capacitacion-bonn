@@ -4,7 +4,6 @@ import { AsistentePage } from '../features/asistente/pages/AsistentePage';
 import { ConfiguracionAsistentePage } from '../features/asistente/pages/ConfiguracionAsistentePage';
 import { MiCursoPage } from '../features/aprendizaje/pages/MiCursoPage';
 import { AdministradoresPage } from '../features/administradores/pages/AdministradoresPage';
-import { CambiarPasswordPage } from '../features/auth/pages/CambiarPasswordPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { EmpresaDetallePage } from '../features/empresas/pages/EmpresaDetallePage';
 import { EmpresasPage } from '../features/empresas/pages/EmpresasPage';
@@ -37,7 +36,6 @@ const rutas: RouteObject[] = [
   {
     element: <ProtectedRoute />,
     children: [
-      { path: '/cambiar-password', element: <CambiarPasswordPage /> },
       { element: <LayoutSegunRol />, children: [{ path: '/perfil', element: <PerfilPage /> }] },
       {
         //el superusuario lo configura, no lo usa; el permiso del administrador lo revisa la pagina

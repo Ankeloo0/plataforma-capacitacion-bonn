@@ -1,14 +1,14 @@
 import { apiClient } from '../../../services/api/client';
-import type { EmpresaLogin, Perfil } from '../types/auth.types';
+import type { Perfil, ReferenciaSab } from '../types/auth.types';
 
 export const authService = {
-  async iniciarSesion(empresaId: string, numeroEmpleado: string, password: string): Promise<Perfil> {
+  async iniciarSesion(empresaId: number, numeroEmpleado: string, password: string): Promise<Perfil> {
     const { data } = await apiClient.post<Perfil>('/auth/login', { empresaId, numeroEmpleado, password });
     return data;
   },
 
-  async listarEmpresas(): Promise<EmpresaLogin[]> {
-    const { data } = await apiClient.get<EmpresaLogin[]>('/auth/empresas');
+  async listarEmpresas(): Promise<ReferenciaSab[]> {
+    const { data } = await apiClient.get<ReferenciaSab[]>('/auth/empresas');
     return data;
   },
 
@@ -21,8 +21,8 @@ export const authService = {
     return data;
   },
 
-  async entrarComo(empleadoId: string): Promise<Perfil> {
-    const { data } = await apiClient.post<Perfil>(`/auth/entrar-como/${empleadoId}`);
+  async entrarComo(sabUsuarioId: number): Promise<Perfil> {
+    const { data } = await apiClient.post<Perfil>(`/auth/entrar-como/${sabUsuarioId}`);
     return data;
   },
 
@@ -31,8 +31,4 @@ export const authService = {
     return data;
   },
 
-  async cambiarPassword(passwordActual: string, passwordNueva: string): Promise<Perfil> {
-    const { data } = await apiClient.post<Perfil>('/auth/cambiar-password', { passwordActual, passwordNueva });
-    return data;
-  },
 };

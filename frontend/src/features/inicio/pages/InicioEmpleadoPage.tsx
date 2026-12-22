@@ -156,7 +156,6 @@ export function InicioEmpleadoPage() {
 }
 
 //"Asesor de servicio · VW Bonn Oaxaca · Grupo Bonn"
-function alcanceDelEmpleado({ sucursal, empleado }: Perfil): string | null {
-  if (!sucursal) return null;
-  return `${empleado ? `${empleado.puesto.nombre} · ` : ''}${sucursal.nombre} · ${sucursal.empresa.nombre}`;
+function alcanceDelEmpleado({ sucursal, puesto }: Perfil): string {
+  return `${puesto ? `${puesto.nombre} · ` : ''}${sucursal.nombre} · ${sucursal.empresa.nombre}`;
 }

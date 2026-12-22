@@ -27,8 +27,11 @@ describe('PerfilPage', () => {
 
     expect(await screen.findByText('Juan Pérez')).toBeInTheDocument();
     expect(screen.getByText('Administrador')).toBeInTheDocument();
-    expect(screen.getByText('Sucursal Centro')).toBeInTheDocument();
+    expect(screen.getByText('Sucursal Matriz')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Juan Pérez' })).toHaveTextContent('JP');
+    expect(screen.getByText(/Tus datos vienen de SAB/)).toBeInTheDocument();
+    expect(screen.getByText('Tu contraseña es la de SAB; aquí no se cambia.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Cambiar contraseña' })).not.toBeInTheDocument();
   });
 
   it('la foto elegida es una vista previa hasta guardarla; al guardar se actualiza la sesión', async () => {
@@ -70,14 +73,24 @@ describe('PerfilPage', () => {
   it('el administrador ve las sucursales a su cargo', async () => {
     vi.spyOn(perfilService, 'obtener').mockResolvedValue(perfil());
     abrir();
-    expect(await screen.findByText('Sucursal Centro')).toBeInTheDocument();
-    expect(screen.getByText('Grupo Centro · Volkswagen')).toBeInTheDocument();
+    expect(await screen.findByText('Sucursales a tu cargo')).toBeInTheDocument();
+    expect(screen.getByText('Sucursal Centro')).toBeInTheDocument();
   });
 
-  it('el superusuario ve "Toda la plataforma" y no la nota de corrección', async () => {
+  it('el superusuario ve "Toda la plataforma" y no la nota de permisos', async () => {
     vi.spyOn(perfilService, 'obtener').mockResolvedValue(perfil({ rol: 'SUPERUSUARIO', sucursales: [] }));
     abrir();
     expect(await screen.findByText('Toda la plataforma')).toBeInTheDocument();
-    expect(screen.queryByText(/pide a tu administrador/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/necesitas otros permisos/)).not.toBeInTheDocument();
+  });
+
+  it('el empleado ve su puesto, su área y su fecha de ingreso de SAB', async () => {
+    vi.spyOn(perfilService, 'obtener').mockResolvedValue(
+      perfil({ rol: 'EMPLEADO', sucursales: [], permisos: [], puesto: { id: 1, nombre: 'Asesor de servicio' }, area: { id: 1, nombre: 'Servicio' } }),
+    );
+    abrir();
+    expect(await screen.findByText('Asesor de servicio')).toBeInTheDocument();
+    expect(screen.getByText('Servicio')).toBeInTheDocument();
+    expect(screen.queryByText(/necesitas otros permisos/)).not.toBeInTheDocument();
   });
 });

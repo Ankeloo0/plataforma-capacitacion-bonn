@@ -7,15 +7,14 @@ import { FormularioLogin } from '../components/FormularioLogin';
 import type { Perfil } from '../types/auth.types';
 import styles from './AuthPages.module.css';
 
-// Un solo acceso para empleados, administradores y superusuario: empresa, numero de empleado y contrasena
+//un solo acceso para todos los roles: empresa, numero de empleado y contrasena de SAB
 export function LoginPage() {
   const navigate = useNavigate();
   const ubicacion = useLocation();
 
   function alEntrar(usuario: Perfil) {
     const desde = (ubicacion.state as { desde?: string } | null)?.desde;
-    if (usuario.debeCambiarPassword) navigate('/cambiar-password', { replace: true });
-    else navigate(desde ?? rutaInicio(usuario.rol), { replace: true });
+    navigate(desde ?? rutaInicio(usuario.rol), { replace: true });
   }
 
   return (
@@ -24,13 +23,13 @@ export function LoginPage() {
       <h1 className={styles.titulo}>
         Te damos la <em>bienvenida</em>
       </h1>
-      <p className={styles.bajada}>Ingresa con tu empresa, tu número de empleado y tu contraseña.</p>
+      <p className={styles.bajada}>Ingresa con tu empresa, tu número de empleado y la misma contraseña que usas en SAB.</p>
 
       <FormularioLogin alEntrar={alEntrar} />
 
       <div className={styles.nota}>
         <Alerta tono="nota" icono={LockKeyhole}>
-          <strong>¿Olvidaste tu contraseña?</strong> Pide a tu administrador que la restablezca.
+          <strong>¿Olvidaste tu contraseña?</strong> Es la de SAB: pide ayuda al área de sistemas de tu empresa.
         </Alerta>
       </div>
     </AuthLayout>

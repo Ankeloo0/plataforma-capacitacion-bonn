@@ -43,8 +43,10 @@ function empleado() {
     rol: 'EMPLEADO',
     nombres: 'Ana',
     sucursales: [],
-    sucursal: { id: 's1', nombre: 'VW Bonn Oaxaca', empresa: { id: 'e1', nombre: 'Grupo Bonn' }, marca: { id: 'm1', nombre: 'Volkswagen' } },
-    empleado: { fechaIngreso: '2026-01-15', puesto: { id: 'p1', nombre: 'Asesor de servicio' }, area: { id: 'a1', nombre: 'Servicio' } },
+    sucursal: { id: 1, nombre: 'VW Bonn Oaxaca', empresa: { id: 1, nombre: 'Grupo Bonn' }, marca: { id: 1, nombre: 'Volkswagen' } },
+    fechaIngreso: '2026-01-15',
+    puesto: { id: 1, nombre: 'Asesor de servicio' },
+    area: { id: 1, nombre: 'Servicio' },
   });
 }
 

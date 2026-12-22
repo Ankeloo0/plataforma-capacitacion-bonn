@@ -1,4 +1,4 @@
-import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Avatar } from '../components/ui/Avatar';
@@ -53,12 +53,6 @@ export function MenuUsuario() {
             <Link to="/perfil" className={styles.usuarioOpcion} onClick={() => setAbierto(false)}>
               <UserRound size={20} strokeWidth={1.75} aria-hidden="true" />
               Mi perfil
-            </Link>
-          </li>
-          <li>
-            <Link to="/cambiar-password" className={styles.usuarioOpcion} onClick={() => setAbierto(false)}>
-              <KeyRound size={20} strokeWidth={1.75} aria-hidden="true" />
-              Cambiar contraseña
             </Link>
           </li>
           <li className={styles.separado}>
