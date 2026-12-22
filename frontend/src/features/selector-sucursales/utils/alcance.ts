@@ -1,5 +1,6 @@
 import type { SucursalResumen } from '../../auth/types/auth.types';
 import type { Seleccion } from '../stores/seleccion.store';
+import { normalizar } from '../../../utils/busqueda';
 import { valorDeSeleccion } from './seleccion';
 
 export type PestanaAlcance = 'EMPRESA' | 'MARCA' | 'SUCURSAL';
@@ -45,12 +46,6 @@ export function opcionesDe(sucursales: SucursalResumen[], pestana: PestanaAlcanc
     })
     .sort(porNombre);
 }
-
-const normalizar = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
 
 //sin acentos ni mayusculas; una sucursal tambien se encuentra por su empresa o su marca
 export function filtrarOpciones(opciones: OpcionAlcance[], texto: string): OpcionAlcance[] {

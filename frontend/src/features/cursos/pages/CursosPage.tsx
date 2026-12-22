@@ -16,7 +16,7 @@ import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
 import { puede } from '../../../utils/permisos';
 import { useAuthStore } from '../../auth/stores/auth.store';
-import { sucursalesService } from '../../empresas/services/sucursales.service';
+import { alcanceService } from '../../selector-sucursales/services/alcance.service';
 import { FormularioCurso, type CambiosCurso } from '../components/FormularioCurso';
 import { TarjetaCurso } from '../components/TarjetaCurso';
 import { cursosService } from '../services/cursos.service';
@@ -56,7 +56,7 @@ export function CursosPage() {
 
   const consulta = useConsulta(useCallback(() => cursosService.listar(filtros), [filtros]));
   //las del alcance: todas para el superusuario; las marcas salen de ellas
-  const sucursales = useConsulta(useCallback(() => sucursalesService.listarEnAlcance(), []));
+  const sucursales = useConsulta(useCallback(() => alcanceService.listarSucursales(), []));
   const marcas = [...new Map((sucursales.datos ?? []).map((s) => [s.marca.id, s.marca])).values()].sort((a, b) =>
     a.nombre.localeCompare(b.nombre, 'es'),
   );
@@ -112,7 +112,7 @@ export function CursosPage() {
             etiqueta="Marca"
             className={pagina.filtroLista}
             textoVacio="Todas las marcas"
-            opciones={marcas.map((m) => ({ valor: m.id, etiqueta: m.nombre }))}
+            opciones={marcas.map((m) => ({ valor: String(m.id), etiqueta: m.nombre }))}
             value={filtros.marcaId}
             onChange={(e) => cambiarFiltros({ marcaId: e.target.value })}
           />
@@ -122,7 +122,7 @@ export function CursosPage() {
             etiqueta="Sucursal"
             className={pagina.filtroLista}
             textoVacio="Todas las sucursales"
-            opciones={sucursales.datos.map((s) => ({ valor: s.id, etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
+            opciones={sucursales.datos.map((s) => ({ valor: String(s.id), etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
             value={filtros.sucursalId}
             onChange={(e) => cambiarFiltros({ sucursalId: e.target.value })}
           />

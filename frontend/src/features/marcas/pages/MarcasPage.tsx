@@ -1,5 +1,5 @@
-import { CircleCheck, CircleMinus, Pencil, Plus, Power, PowerOff, RotateCw, SearchX, Tag } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { CircleCheck, CircleMinus, Pencil, RotateCw, SearchX, Tag } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
@@ -7,20 +7,19 @@ import { BarraFiltros } from '../../../components/ui/BarraFiltros';
 import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { Chip } from '../../../components/ui/Chip';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
-import { Dialogo } from '../../../components/ui/Dialogo';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
-import { MenuAcciones, type Accion } from '../../../components/ui/MenuAcciones';
+import { MenuAcciones } from '../../../components/ui/MenuAcciones';
 import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
-import type { ApiError } from '../../../services/api/client';
 import styles from '../../../components/ui/Pagina.module.css';
 import { FormularioMarca } from '../components/FormularioMarca';
 import { marcasService } from '../services/marcas.service';
-import type { DatosMarca, Marca } from '../types/marcas.types';
+import type { ConfiguracionMarca, Marca } from '../types/marcas.types';
+import { coincide } from '../../../utils/busqueda';
 
 type Estado = 'todas' | 'true' | 'false';
 
@@ -30,86 +29,31 @@ const OPCIONES_ESTADO: { valor: Estado; etiqueta: string }[] = [
   { valor: 'false', etiqueta: 'Inactivas' },
 ];
 
-type Panel = { tipo: 'nueva' } | { tipo: 'editar'; marca: Marca } | null;
-
-// Catalogo de marcas: superusuario o administrador con "Gestionar marcas"
+//las marcas vienen de SAB; aqui solo se configuran las instrucciones del asistente de cada una
 export function MarcasPage() {
   const [search, setSearch] = useState('');
   const [estado, setEstado] = useState<Estado>('todas');
-  const [panel, setPanel] = useState<Panel>(null);
-  const [desactivando, setDesactivando] = useState<Marca | null>(null);
-  const [procesando, setProcesando] = useState(false);
-  const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
+  const [editando, setEditando] = useState<Marca | null>(null);
 
-  const cargar = useCallback(
-    () => marcasService.listar({ search: search || undefined, activo: estado === 'todas' ? undefined : estado === 'true' }),
-    [search, estado],
-  );
-  const consulta = useConsulta(cargar);
+  const consulta = useConsulta(useCallback(() => marcasService.listar(), []));
   const hayFiltros = search !== '' || estado !== 'todas';
-  const cerrarPanel = () => setPanel(null);
+  const lista = useMemo(
+    () => consulta.datos?.filter((m) => (estado === 'todas' || String(m.activo) === estado) && coincide(m.nombre, search)) ?? null,
+    [consulta.datos, estado, search],
+  );
 
-  async function crear(datos: DatosMarca) {
-    await marcasService.crear(datos);
-    cerrarPanel();
+  async function configurar(marca: Marca, datos: ConfiguracionMarca) {
+    await marcasService.configurar(marca.id, datos);
+    setEditando(null);
     consulta.recargar();
-    mostrarToast('Marca creada');
+    mostrarToast('Marca configurada');
   }
-
-  async function editar(marca: Marca, datos: DatosMarca) {
-    await marcasService.actualizar(marca.id, datos);
-    cerrarPanel();
-    consulta.recargar();
-    mostrarToast('Marca actualizada');
-  }
-
-  async function cambiarEstado(marca: Marca, activo: boolean) {
-    setProcesando(true);
-    setErrorConfirmacion(null);
-    try {
-      await marcasService.cambiarEstado(marca.id, activo);
-      setDesactivando(null);
-      consulta.recargar();
-      mostrarToast(activo ? 'Marca activada' : 'Marca desactivada');
-    } catch (error) {
-      if (activo) mostrarToast((error as ApiError).message, 'critico');
-      else setErrorConfirmacion((error as ApiError).message);
-    } finally {
-      setProcesando(false);
-    }
-  }
-
-  function accionesDe(marca: Marca): Accion[] {
-    return [
-      { etiqueta: 'Editar', icono: Pencil, alElegir: () => setPanel({ tipo: 'editar', marca }) },
-      marca.activo
-        ? {
-            etiqueta: 'Desactivar',
-            icono: PowerOff,
-            peligro: true,
-            alElegir: () => {
-              setErrorConfirmacion(null);
-              setDesactivando(marca);
-            },
-          }
-        : { etiqueta: 'Activar', icono: Power, alElegir: () => cambiarEstado(marca, true) },
-    ];
-  }
-
-  const lista = consulta.datos;
 
   return (
     <>
       <EncabezadoPagina
         titulo="Marcas"
-        descripcion="Cada sucursal vende una marca, y los cursos se comparten por marca."
-        acciones={
-          <>
-            <Button icono={Plus} onClick={() => setPanel({ tipo: 'nueva' })}>
-              Nueva marca
-            </Button>
-          </>
-        }
+        descripcion="Las marcas de SAB. Cada sucursal vende una, y los cursos se comparten por marca. Las altas y bajas se hacen en SAB."
       />
 
       <BarraFiltros estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />} total={lista?.length}>
@@ -128,16 +72,8 @@ export function MarcasPage() {
       {!lista && consulta.estado === 'cargando' && <Skeleton alto={160} />}
 
       {lista && lista.length === 0 && !hayFiltros && (
-        <EstadoVacio
-          icono={Tag}
-          titulo="Aún no hay marcas"
-          accion={
-            <Button icono={Plus} onClick={() => setPanel({ tipo: 'nueva' })}>
-              Nueva marca
-            </Button>
-          }
-        >
-          <p>Cada sucursal vende una marca, y los cursos de una marca llegan a sus sucursales de todas las empresas.</p>
+        <EstadoVacio icono={Tag} titulo="SAB no tiene marcas">
+          <p>Las marcas se dan de alta en SAB y aparecen aquí solas.</p>
         </EstadoVacio>
       )}
 
@@ -163,7 +99,7 @@ export function MarcasPage() {
 
       {lista && lista.length > 0 && (
         <div aria-busy={consulta.estado === 'cargando'}>
-          <Tabla titulo="Marcas de la plataforma">
+          <Tabla titulo="Marcas de SAB">
             <thead>
               <tr>
                 <th scope="col">Marca</th>
@@ -202,7 +138,10 @@ export function MarcasPage() {
                     )}
                   </td>
                   <td className={`${clasesTabla.acciones} ${clasesTabla.soloMenu}`}>
-                    <MenuAcciones etiqueta={`Acciones de ${marca.nombre}`} acciones={accionesDe(marca)} />
+                    <MenuAcciones
+                      etiqueta={`Acciones de ${marca.nombre}`}
+                      acciones={[{ etiqueta: 'Configurar', icono: Pencil, alElegir: () => setEditando(marca) }]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -211,29 +150,11 @@ export function MarcasPage() {
         </div>
       )}
 
-      <PanelLateral abierto={panel?.tipo === 'nueva'} titulo="Nueva marca" alCerrar={cerrarPanel}>
-        <FormularioMarca alGuardar={crear} alCancelar={cerrarPanel} />
-      </PanelLateral>
-
-      <PanelLateral abierto={panel?.tipo === 'editar'} titulo="Editar marca" alCerrar={cerrarPanel}>
-        {panel?.tipo === 'editar' && (
-          <FormularioMarca key={panel.marca.id} marca={panel.marca} alGuardar={(datos) => editar(panel.marca, datos)} alCancelar={cerrarPanel} />
+      <PanelLateral abierto={editando !== null} titulo={editando ? `Configurar ${editando.nombre}` : ''} alCerrar={() => setEditando(null)}>
+        {editando && (
+          <FormularioMarca key={editando.id} marca={editando} alGuardar={(datos) => configurar(editando, datos)} alCancelar={() => setEditando(null)} />
         )}
       </PanelLateral>
-
-      <Dialogo
-        abierto={desactivando !== null}
-        titulo={desactivando ? `¿Desactivar ${desactivando.nombre}?` : ''}
-        textoConfirmar="Desactivar marca"
-        textoCargando="Desactivando…"
-        peligro
-        cargando={procesando}
-        error={errorConfirmacion}
-        alConfirmar={() => desactivando && cambiarEstado(desactivando, false)}
-        alCancelar={() => setDesactivando(null)}
-      >
-        <p>Dejará de ofrecerse para sucursales nuevas. Sus {desactivando?.sucursales ?? 0} sucursales actuales y sus empleados no cambian.</p>
-      </Dialogo>
     </>
   );
 }

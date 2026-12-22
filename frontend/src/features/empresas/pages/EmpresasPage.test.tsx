@@ -1,59 +1,34 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
-import { marcasService } from '../../marcas/services/marcas.service';
-import type { Marca } from '../../marcas/types/marcas.types';
+import { alcanceService } from '../../selector-sucursales/services/alcance.service';
 import { empresasService } from '../services/empresas.service';
-import { sucursalesService } from '../services/sucursales.service';
-import type { Empresa, Sucursal } from '../types/empresas.types';
+import type { Empresa } from '../types/empresas.types';
 import { EmpresaDetallePage } from './EmpresaDetallePage';
 import { EmpresasPage } from './EmpresasPage';
 
-const auditoria = { creadoEn: '2026-10-02T20:00:00Z', creadoPor: 'Superusuario', actualizadoEn: '2026-10-02T20:00:00Z', actualizadoPor: null };
-
 const empresa = (datos: Partial<Empresa> = {}): Empresa => ({
-  id: 'e1',
+  id: 1,
   nombre: 'Grupo Bonn',
-  razonSocial: 'Automotriz Bonn S.A. de C.V.',
+  activo: true,
+  sucursalesActivas: 2,
+  empleadosActivos: 1841,
   prefijoFolio: 'GB',
   logoUrl: null,
   firmaUrl: null,
   firmanteNombre: null,
   firmanteCargo: null,
-  activo: true,
-  sucursalesActivas: 2,
-  administradores: 1,
-  empleadosActivos: 0,
-  ...auditoria,
+  actualizadoEn: '2026-12-21T20:00:00Z',
+  actualizadoPor: 'Laura Peña',
   ...datos,
 });
 
-const marca = (datos: Partial<Marca> = {}): Marca => ({
-  id: 'm1',
-  nombre: 'Volkswagen',
-  logoUrl: null,
-  instruccionesAsistente: null,
-  activo: true,
-  sucursales: 2,
-  empresas: 1,
-  ...auditoria,
-  ...datos,
+const sucursal = (id: number, nombre: string, empresaId: number) => ({
+  id,
+  nombre,
+  empresa: { id: empresaId, nombre: empresaId === 1 ? 'Grupo Bonn' : 'Bonn Dorada' },
+  marca: { id: 21, nombre: 'Volkswagen' },
 });
-
-const sucursal = (datos: Partial<Sucursal> = {}): Sucursal => ({
-  id: 's1',
-  nombre: 'Volkswagen Bonn Oaxaca',
-  direccion: 'Av. Universidad 801',
-  activo: true,
-  empresa: { id: 'e1', nombre: 'Grupo Bonn', activo: true },
-  marca: { id: 'm1', nombre: 'Volkswagen' },
-  administradores: [{ id: 'a1', nombre: 'Juan Pérez' }],
-  empleadosActivos: 12,
-  ...auditoria,
-  ...datos,
-});
-
-const paginado = (data: Empresa[]) => ({ data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1 } });
 
 function abrir(ruta: string) {
   const router = createMemoryRouter(
@@ -66,100 +41,76 @@ function abrir(ruta: string) {
   render(<RouterProvider router={router} />);
 }
 
-describe('Empresas y sucursales', () => {
-  beforeEach(() => {
-    conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
-    vi.spyOn(marcasService, 'listar').mockResolvedValue([marca(), marca({ id: 'm2', nombre: 'Seat', activo: false })]);
-  });
+describe('Empresas de SAB', () => {
+  beforeEach(() => conSesion({ rol: 'SUPERUSUARIO', sucursales: [] }));
   afterEach(() => vi.restoreAllMocks());
 
-  it('lista las empresas con su prefijo, su estado y sus indicadores', async () => {
-    vi.spyOn(empresasService, 'listar').mockResolvedValue(
-      paginado([empresa(), empresa({ id: 'e2', nombre: 'Grupo Bonn Dorada', prefijoFolio: 'GBD', activo: false, razonSocial: null })]),
-    );
+  it('lista las empresas de SAB sin ofrecer altas, y marca las que no se han configurado', async () => {
+    vi.spyOn(empresasService, 'listar').mockResolvedValue([empresa(), empresa({ id: 2, nombre: 'Bonn Dorada', prefijoFolio: 'E2', actualizadoEn: null })]);
     abrir('/empresas');
 
-    const fila = (await screen.findByRole('link', { name: 'Grupo Bonn' })).closest('tr')!;
-    expect(within(fila).getByText('GB')).toBeInTheDocument();
-    expect(within(fila).getByText('Activa')).toBeInTheDocument();
-    expect(within(screen.getByRole('link', { name: 'Grupo Bonn Dorada' }).closest('tr')!).getByText('Inactiva')).toBeInTheDocument();
-    expect(screen.getByText('de 2 empresas')).toBeInTheDocument();
+    const fila = (await screen.findByRole('link', { name: 'Bonn Dorada' })).closest('tr')!;
+    expect(within(fila).getByText('E2')).toBeInTheDocument();
+    expect(within(fila).getByText('Sin configurar')).toBeInTheDocument();
+    expect(screen.getAllByText('1,841')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Nueva empresa' })).not.toBeInTheDocument();
   });
 
-  it('al crear una empresa con su prefijo abre su detalle con "Nueva sucursal" ya abierto', async () => {
-    vi.spyOn(empresasService, 'listar').mockResolvedValue(paginado([]));
-    const crear = vi.spyOn(empresasService, 'crear').mockResolvedValue(empresa({ id: 'nueva', nombre: 'Kia Sur', prefijoFolio: 'KS' }));
-    vi.spyOn(empresasService, 'obtener').mockResolvedValue(empresa({ id: 'nueva', nombre: 'Kia Sur', prefijoFolio: 'KS' }));
-    vi.spyOn(sucursalesService, 'listarDeEmpresa').mockResolvedValue([]);
-    abrir('/empresas');
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Nueva empresa' }));
-    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Kia Sur' } });
-    fireEvent.change(screen.getByLabelText(/Prefijo del folio/), { target: { value: 'ks' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear empresa' }));
-
-    expect(await screen.findByRole('heading', { name: 'Kia Sur' })).toBeInTheDocument();
-    expect(crear).toHaveBeenCalledWith({ nombre: 'Kia Sur', razonSocial: null, prefijoFolio: 'KS' });
-    expect(screen.getByRole('heading', { name: 'Nueva sucursal' })).toBeInTheDocument();
-  });
-
-  it('muestra junto al campo que el prefijo ya lo usa otra empresa', async () => {
-    vi.spyOn(empresasService, 'listar').mockResolvedValue(paginado([]));
-    vi.spyOn(empresasService, 'crear').mockRejectedValue({
-      statusCode: 409,
-      message: 'Otra empresa ya usa ese prefijo de folio. Elige otro.',
-      code: 'EMPRESA_PREFIJO_DUPLICADO',
-    });
-    abrir('/empresas');
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Nueva empresa' }));
-    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Otra' } });
-    fireEvent.change(screen.getByLabelText(/Prefijo del folio/), { target: { value: 'GB' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear empresa' }));
-
-    expect(await screen.findByText('Otra empresa ya usa ese prefijo de folio. Elige otro.')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Prefijo del folio/)).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  it('en el detalle se ve el firmante y el logotipo se guarda al elegirlo; un tipo no permitido no se sube', async () => {
-    vi.spyOn(empresasService, 'obtener').mockResolvedValue(empresa({ firmanteNombre: 'Laura Peña', firmanteCargo: 'RH' }));
-    vi.spyOn(sucursalesService, 'listarDeEmpresa').mockResolvedValue([]);
-    vi.spyOn(marcasService, 'listar').mockResolvedValue([]);
-    const cambiar = vi.spyOn(empresasService, 'cambiarImagen').mockResolvedValue(empresa({ logoUrl: '/api/v1/archivos/a1/contenido' }));
-    abrir('/empresas/e1');
-
-    expect(await screen.findByText(/Firma Laura Peña, RH\./)).toBeInTheDocument();
-    const entrada = screen.getByLabelText('Archivo de logotipo');
-    fireEvent.change(entrada, { target: { files: [new File(['x'], 'logo.svg', { type: 'image/svg+xml' })] } });
-    expect(await screen.findByText('Elige una imagen JPG, PNG o WebP.')).toBeInTheDocument();
-    expect(cambiar).not.toHaveBeenCalled();
-
-    const archivo = new File(['x'], 'logo.png', { type: 'image/png' });
-    fireEvent.change(entrada, { target: { files: [archivo] } });
-    expect(await screen.findByRole('img', { name: 'Logotipo' })).toHaveAttribute('src', '/api/v1/archivos/a1/contenido');
-    expect(cambiar).toHaveBeenCalledWith('e1', 'logo', archivo);
-  });
-
-  it('en el detalle lista las sucursales con su marca y marca las que no tienen administrador', async () => {
-    vi.spyOn(empresasService, 'obtener').mockResolvedValue(empresa());
-    vi.spyOn(sucursalesService, 'listarDeEmpresa').mockResolvedValue([
-      sucursal(),
-      sucursal({ id: 's2', nombre: 'Volkswagen Plaza Bonn', administradores: [] }),
+  it('busca por nombre o prefijo, sin acentos, y filtra por estado', async () => {
+    vi.spyOn(empresasService, 'listar').mockResolvedValue([
+      empresa(),
+      empresa({ id: 2, nombre: 'Bonn Dorada Álamos', prefijoFolio: 'BD', activo: false }),
     ]);
-    abrir('/empresas/e1');
+    abrir('/empresas');
+    await screen.findByRole('link', { name: 'Grupo Bonn' });
 
-    const fila = (await screen.findByText('Volkswagen Bonn Oaxaca')).closest('tr')!;
-    expect(within(fila).getByText('Juan Pérez')).toBeInTheDocument();
-    expect(within(screen.getByText('Volkswagen Plaza Bonn').closest('tr')!).getByText('Sin administrador')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Buscar empresas'), { target: { value: 'alamos' } });
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Grupo Bonn' })).not.toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'Bonn Dorada Álamos' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Buscar empresas'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Activas' }));
+    expect(await screen.findByRole('link', { name: 'Grupo Bonn' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Bonn Dorada Álamos' })).not.toBeInTheDocument();
   });
 
-  it('la nueva sucursal solo ofrece marcas activas y avisa al cambiar la marca de una existente', async () => {
+  it('la ficha configura prefijo y firmante, y muestra sus sucursales activas de SAB', async () => {
     vi.spyOn(empresasService, 'obtener').mockResolvedValue(empresa());
-    vi.spyOn(sucursalesService, 'listarDeEmpresa').mockResolvedValue([sucursal()]);
-    abrir('/empresas/e1');
+    vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([sucursal(11, 'VW Bonn Oaxaca', 1), sucursal(12, 'Seat Dorada', 2)]);
+    const configurar = vi.spyOn(empresasService, 'configurar').mockResolvedValue(empresa({ prefijoFolio: 'GBN', firmanteNombre: 'Laura Peña' }));
+    abrir('/empresas/1');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Nueva sucursal' }));
-    const opciones = within(screen.getByLabelText(/^Marca/)).getAllByRole('option').map((o) => o.textContent);
-    expect(opciones).toEqual(['Elige una marca', 'Volkswagen']);
+    expect(await screen.findByText('VW Bonn Oaxaca')).toBeInTheDocument();
+    expect(screen.queryByText('Seat Dorada')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Desactivar/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar' }));
+    const panel = screen.getByRole('dialog', { name: 'Configurar empresa' });
+    fireEvent.change(within(panel).getByLabelText(/^Prefijo del folio/), { target: { value: 'gbn' } });
+    fireEvent.change(within(panel).getByLabelText(/^Firmante del certificado/), { target: { value: 'Laura Peña' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(await screen.findByText('Firma Laura Peña.', { exact: false })).toBeInTheDocument();
+    expect(configurar).toHaveBeenCalledWith(1, { prefijoFolio: 'GBN', firmanteNombre: 'Laura Peña', firmanteCargo: null });
+  });
+
+  it('un prefijo ocupado se marca en su campo', async () => {
+    vi.spyOn(empresasService, 'obtener').mockResolvedValue(empresa());
+    vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([]);
+    vi.spyOn(empresasService, 'configurar').mockRejectedValue({ statusCode: 409, code: 'EMPRESA_PREFIJO_DUPLICADO', message: 'Ese prefijo ya lo usa otra empresa.' });
+    abrir('/empresas/1');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Configurar' }));
+    const panel = screen.getByRole('dialog', { name: 'Configurar empresa' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Guardar cambios' }));
+    expect(await within(panel).findByText('Ese prefijo ya lo usa otra empresa.')).toBeInTheDocument();
+  });
+
+  it('una empresa sin configurar avisa que su prefijo es provisional', async () => {
+    vi.spyOn(empresasService, 'obtener').mockResolvedValue(empresa({ prefijoFolio: 'E1', actualizadoEn: null, actualizadoPor: null }));
+    vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([]);
+    abrir('/empresas/1');
+    expect(await screen.findByText(/Provisional/)).toBeInTheDocument();
+    expect(screen.getByText('Esta empresa no tiene sucursales activas en SAB')).toBeInTheDocument();
   });
 });

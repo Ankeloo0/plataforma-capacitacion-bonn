@@ -1,126 +1,52 @@
-import { MapPinPlus, Pencil, Power, PowerOff, RotateCw, Store } from 'lucide-react';
+import { Pencil, RotateCw, Store } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
-import type { Accion } from '../../../components/ui/MenuAcciones';
+import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
-import type { ApiError } from '../../../services/api/client';
-import { marcasService } from '../../marcas/services/marcas.service';
+import { alcanceService } from '../../selector-sucursales/services/alcance.service';
 import { CertificadoEmpresa, DatosEmpresaFicha, EstadoEmpresa } from '../components/FichaEmpresa';
-import { DialogosEmpresa, PanelesEmpresa, type ConfirmacionEmpresa, type PanelEmpresa } from '../components/PanelesEmpresa';
+import { FormularioEmpresa } from '../components/FormularioEmpresa';
 import { TablaSucursales } from '../components/TablaSucursales';
 import { empresasService } from '../services/empresas.service';
-import { sucursalesService } from '../services/sucursales.service';
-import type { DatosEmpresa, DatosSucursal, Sucursal } from '../types/empresas.types';
+import type { ConfiguracionEmpresa } from '../types/empresas.types';
 import styles from '../../../components/ui/Pagina.module.css';
 
+//una empresa de SAB: la configuracion de sus certificados y sus sucursales activas, de solo lectura
 export function EmpresaDetallePage() {
   const { id = '' } = useParams();
-  const ubicacion = useLocation();
-  const vieneDeCrear = (ubicacion.state as { nuevaSucursal?: boolean } | null)?.nuevaSucursal === true;
-  const [panel, setPanel] = useState<PanelEmpresa>(vieneDeCrear ? { tipo: 'nueva-sucursal' } : null);
-  const [confirmacion, setConfirmacion] = useState<ConfirmacionEmpresa>(null);
-  const [procesando, setProcesando] = useState(false);
-  const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
+  const empresaId = Number(id);
+  const [configurando, setConfigurando] = useState(false);
 
-  const empresa = useConsulta(useCallback(() => empresasService.obtener(id), [id]));
-  const sucursales = useConsulta(useCallback(() => sucursalesService.listarDeEmpresa(id), [id]));
-  const marcas = useConsulta(useCallback(() => marcasService.listar(), []));
+  const empresa = useConsulta(useCallback(() => empresasService.obtener(empresaId), [empresaId]));
+  const sucursales = useConsulta(
+    useCallback(async () => (await alcanceService.listarSucursales()).filter((s) => s.empresa.id === empresaId), [empresaId]),
+  );
 
-  const cerrarPanel = () => setPanel(null);
-  const recargarTodo = () => {
-    empresa.recargar();
-    sucursales.recargar();
-  };
-
-  async function editarEmpresa(datos: DatosEmpresa) {
-    empresa.reemplazar(await empresasService.actualizar(id, datos));
-    cerrarPanel();
-    mostrarToast('Empresa actualizada');
+  async function configurar(datos: ConfiguracionEmpresa) {
+    empresa.reemplazar(await empresasService.configurar(empresaId, datos));
+    setConfigurando(false);
+    mostrarToast('Empresa configurada');
   }
 
   async function cambiarImagen(campo: 'logo' | 'firma', archivo: File) {
-    empresa.reemplazar(await empresasService.cambiarImagen(id, campo, archivo));
+    empresa.reemplazar(await empresasService.cambiarImagen(empresaId, campo, archivo));
     mostrarToast(campo === 'logo' ? 'Logotipo actualizado' : 'Firma actualizada');
   }
 
   async function quitarImagen(campo: 'logo' | 'firma') {
-    empresa.reemplazar(await empresasService.quitarImagen(id, campo));
+    empresa.reemplazar(await empresasService.quitarImagen(empresaId, campo));
     mostrarToast(campo === 'logo' ? 'Logotipo quitado' : 'Firma quitada');
-  }
-
-  async function cambiarEstadoEmpresa(activo: boolean) {
-    setProcesando(true);
-    setErrorConfirmacion(null);
-    try {
-      empresa.reemplazar(await empresasService.cambiarEstado(id, activo));
-      setConfirmacion(null);
-      mostrarToast(activo ? 'Empresa activada' : 'Empresa desactivada');
-    } catch (error) {
-      if (activo) mostrarToast((error as ApiError).message, 'critico');
-      else setErrorConfirmacion((error as ApiError).message);
-    } finally {
-      setProcesando(false);
-    }
-  }
-
-  async function crearSucursal(datos: DatosSucursal) {
-    await sucursalesService.crear(id, datos);
-    cerrarPanel();
-    recargarTodo();
-    mostrarToast('Sucursal creada');
-  }
-
-  async function editarSucursal(sucursal: Sucursal, datos: DatosSucursal) {
-    await sucursalesService.actualizar(sucursal.id, datos);
-    cerrarPanel();
-    sucursales.recargar();
-    mostrarToast('Sucursal actualizada');
-  }
-
-  async function cambiarEstadoSucursal(sucursal: Sucursal, activo: boolean) {
-    setProcesando(true);
-    setErrorConfirmacion(null);
-    try {
-      await sucursalesService.cambiarEstado(sucursal.id, activo);
-      setConfirmacion(null);
-      recargarTodo();
-      mostrarToast(activo ? 'Sucursal activada' : 'Sucursal desactivada');
-    } catch (error) {
-      if (activo) mostrarToast((error as ApiError).message, 'critico');
-      else setErrorConfirmacion((error as ApiError).message);
-    } finally {
-      setProcesando(false);
-    }
-  }
-
-  function accionesDe(sucursal: Sucursal): Accion[] {
-    return [
-      { etiqueta: 'Editar', icono: Pencil, alElegir: () => setPanel({ tipo: 'editar-sucursal', sucursal }) },
-      sucursal.activo
-        ? {
-            etiqueta: 'Desactivar',
-            icono: PowerOff,
-            peligro: true,
-            alElegir: () => abrirConfirmacion({ tipo: 'desactivar-sucursal', sucursal }),
-          }
-        : { etiqueta: 'Activar', icono: Power, alElegir: () => cambiarEstadoSucursal(sucursal, true) },
-    ];
-  }
-
-  function abrirConfirmacion(c: ConfirmacionEmpresa) {
-    setErrorConfirmacion(null);
-    setConfirmacion(c);
   }
 
   if (empresa.estado === 'error' && !empresa.datos) {
     return (
       <div className={styles.errorCarga}>
-        <Alerta>{empresa.error.statusCode === 404 ? 'Esta empresa no existe.' : empresa.error.message}</Alerta>
+        <Alerta>{empresa.error.statusCode === 404 ? 'Esta empresa no está en SAB.' : empresa.error.message}</Alerta>
         <Link to="/empresas">Volver a empresas</Link>
       </div>
     );
@@ -128,8 +54,6 @@ export function EmpresaDetallePage() {
 
   const datos = empresa.datos;
   const lista = sucursales.datos;
-  const listaMarcas = marcas.datos ?? [];
-  const sinMarcasActivas = marcas.estado === 'listo' && !listaMarcas.some((m) => m.activo);
 
   return (
     <>
@@ -149,18 +73,9 @@ export function EmpresaDetallePage() {
         </div>
         {datos && (
           <div className={styles.accionesEncabezado}>
-            <Button variante="secundario" icono={Pencil} onClick={() => setPanel({ tipo: 'editar-empresa' })}>
-              Editar
+            <Button variante="secundario" icono={Pencil} onClick={() => setConfigurando(true)}>
+              Configurar
             </Button>
-            {datos.activo ? (
-              <Button variante="secundario" icono={PowerOff} onClick={() => abrirConfirmacion({ tipo: 'desactivar-empresa' })}>
-                Desactivar empresa
-              </Button>
-            ) : (
-              <Button variante="secundario" icono={Power} cargando={procesando} textoCargando="Activando…" onClick={() => cambiarEstadoEmpresa(true)}>
-                Activar empresa
-              </Button>
-            )}
           </div>
         )}
       </header>
@@ -172,13 +87,8 @@ export function EmpresaDetallePage() {
       <section aria-labelledby="titulo-sucursales">
         <div className={styles.seccion}>
           <h2 id="titulo-sucursales" className={styles.seccionTitulo}>
-            Sucursales
+            Sucursales activas
           </h2>
-          {lista && lista.length > 0 && (
-            <Button variante="secundario" icono={MapPinPlus} onClick={() => setPanel({ tipo: 'nueva-sucursal' })}>
-              Nueva sucursal
-            </Button>
-          )}
         </div>
 
         {sucursales.estado === 'error' && (
@@ -193,44 +103,17 @@ export function EmpresaDetallePage() {
         {!lista && sucursales.estado === 'cargando' && <Skeleton alto={104} />}
 
         {lista && lista.length === 0 && (
-          <EstadoVacio
-            icono={Store}
-            titulo="Esta empresa todavía no tiene sucursales"
-            accion={
-              <Button icono={MapPinPlus} onClick={() => setPanel({ tipo: 'nueva-sucursal' })}>
-                Nueva sucursal
-              </Button>
-            }
-          >
-            <p>Cada sucursal vende una marca y tiene sus propios empleados. Después asignarás administradores que la operen.</p>
+          <EstadoVacio icono={Store} titulo="Esta empresa no tiene sucursales activas en SAB">
+            <p>Las sucursales se dan de alta en SAB y aparecen aquí solas.</p>
           </EstadoVacio>
         )}
 
-        {lista && lista.length > 0 && (
-          <TablaSucursales titulo={`Sucursales de ${datos?.nombre ?? 'la empresa'}`} sucursales={lista} acciones={accionesDe} />
-        )}
+        {lista && lista.length > 0 && <TablaSucursales titulo={`Sucursales de ${datos?.nombre ?? 'la empresa'}`} sucursales={lista} />}
       </section>
 
-      <PanelesEmpresa
-        panel={panel}
-        empresa={datos}
-        marcas={listaMarcas}
-        sinMarcasActivas={sinMarcasActivas}
-        alCerrar={cerrarPanel}
-        alEditarEmpresa={editarEmpresa}
-        alCrearSucursal={crearSucursal}
-        alEditarSucursal={editarSucursal}
-      />
-
-      <DialogosEmpresa
-        confirmacion={confirmacion}
-        empresa={datos}
-        cargando={procesando}
-        error={errorConfirmacion}
-        alDesactivarEmpresa={() => cambiarEstadoEmpresa(false)}
-        alDesactivarSucursal={(sucursal) => cambiarEstadoSucursal(sucursal, false)}
-        alCancelar={() => setConfirmacion(null)}
-      />
+      <PanelLateral abierto={configurando} titulo="Configurar empresa" descripcion="Datos de sus certificados." alCerrar={() => setConfigurando(false)}>
+        {datos && <FormularioEmpresa empresa={datos} alGuardar={configurar} alCancelar={() => setConfigurando(false)} />}
+      </PanelLateral>
     </>
   );
 }

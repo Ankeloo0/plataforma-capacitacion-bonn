@@ -5,7 +5,6 @@ import { MiCursoPage } from '../features/aprendizaje/pages/MiCursoPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { EmpresaDetallePage } from '../features/empresas/pages/EmpresaDetallePage';
 import { EmpresasPage } from '../features/empresas/pages/EmpresasPage';
-import { CatalogoPage } from '../features/catalogo/pages/CatalogoPage';
 import { CursosPage } from '../features/cursos/pages/CursosPage';
 import { EditorCursoPage } from '../features/cursos/pages/EditorCursoPage';
 import { VistaPreviaCursoPage } from '../features/cursos/pages/VistaPreviaCursoPage';
@@ -64,10 +63,6 @@ const rutas: RouteObject[] = [
               {
                 element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['MARCAS_GESTIONAR']} />,
                 children: [{ path: '/marcas', element: <MarcasPage /> }],
-              },
-              {
-                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN']} permisos={['CATALOGO_GESTIONAR']} />,
-                children: [{ path: '/catalogo', element: <CatalogoPage /> }],
               },
               {
                 element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} permisos={['CURSOS_GESTIONAR', 'CURSOS_PUBLICAR', 'CURSOS_ASIGNAR']} />,

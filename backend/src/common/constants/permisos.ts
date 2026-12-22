@@ -45,7 +45,7 @@ export const CATALOGO_PERMISOS: DescripcionPermiso[] = [
     permiso: PERMISOS.MARCAS_GESTIONAR,
     grupo: 'CATALOGOS',
     nombre: 'Gestionar marcas',
-    descripcion: 'Cambiar el logotipo de las marcas y sus instrucciones del asistente.',
+    descripcion: 'Configurar las instrucciones del asistente de cada marca.',
     alcance: 'TODA_LA_PLATAFORMA',
   },
   {

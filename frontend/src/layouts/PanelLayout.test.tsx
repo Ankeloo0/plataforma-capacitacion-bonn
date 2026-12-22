@@ -35,7 +35,7 @@ describe('PanelLayout', () => {
     abrir('/empresas');
 
     const opciones = menuLateral().getAllByRole('link').map((o) => o.textContent);
-    expect(opciones).toEqual(['Dashboard', 'Reportes', 'Empresas', 'Empleados', 'Áreas y puestos', 'Marcas', 'Cursos', 'Certificados', 'Asistente', 'Mi perfil']);
+    expect(opciones).toEqual(['Dashboard', 'Reportes', 'Empresas', 'Empleados', 'Marcas', 'Cursos', 'Certificados', 'Asistente', 'Mi perfil']);
     expect(menuLateral().getByRole('link', { name: 'Empresas' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -80,10 +80,10 @@ describe('PanelLayout', () => {
     expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Marcas', 'Mi perfil']);
   });
 
-  it('con "Ver empleados" y "Gestionar áreas y puestos" ve Empleados y Áreas y puestos', () => {
-    conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER', 'CATALOGO_GESTIONAR'] });
+  it('con "Ver empleados" ve Empleados; áreas y puestos ya no tienen pantalla, vienen de SAB', () => {
+    conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER'] });
     abrir('/panel');
-    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Empleados', 'Áreas y puestos', 'Mi perfil']);
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Empleados', 'Mi perfil']);
   });
 
   it('el menú de usuario se abre, se cierra con Escape y devuelve el foco al botón', () => {

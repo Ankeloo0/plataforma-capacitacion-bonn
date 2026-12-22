@@ -1,4 +1,4 @@
-import { Award, BookOpen, Bot, Building2, ChartNoAxesColumn, FileText, House, Layers, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Award, BookOpen, Bot, Building2, ChartNoAxesColumn, FileText, House, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { Perfil, Permiso, Rol } from '../features/auth/types/auth.types';
 import { puede } from '../utils/permisos';
 
@@ -25,7 +25,6 @@ const OPCIONES: OpcionMenu[] = [
   { etiqueta: 'Reportes', grupo: 'General', ruta: '/reportes', icono: FileText, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['REPORTES_VER'] },
   { etiqueta: 'Empresas', grupo: 'Organización', ruta: '/empresas', icono: Building2, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Empleados', grupo: 'Organización', ruta: '/empleados', icono: Users, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['EMPLEADOS_VER'] },
-  { etiqueta: 'Áreas y puestos', grupo: 'Organización', ruta: '/catalogo', icono: Layers, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['CATALOGO_GESTIONAR'] },
   { etiqueta: 'Marcas', grupo: 'Organización', ruta: '/marcas', icono: Tag, roles: ['SUPERUSUARIO', 'ADMIN'], permisos: ['MARCAS_GESTIONAR'] },
   {
     etiqueta: 'Cursos',
