@@ -11,8 +11,9 @@ import { CompresionVideoService } from './compresion-video.service.js';
 const ejecutar = promisify(execFile);
 const KEY_ORIGINAL = 'materiales/2026/10/original.mp4';
 
-// Usa el FFmpeg real (el mismo de la imagen de api) sobre una carpeta temporal; la base se simula
-describe('CompresionVideoService', () => {
+// Usa el FFmpeg real (el mismo de la imagen de api) sobre una carpeta temporal; la base se simula.
+// generar y comprimir un video de 1080p tarda mas de los 5 s de omision en una maquina lenta, como la de CI
+describe('CompresionVideoService', { timeout: 60_000 }, () => {
   let raiz: string;
   let almacenamiento: AlmacenamientoService;
 

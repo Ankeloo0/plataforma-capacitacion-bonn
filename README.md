@@ -74,6 +74,8 @@ cd frontend && npm test && npm run lint
 
 Las pruebas e2e usan su propia base, `capacitacion_bonn_test`, que se borra y se vuelve a crear en cada corrida. No tocan los datos de desarrollo.
 
+En GitHub Actions corren las tres en cada PR y en cada cambio a `main` (`.github/workflows/ci.yml`), con bases temporales que solo existen durante la corrida.
+
 ## Instalar en el servidor
 
 Los pasos para producción, la conexión con SAB, los respaldos y las actualizaciones están en [docs/INSTALACION.md](docs/INSTALACION.md).
