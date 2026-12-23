@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -29,6 +30,15 @@ const CREDENCIALES_INVALIDAS = {
   message: 'Empresa, número de empleado o contraseña incorrectos.',
   code: 'CREDENCIALES_INVALIDAS',
 };
+
+//se dicen solo despues de que la contrasena coincide: no revelan nada a quien no la sabe
+const BLOQUEADO_EN_SAB = { message: 'Tu usuario está bloqueado en SAB. Pide a Sistemas que lo desbloquee.', code: 'BLOQUEADO_EN_SAB' };
+const PASSWORD_GENERICA = {
+  message: 'Tu contraseña es la genérica. Cámbiala en SAB y vuelve a entrar con la nueva.',
+  code: 'PASSWORD_GENERICA',
+};
+//la que SAB pone por omision; con ella cualquiera que sepa el numero de empleado podria entrar
+const PASSWORDS_GENERICAS = new Set(['1234']);
 
 const EMPLEADO_NO_ENCONTRADO = { message: 'El empleado no existe.', code: 'EMPLEADO_NO_ENCONTRADO' };
 
@@ -65,11 +75,13 @@ export class AuthService {
       await this.usuariosService.registrarIntentoFallido(usuario.id, this.maxIntentos, this.minutosBloqueo);
       throw new UnauthorizedException(CREDENCIALES_INVALIDAS);
     }
+    if (persona.bloqueadoEnSab) throw new ForbiddenException(BLOQUEADO_EN_SAB);
+    if (PASSWORDS_GENERICAS.has(password)) throw new ForbiddenException(PASSWORD_GENERICA);
     await this.usuariosService.registrarAccesoExitoso(usuario.id);
     return this.firmar(usuario);
   }
 
-  //en cada peticion: persona activa en SAB, token vigente y su rol, permisos y sucursales
+  //en cada peticion: persona activa y sin bloqueo en SAB, token vigente y su rol, permisos y sucursales
   async validarSesion(payload: JwtPayload): Promise<UsuarioSesion | null> {
     const cuenta = await this.cuentaVigente(payload.sub, payload.ver);
     if (!cuenta) return null;
@@ -126,7 +138,7 @@ export class AuthService {
 
   private async cuentaVigente(id: string, version: number | undefined): Promise<Cuenta | null> {
     const cuenta = await this.usuariosService.buscarCuenta(id);
-    return cuenta?.persona.activo && cuenta.usuario.versionToken === version ? cuenta : null;
+    return cuenta?.persona.activo && !cuenta.persona.bloqueadoEnSab && cuenta.usuario.versionToken === version ? cuenta : null;
   }
 
   //se revisa en cada peticion, como la sesion normal: quitarle el rol, el permiso o la sucursal, o darlo de baja,

@@ -59,6 +59,7 @@ Las e2e usan su propia base, `<DB_NAME>_test`, que se borra en cada corrida; no 
 - Hay dos formas, según el permiso que la empresa le dé al usuario de lectura (sección 2.3 de `docs/INSTALACION.md`):
   - `SAB_FUNCION_PASSWORD` vacía: compara contra la columna `SAB_COLUMNA_PASSWORD`; el usuario necesita permiso de leer esa columna.
   - `SAB_FUNCION_PASSWORD` con el nombre de una función (`capacitacion_acceso.validar_password` o `sab.validar_password`): la función compara por dentro y el usuario ya no necesita ver la columna.
+- No entra, aunque la contraseña coincida, quien tiene `tb_user.fechaBloqueo` con valor en SAB (y si ya tenía sesión se le corta) ni quien usa la contraseña genérica `1234`.
 - Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. La sesión es un JWT en una cookie `httpOnly` y `SameSite=strict`, de 8 horas. El superusuario puede cerrar las sesiones de una persona desde Empleados.
 
 ## "Entrar como empleado"

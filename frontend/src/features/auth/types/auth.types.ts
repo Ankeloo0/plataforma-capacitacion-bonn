@@ -47,7 +47,7 @@ export interface Perfil {
   sucursales: SucursalResumen[];
   //donde trabaja
   sucursal: SucursalResumen;
-  fechaIngreso: string;
+  fechaIngreso: string | null;
   puesto: ReferenciaSab | null;
   area: ReferenciaSab | null;
   //si el superusuario o un administrador entro como este empleado: solo puede ver

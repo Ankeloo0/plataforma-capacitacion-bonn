@@ -18,5 +18,5 @@ GRANT SELECT ON sab.cat_roles_aplicaciones TO '${SAB_DB_USER}'@'%';
 GRANT SELECT ON sab.tbl_permisos_especiales TO '${SAB_DB_USER}'@'%';
 GRANT SELECT ON sab.tbl_permisos_sucursal TO '${SAB_DB_USER}'@'%';
 GRANT SELECT (idUsuario, noEmpleado, nombres, apellidoPaterno, apellidoMaterno, fechaIngresoLaboral,
-              idUsuarioPuesto, idRol, fechaBaja, estatus, passUsuario) ON sab.tb_user TO '${SAB_DB_USER}'@'%';
+              idUsuarioPuesto, idRol, fechaBaja, fechaBloqueo, estatus, passUsuario) ON sab.tb_user TO '${SAB_DB_USER}'@'%';
 SQL

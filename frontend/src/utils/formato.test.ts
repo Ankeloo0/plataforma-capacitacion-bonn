@@ -8,5 +8,6 @@ describe('formato', () => {
 
   it('una fecha sin hora no se recorre un día por la zona horaria', () => {
     expect(fechaDia('2026-03-01')).toBe('1 mar 2026');
+    expect(fechaDia(null)).toBe('—');
   });
 });

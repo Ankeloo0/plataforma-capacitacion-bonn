@@ -19,7 +19,7 @@ En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los d
 
 - [ ] **DBA:** crear el usuario de solo lectura, limitado a la IP del servidor (sección 2.1). Con las opciones 2 o 3, sin `passUsuario`.
 - [ ] **DBA:** solo con las opciones 2 o 3, crear la función y darle permiso de ejecutarla al usuario (sección 2.3).
-- [ ] Registrar la aplicación `Capacitacion` con sus roles `ADMINISTRADOR` e `INSTRUCTOR` (sección 2.2).
+- [ ] Registrar la aplicación `PlataformaCapacitacion` con sus roles `ADMINISTRADOR` e `INSTRUCTOR` (sección 2.2).
 - [ ] Dar el rol y las sucursales a cada administrador e instructor (sección 2.2). Sin sucursales no ven a nadie.
 
 **En el servidor**
@@ -81,14 +81,14 @@ GRANT SELECT ON sab.cat_roles_aplicaciones TO 'capacitacion_lectura'@'IP-del-ser
 GRANT SELECT ON sab.tbl_permisos_especiales TO 'capacitacion_lectura'@'IP-del-servidor';
 GRANT SELECT ON sab.tbl_permisos_sucursal TO 'capacitacion_lectura'@'IP-del-servidor';
 GRANT SELECT (idUsuario, noEmpleado, nombres, apellidoPaterno, apellidoMaterno, fechaIngresoLaboral,
-              idUsuarioPuesto, estatus, passUsuario) ON sab.tb_user TO 'capacitacion_lectura'@'IP-del-servidor';
+              idUsuarioPuesto, estatus, fechaBloqueo, passUsuario) ON sab.tb_user TO 'capacitacion_lectura'@'IP-del-servidor';
 ```
 
 Si la base no se llama `sab` o la columna de la contraseña tiene otro nombre, se cambia aquí y en el `.env` (sección 3).
 
 ### 2.2 Aplicación y roles
 
-1. En `cat_aplicaciones`, registrar la aplicación con `aplicacion = 'Capacitacion'` y `estatus = 'A'`. Si se usa otro nombre, ponerlo en `SAB_APLICACION`.
+1. En `cat_aplicaciones`, registrar la aplicación con `aplicacion = 'PlataformaCapacitacion'` y `estatus = 'A'`. No usar `Capacitacion`: ya existe en SAB con otro uso, y MySQL no distingue mayúsculas. Si se usa otro nombre, ponerlo en `SAB_APLICACION`.
 2. En `cat_roles_aplicaciones`, crear para esa aplicación los roles `ADMINISTRADOR` e `INSTRUCTOR`, activos. Estos dos nombres sí deben ser exactos; un rol con otro nombre no da acceso.
 3. A cada administrador o instructor se le da su rol en `tbl_permisos_especiales` y sus sucursales en `tbl_permisos_sucursal`, desde la pantalla de aplicaciones de SAB.
 
@@ -127,7 +127,7 @@ BEGIN
   JOIN sab.cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
   JOIN sab.tbl_empresas e ON e.idEmpresa = s.idEmpresa
   WHERE s.idEmpresa = p_empresa AND u.noEmpleado = p_empleado AND u.noEmpleado > 0
-    AND u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus = 'A' AND e.estatus = 'A';
+    AND u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus IN ('A', 'P') AND e.estatus = 'A';
   RETURN v_personas = 1 AND v_coinciden = 1;
 END//
 DELIMITER ;
@@ -167,7 +167,7 @@ Valores que hay que generar o llenar:
 | `SAB_DB_HOST`, `SAB_DB_PORT`, `SAB_DB_NAME` | Servidor, puerto y base de SAB. |
 | `SAB_DB_USER`, `SAB_DB_PASSWORD` | El usuario de la sección 2.1. |
 | `SAB_DB_SSL` | `true` por omisión: la conexión va cifrada. Ver la sección 7. |
-| `SAB_APLICACION` | Nombre de la aplicación en `cat_aplicaciones`. Por omisión, `Capacitacion`. |
+| `SAB_APLICACION` | Nombre de la aplicación en `cat_aplicaciones`. Por omisión, `PlataformaCapacitacion`. |
 | `SAB_COLUMNA_PASSWORD` | Columna de `tb_user` con el hash. Por omisión, `passUsuario`. Solo se usa en la opción 1 de la sección 2.3. |
 | `SAB_FUNCION_PASSWORD` | Vacía por omisión (opción 1). Con las opciones 2 o 3, el nombre de la función, por ejemplo `capacitacion_acceso.validar_password`. |
 | `SUPERUSER_EMPRESA` | Nombre de la empresa del superusuario, como está en `tbl_empresas.nombre`. |
@@ -275,7 +275,7 @@ La plataforma depende de estas tablas y columnas. Si la empresa cambia alguna, e
 
 | Tabla | Columnas |
 |---|---|
-| `tb_user` | `idUsuario`, `noEmpleado`, `nombres`, `apellidoPaterno`, `apellidoMaterno`, `fechaIngresoLaboral`, `idUsuarioPuesto`, `estatus` y, solo en la opción 1, la del hash |
+| `tb_user` | `idUsuario`, `noEmpleado`, `nombres`, `apellidoPaterno`, `apellidoMaterno`, `fechaIngresoLaboral`, `idUsuarioPuesto`, `estatus`, `fechaBloqueo` y, solo en la opción 1, la del hash |
 | `tbl_usuario_puesto` | `idUsuarioPuesto`, `idSucursal`, `idPuesto`, `idDepartamentoNomina`, `fechaFin`, `estatus` |
 | `cat_sucursal` | `ID_sucSIIB`, `Sucursal`, `idEmpresa`, `idMarca`, `estatus` |
 | `tbl_empresas` | `idEmpresa`, `nombre`, `estatus` |
@@ -287,7 +287,7 @@ La plataforma depende de estas tablas y columnas. Si la empresa cambia alguna, e
 | `tbl_permisos_especiales` | `idUsuario`, `idAplicacion`, `idRol`, `estatus` |
 | `tbl_permisos_sucursal` | `idUsuario`, `ID_sucSIIB`, `idAplicacion`, `estatus` |
 
-Una persona cuenta como vigente si ella, su puesto actual (`fechaFin` vacía), su sucursal y su empresa tienen `estatus = 'A'`. Los números de empleado 0 o repetidos dentro de la misma empresa no pueden entrar, porque no se sabe de quién son.
+Una persona cuenta como vigente si ella, su puesto actual (`fechaFin` vacía) y su empresa tienen `estatus = 'A'`, y su sucursal `A` o `P` (las de Seminuevos y Sumafin están en `P`). Si `tb_user.fechaBloqueo` tiene valor, sigue contando como empleado activo pero no puede entrar, y si tenía una sesión abierta se le cierra en su siguiente acción. Quien tiene la contraseña genérica `1234` tampoco puede entrar hasta cambiarla en SAB. La fecha de ingreso puede venir vacía. Los números de empleado 0 o repetidos dentro de la misma empresa no pueden entrar, porque no se sabe de quién son.
 
 ## 12. Problemas comunes
 

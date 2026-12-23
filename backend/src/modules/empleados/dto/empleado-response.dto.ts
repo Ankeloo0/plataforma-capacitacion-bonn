@@ -9,7 +9,7 @@ import type { Usuario } from '../../usuarios/entities/usuario.entity.js';
 export class EmpleadoResponseDto {
   sabUsuarioId: number;
   numeroEmpleado: string;
-  fechaIngreso: string;
+  fechaIngreso: string | null;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;

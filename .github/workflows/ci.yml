@@ -77,7 +77,7 @@ jobs:
       SAB_DB_USER: capacitacion_lectura
       SAB_DB_PASSWORD: ci_lectura
       SAB_DB_SSL: 'true'
-      SAB_APLICACION: Capacitacion
+      SAB_APLICACION: PlataformaCapacitacion
       SAB_COLUMNA_PASSWORD: passUsuario
     services:
       postgres:

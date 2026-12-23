@@ -8,7 +8,9 @@ export function fecha(iso: string): string {
 
 // Fecha sin hora de la API ("2026-03-01"): se arma con sus partes, porque new Date() la tomaria
 // como medianoche UTC y en Mexico mostraria el dia anterior
-export function fechaDia(texto: string): string {
+//sin fecha (SAB puede no tener la de ingreso) muestra un guion
+export function fechaDia(texto: string | null): string {
+  if (!texto) return '—';
   const [anio, mes, dia] = texto.split('-').map(Number);
   return `${dia} ${MESES[mes - 1]} ${anio}`;
 }

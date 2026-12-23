@@ -124,6 +124,24 @@ describe('Autenticación y sesión con SAB', () => {
       expect(malaPassword.body.code).toBe('CREDENCIALES_INVALIDAS');
     });
 
+    it('entra quien está en una sucursal en P, como las de Seminuevos y Sumafin', async () => {
+      await login(PERSONAS.sucursalEnP).expect(200);
+    });
+
+    it('quien está bloqueado en SAB no entra, pero solo se le dice si su contraseña es correcta', async () => {
+      expect((await login(PERSONAS.bloqueadaEnSab).expect(403)).body.code).toBe('BLOQUEADO_EN_SAB');
+      expect((await login(PERSONAS.bloqueadaEnSab, 'Mala12345').expect(401)).body.code).toBe('CREDENCIALES_INVALIDAS');
+    });
+
+    it('con la contraseña genérica no entra hasta cambiarla en SAB', async () => {
+      expect((await login(PERSONAS.passwordGenerica, '1234').expect(403)).body.code).toBe('PASSWORD_GENERICA');
+    });
+
+    it('sin fecha de ingreso en SAB, el perfil la trae vacía', async () => {
+      const cookie = String((await login(PERSONAS.sinFechaIngreso).expect(200)).headers['set-cookie']);
+      expect((await http().get('/api/v1/perfil').set('Cookie', cookie).expect(200)).body.fechaIngreso).toBeNull();
+    });
+
     it('bloquea tras 5 intentos fallidos a quien nunca había entrado, aunque después la contraseña sea correcta', async () => {
       for (let i = 0; i < 5; i++) await login(PERSONAS.empleado, 'Mala12345').expect(401);
       const respuesta = await login(PERSONAS.empleado).expect(429);
@@ -173,6 +191,13 @@ describe('Autenticación y sesión con SAB', () => {
       const cookie = await iniciarSesion(e2e.app, PERSONAS.empleado);
       const persona = await sab.buscarPersonaPorId(9001);
       vi.spyOn(sab, 'buscarPersonaPorId').mockResolvedValue({ ...persona!, activo: false });
+      expect((await me(cookie).expect(401)).body.code).toBe('SESION_REQUERIDA');
+    });
+
+    it('si SAB lo bloquea con la sesión abierta, se le cierra en la siguiente petición', async () => {
+      const cookie = await iniciarSesion(e2e.app, PERSONAS.empleado);
+      const persona = await sab.buscarPersonaPorId(9001);
+      vi.spyOn(sab, 'buscarPersonaPorId').mockResolvedValue({ ...persona!, bloqueadoEnSab: true });
       expect((await me(cookie).expect(401)).body.code).toBe('SESION_REQUERIDA');
     });
 

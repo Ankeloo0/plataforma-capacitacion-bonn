@@ -11,7 +11,8 @@ export interface PersonaSab {
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;
-  fechaIngreso: string;
+  //puede venir vacia en SAB
+  fechaIngreso: string | null;
   idPuesto: number | null;
   puesto: string | null;
   idDepartamento: number | null;
@@ -23,6 +24,8 @@ export interface PersonaSab {
   idEmpresa: number;
   empresa: string;
   activo: boolean;
+  //tb_user.fechaBloqueo con valor: SAB le quito el acceso aunque siga activo
+  bloqueadoEnSab: boolean;
 }
 
 export interface AccesoCapacitacion {
@@ -70,7 +73,10 @@ const ROLES_SAB = new Map<string, RolConPermisos>([
   ['INSTRUCTOR', ROLES.INSTRUCTOR],
 ]);
 
-const VIGENTE = `u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus = 'A' AND e.estatus = 'A'`;
+//las sucursales de Seminuevos y Sumafin estan en P y operan igual que las A
+const SUCURSAL_ACTIVA = "s.estatus IN ('A', 'P')";
+
+const VIGENTE = `u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND ${SUCURSAL_ACTIVA} AND e.estatus = 'A'`;
 
 const DESDE_PERSONAS = `FROM tb_user u
        JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
@@ -175,13 +181,13 @@ export class SabRepository {
               p.idPuesto, p.puesto, d.idDepartamentos AS idDepartamento, d.departamento,
               s.ID_sucSIIB AS idSucursal, s.Sucursal AS sucursal,
               m.idMarca, m.nombreMarca AS marca, e.idEmpresa, e.nombre AS empresa,
-              (${VIGENTE}) AS activo
+              (${VIGENTE}) AS activo, u.fechaBloqueo IS NOT NULL AS bloqueadoEnSab
        ${DESDE_PERSONAS}
        WHERE ${condicion} AND u.noEmpleado > 0
        ORDER BY ${orden}`,
       parametros,
     );
-    return filas.map(conActivo);
+    return filas.map((fila) => ({ ...conActivo<PersonaSab>(fila), bloqueadoEnSab: Number(fila.bloqueadoEnSab) === 1 }));
   }
 
   //SAB guarda un hash md5. Se compara dentro de la consulta: el hash guardado nunca llega a la API.
@@ -225,7 +231,7 @@ export class SabRepository {
          FROM tbl_permisos_sucursal ps
          JOIN tb_user u ON u.idUsuario = ps.idUsuario AND u.estatus = 'A'
          JOIN cat_aplicaciones a ON a.idAplicacion = ps.idAplicacion AND a.estatus = 'A'
-         JOIN cat_sucursal s ON s.ID_sucSIIB = ps.ID_sucSIIB AND s.estatus = 'A'
+         JOIN cat_sucursal s ON s.ID_sucSIIB = ps.ID_sucSIIB AND ${SUCURSAL_ACTIVA}
          JOIN tbl_empresas e ON e.idEmpresa = s.idEmpresa AND e.estatus = 'A'
          WHERE ps.idUsuario = ? AND a.aplicacion = ? AND ps.estatus = 'A'
          ORDER BY s.ID_sucSIIB`,
@@ -293,7 +299,7 @@ export class SabRepository {
 
   async listarSucursales(): Promise<SucursalSab[]> {
     return this.listar<SucursalSab>(
-      "SELECT ID_sucSIIB AS id, Sucursal AS nombre, idEmpresa, idMarca, estatus = 'A' AS activo FROM cat_sucursal ORDER BY Sucursal",
+      `SELECT ID_sucSIIB AS id, Sucursal AS nombre, idEmpresa, idMarca, ${SUCURSAL_ACTIVA} AS activo FROM cat_sucursal s ORDER BY Sucursal`,
     );
   }
 

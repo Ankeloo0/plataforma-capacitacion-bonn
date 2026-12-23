@@ -38,7 +38,15 @@ describe('Lecturas de SAB', () => {
         idEmpresa: 1,
         empresa: 'Automotriz Bonn',
         activo: true,
+        bloqueadoEnSab: false,
       });
+    });
+
+    it('la sucursal en P cuenta como activa; el bloqueo de SAB no la da de baja; la fecha de ingreso puede venir vacía', async () => {
+      expect(await sab.buscarPersona(4, 9024)).toMatchObject({ activo: true, sucursal: 'Sumafin Centro' });
+      expect(await sab.buscarPersona(1, 9025)).toMatchObject({ activo: true, bloqueadoEnSab: true });
+      expect(await sab.buscarPersona(1, 9027)).toMatchObject({ activo: true, fechaIngreso: null });
+      expect((await sab.listarSucursales()).find((s) => s.id === 8)).toMatchObject({ activo: true });
     });
 
     it.each([
@@ -77,7 +85,7 @@ describe('Lecturas de SAB', () => {
   const conFuncion = () =>
     new SabRepository(
       e2e.app.get(SabService),
-      new ConfigService({ sab: { aplicacion: 'Capacitacion', columnaPassword: 'passUsuario', funcionPassword: 'capacitacion_acceso.validar_password' } }),
+      new ConfigService({ sab: { aplicacion: 'PlataformaCapacitacion', columnaPassword: 'passUsuario', funcionPassword: 'capacitacion_acceso.validar_password' } }),
     );
   describe.each([
     ['con la columna', () => sab],

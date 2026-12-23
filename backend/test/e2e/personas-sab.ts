@@ -25,6 +25,11 @@ export const PERSONAS = {
   deBaja: persona(9003, 1),
   sucursalInactiva: persona(9013, 3),
   empresaInactiva: persona(9015, 5),
+  //casos de la copia real de SAB
+  sucursalEnP: persona(9024, 4),
+  bloqueadaEnSab: persona(9025, 1),
+  passwordGenerica: persona(9026, 1),
+  sinFechaIngreso: persona(9027, 1),
 };
 
 //su fila en usuarios, con los permisos que se le marcan
