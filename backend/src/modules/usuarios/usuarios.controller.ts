@@ -26,4 +26,17 @@ export class UsuariosController {
   desbloquear(@Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number, @UsuarioActual() actor: UsuarioSesion): Promise<void> {
     return this.usuariosService.desbloquear(sabUsuarioId, actor);
   }
+
+  @ApiOperation({
+    summary: 'Cerrar las sesiones de una persona',
+    description:
+      'Invalida todas sus sesiones abiertas; tendrá que volver a iniciar sesión. Sirve cuando cambia su contraseña en SAB porque alguien más la conocía. `sabUsuarioId` es su ID en SAB. Solo el superusuario.',
+  })
+  @ApiNoContentResponse({ description: 'Sesiones cerradas.' })
+  @Roles(ROLES.SUPERUSUARIO)
+  @Post(':sabUsuarioId/cerrar-sesiones')
+  @HttpCode(204)
+  cerrarSesiones(@Param('sabUsuarioId', ParseIntPipe) sabUsuarioId: number, @UsuarioActual() actor: UsuarioSesion): Promise<void> {
+    return this.usuariosService.cerrarSesiones(sabUsuarioId, actor);
+  }
 }

@@ -1,4 +1,4 @@
-import { BookPlus, Eye, IdCard, LockOpen, ShieldCheck } from 'lucide-react';
+import { BookPlus, Eye, IdCard, LockOpen, LogOut, ShieldCheck } from 'lucide-react';
 import type { Accion } from '../../../components/ui/MenuAcciones';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import type { ApiError } from '../../../services/api/client';
@@ -45,6 +45,21 @@ export function accionesDeEmpleado(
           await empleadosService.desbloquear(empleado.sabUsuarioId);
           alCambiar();
           mostrarToast('Cuenta desbloqueada');
+        } catch (error) {
+          mostrarToast((error as ApiError).message, 'critico');
+        }
+      },
+    });
+  }
+  //por si alguien mas conocia su contrasena de SAB; a si mismo no, lo sacaria de su propia sesion
+  if (usuario?.rol === 'SUPERUSUARIO' && empleado.sabUsuarioId !== usuario.sabUsuarioId) {
+    acciones.push({
+      etiqueta: 'Cerrar sus sesiones',
+      icono: LogOut,
+      alElegir: async () => {
+        try {
+          await empleadosService.cerrarSesiones(empleado.sabUsuarioId);
+          mostrarToast('Sesiones cerradas. Tendrá que volver a iniciar sesión.');
         } catch (error) {
           mostrarToast((error as ApiError).message, 'critico');
         }

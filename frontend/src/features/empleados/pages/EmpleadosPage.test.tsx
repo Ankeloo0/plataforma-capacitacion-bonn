@@ -272,4 +272,15 @@ describe('Empleados', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desbloquear' }));
     await waitFor(() => expect(desbloquear).toHaveBeenCalledWith(501));
   });
+
+  it('solo el superusuario cierra las sesiones de alguien', async () => {
+    conSesion({ rol: 'SUPERUSUARIO', sabUsuarioId: 1 });
+    catalogos();
+    vi.spyOn(empleadosService, 'listar').mockResolvedValue(pagina([empleado()]));
+    const cerrar = vi.spyOn(empleadosService, 'cerrarSesiones').mockResolvedValue();
+    abrir('/empleados');
+    fireEvent.click(await screen.findByRole('button', { name: 'Acciones de Ana Ruiz' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sus sesiones' }));
+    await waitFor(() => expect(cerrar).toHaveBeenCalledWith(501));
+  });
 });

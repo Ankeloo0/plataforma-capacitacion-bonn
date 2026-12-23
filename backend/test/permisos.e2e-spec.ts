@@ -107,4 +107,23 @@ describe('Permisos por persona y desbloqueo', () => {
       await desbloquear(PERSONAS.empleado, cookie).expect(403);
     });
   });
+
+  describe('Cerrar sesiones', () => {
+    const cerrar = ({ sabUsuarioId }: PersonaPrueba, cookie: string) =>
+      http().post(`/api/v1/empleados/${sabUsuarioId}/cerrar-sesiones`).set('Cookie', cookie);
+    const yo = (cookie: string) => http().get('/api/v1/auth/me').set('Cookie', cookie);
+
+    it('las sesiones que ya tenía dejan de servir y puede volver a entrar', async () => {
+      const vieja = await iniciarSesion(e2e.app, PERSONAS.empleado);
+      await cerrar(PERSONAS.empleado, superCookie).expect(204);
+      await yo(vieja).expect(401);
+      await yo(await iniciarSesion(e2e.app, PERSONAS.empleado)).expect(200);
+    });
+
+    it('a quien nunca ha entrado no le pasa nada; solo el superusuario', async () => {
+      await cerrar(PERSONAS.empleadoDeOtraEmpresa, superCookie).expect(204);
+      await marcar(PERSONAS.admin, TODOS_LOS_PERMISOS).expect(200);
+      await cerrar(PERSONAS.empleado, await iniciarSesion(e2e.app, PERSONAS.admin)).expect(403);
+    });
+  });
 });
