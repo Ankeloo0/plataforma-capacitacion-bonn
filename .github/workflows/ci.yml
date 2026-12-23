@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# un cambio nuevo en el mismo PR cancela la corrida anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (tipos, lint y unitarias)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      # ffprobe mide la duracion de los videos en las pruebas de materiales
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm run lint
+      - run: npm test
+
+  frontend:
+    name: Frontend (tipos, lint, pruebas y build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: E2E (API contra PostgreSQL y la SAB simulada)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    # contraseñas solo de esta corrida: las bases se crean y se tiran aqui mismo
+    env:
+      IGNORE_ENV_FILE: 'true'
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: capacitacion_bonn
+      DB_USER: bonn_app
+      DB_PASSWORD: ci_postgres
+      JWT_SECRET: secreto-solo-para-ci-de-al-menos-32-caracteres
+      JWT_EXPIRES_IN: 8h
+      COOKIE_SECURE: 'false'
+      SUPERUSER_EMPRESA: Automotriz Bonn
+      SUPERUSER_NUMERO_EMPLEADO: 9002
+      SAB_DB_HOST: 127.0.0.1
+      SAB_DB_PORT: 3306
+      SAB_DB_NAME: sab
+      SAB_DB_USER: capacitacion_lectura
+      SAB_DB_PASSWORD: ci_lectura
+      SAB_DB_SSL: 'true'
+      SAB_APLICACION: Capacitacion
+      SAB_COLUMNA_PASSWORD: passUsuario
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bonn_app
+          POSTGRES_PASSWORD: ci_postgres
+          POSTGRES_DB: capacitacion_bonn_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bonn_app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      # la SAB simulada necesita los scripts de infra/dev/sab, que solo existen despues del checkout
+      - name: SAB simulada
+        working-directory: .
+        run: |
+          docker run -d --name sab -p 3306:3306 \
+            -e MYSQL_ROOT_PASSWORD=ci_root -e MYSQL_DATABASE=sab \
+            -e SAB_DB_USER=capacitacion_lectura -e SAB_DB_PASSWORD=ci_lectura \
+            -v "$PWD/infra/dev/sab:/docker-entrypoint-initdb.d:ro" mysql:8.4
+          for i in $(seq 1 60); do
+            if docker exec sab sh -c 'MYSQL_PWD=ci_lectura mysql -h127.0.0.1 -ucapacitacion_lectura -e "SELECT capacitacion_acceso.validar_password(1, 9001, \"x\")"' >/dev/null 2>&1; then
+              echo "SAB lista"; exit 0
+            fi
+            sleep 3
+          done
+          docker logs sab; exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci
+      - run: npm run test:e2e

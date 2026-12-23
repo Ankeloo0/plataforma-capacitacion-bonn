@@ -34,7 +34,7 @@ docker compose -f infra/dev/docker-compose.yml exec api npm run migration:run
 docker compose -f infra/dev/docker-compose.yml exec api npm run seed
 ```
 
-Las e2e usan su propia base, `<DB_NAME>_test`, que se borra en cada corrida; no tocan los datos de desarrollo.
+Las e2e usan su propia base, `<DB_NAME>_test`, que se borra en cada corrida; no tocan los datos de desarrollo. GitHub Actions (`.github/workflows/ci.yml`) corre backend, frontend y e2e en cada PR y en cada cambio a `main`.
 
 ## Cómo se conecta con SAB
 
