@@ -2,6 +2,45 @@
 
 Esta guía explica cómo instalar la plataforma en producción, conectarla con SAB, respaldarla y actualizarla. Los comandos van desde la raíz del proyecto.
 
+## Pasos de integración
+
+En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los demás, quien instala la plataforma.
+
+**Antes de empezar**
+
+- [ ] Elegir con el responsable de sistemas cómo se comprobarán las contraseñas (sección 2.3):
+  - **Opción 1, directa:** el usuario de lectura puede leer la columna del hash. No requiere nada más.
+  - **Opción 2, función en una base aparte (recomendada):** el usuario ya no puede leer ningún hash y la base `sab` no se modifica.
+  - **Opción 3, función dentro de `sab`:** igual que la 2, sin crear otra base.
+- [ ] Tener un servidor Linux con Docker y Docker Compose que llegue por red al MySQL de SAB (sección 1).
+- [ ] Saber la IP de ese servidor, el nombre y número de empleado de quien será superusuario, y la dirección con HTTPS donde se publicará.
+
+**En SAB**
+
+- [ ] **DBA:** crear el usuario de solo lectura, limitado a la IP del servidor (sección 2.1). Con las opciones 2 o 3, sin `passUsuario`.
+- [ ] **DBA:** solo con las opciones 2 o 3, crear la función y darle permiso de ejecutarla al usuario (sección 2.3).
+- [ ] Registrar la aplicación `Capacitacion` con sus roles `ADMINISTRADOR` e `INSTRUCTOR` (sección 2.2).
+- [ ] Dar el rol y las sucursales a cada administrador e instructor (sección 2.2). Sin sucursales no ven a nadie.
+
+**En el servidor**
+
+- [ ] Clonar el repositorio y crear `infra/prod/.env` con permisos `600` (sección 3).
+- [ ] Llenar las variables. Con las opciones 2 o 3, poner `SAB_FUNCION_PASSWORD`.
+- [ ] Levantar los contenedores y correr el seed (sección 4).
+- [ ] Entrar como superusuario y revisar `GET /api/v1/health/sab` (sección 5).
+- [ ] Poner HTTPS delante y activar `COOKIE_SECURE=true` (sección 6).
+
+**En la plataforma**
+
+- [ ] Configurar cada empresa: logotipo, firma, firmante y prefijo del folio (sección 4).
+- [ ] Marcar los permisos de cada administrador e instructor.
+- [ ] Opcional: configurar el asistente. Con Groq u OpenAI se envían datos a ese proveedor; con Ollama no.
+- [ ] Probar el inicio de sesión de un empleado, un instructor y un administrador.
+
+**Después**
+
+- [ ] Programar los respaldos de la base, de los archivos y del `.env` (sección 8).
+
 ## 1. Qué se necesita
 
 - Un servidor Linux con Docker y Docker Compose.
