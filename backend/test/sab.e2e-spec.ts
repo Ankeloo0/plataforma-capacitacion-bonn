@@ -67,7 +67,7 @@ describe('Conexión con SAB', () => {
     expect(fila).toEqual({ roles, sucursales });
   });
 
-  it('la conexión va cifrada', async () => {
+  it.skipIf(process.env.SAB_DB_SSL === 'false')('la conexión va cifrada', async () => {
     const [estado] = await sab.consultar<{ Value: string }>("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
     expect(estado.Value).not.toBe('');
   });

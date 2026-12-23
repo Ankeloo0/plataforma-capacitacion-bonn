@@ -55,7 +55,7 @@ async function tomarPersona(sucursalId: number, puestoId?: number) {
     database: process.env.SAB_DB_NAME,
     user: process.env.SAB_DB_USER,
     password: process.env.SAB_DB_PASSWORD,
-    ssl: { rejectUnauthorized: false },
+    ssl: process.env.SAB_DB_SSL === 'false' ? undefined : { rejectUnauthorized: false },
   });
   const [filas] = await sab.query<RowDataPacket[]>(
     `SELECT u.idUsuario, u.noEmpleado, CONCAT_WS(' ', u.nombres, u.apellidoPaterno, u.apellidoMaterno) AS nombre, up.idPuesto, s.idEmpresa FROM tb_user u
