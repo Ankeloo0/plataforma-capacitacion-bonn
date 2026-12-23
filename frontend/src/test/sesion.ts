@@ -1,7 +1,7 @@
 import { useAuthStore } from '../features/auth/stores/auth.store';
 import type { Perfil } from '../features/auth/types/auth.types';
 
-export const SUCURSAL_CENTRO = {
+const SUCURSAL_CENTRO = {
   id: 1,
   nombre: 'Sucursal Centro',
   empresa: { id: 1, nombre: 'Grupo Centro' },
@@ -9,7 +9,7 @@ export const SUCURSAL_CENTRO = {
 };
 
 //donde trabaja, aparte de las que opera
-export const SUCURSAL_MATRIZ = {
+const SUCURSAL_MATRIZ = {
   id: 2,
   nombre: 'Sucursal Matriz',
   empresa: { id: 1, nombre: 'Grupo Centro' },

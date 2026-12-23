@@ -1,7 +1,7 @@
 import path from 'node:path';
 import pdfmake from 'pdfmake';
 
-export const FUENTES = path.resolve('assets/fonts');
+const FUENTES = path.resolve('assets/fonts');
 
 //certificados y reportes usan la misma instancia. lo que lleva un pdf no puede pedir una url
 //ni leer archivos fuera de las fuentes: las imagenes van dentro del documento
