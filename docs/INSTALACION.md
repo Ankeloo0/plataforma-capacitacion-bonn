@@ -10,22 +10,21 @@ En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los d
 
 - [ ] Elegir con el responsable de sistemas cómo se comprobarán las contraseñas (sección 2.3):
   - **Opción 1, directa:** el usuario de lectura puede leer la columna del hash. No requiere nada más.
-  - **Opción 2, función en una base aparte (recomendada):** el usuario ya no puede leer ningún hash y la base `sab` no se modifica.
-  - **Opción 3, función dentro de `sab`:** igual que la 2, sin crear otra base.
-- [ ] Tener un servidor Linux con Docker y Docker Compose que llegue por red al MySQL de SAB (sección 1).
+  - **Opción 2, función dentro de la base de SAB (recomendada):** el usuario ya no puede leer ningún hash.
+- [ ] Tener un servidor que llegue por red al MySQL de SAB: Linux con Docker y Docker Compose (sección 1), o Linux o Windows sin Docker (sección 13).
 - [ ] Saber la IP de ese servidor, el nombre y número de empleado de quien será superusuario, y la dirección con HTTPS donde se publicará.
 
 **En SAB**
 
-- [ ] **DBA:** crear el usuario de solo lectura, limitado a la IP del servidor (sección 2.1). Con las opciones 2 o 3, sin `passUsuario`.
-- [ ] **DBA:** solo con las opciones 2 o 3, crear la función y darle permiso de ejecutarla al usuario (sección 2.3).
+- [ ] **DBA:** crear el usuario de solo lectura, limitado a la IP del servidor (sección 2.1). Con la opción 2, sin `passUsuario`.
+- [ ] **DBA:** solo con la opción 2, crear la función y darle permiso de ejecutarla al usuario (sección 2.3).
 - [ ] Registrar la aplicación `PlataformaCapacitacion` con sus roles `ADMINISTRADOR` e `INSTRUCTOR` (sección 2.2).
 - [ ] Dar el rol y las sucursales a cada administrador e instructor (sección 2.2). Sin sucursales no ven a nadie.
 
 **En el servidor**
 
 - [ ] Clonar el repositorio y crear `infra/prod/.env` con permisos `600` (sección 3).
-- [ ] Llenar las variables. Con las opciones 2 o 3, poner `SAB_FUNCION_PASSWORD`.
+- [ ] Llenar las variables. Con la opción 2, poner `SAB_FUNCION_PASSWORD`.
 - [ ] Levantar los contenedores y correr el seed (sección 4).
 - [ ] Entrar como superusuario y revisar `GET /api/v1/health/sab` (sección 5).
 - [ ] Poner HTTPS delante y activar `COOKIE_SECURE=true` (sección 6).
@@ -43,7 +42,7 @@ En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los d
 
 ## 1. Qué se necesita
 
-- Un servidor Linux con Docker y Docker Compose.
+- Un servidor Linux con Docker y Docker Compose. Sin Docker también se puede, en Linux o Windows: ver la sección 13.
 - Que ese servidor llegue por red al MySQL de SAB, normalmente al puerto 3306.
 - Un usuario de SAB de solo lectura para la plataforma (sección 2).
 - Un dominio o dirección con HTTPS, recomendado (sección 6).
@@ -60,7 +59,7 @@ Los datos viven en dos volúmenes: `bonn-prod_pgdata` (la base) y `bonn-prod_sto
 
 ## 2. Preparar SAB
 
-La plataforma no escribe nada en SAB: solo consulta. Lo único que se agrega en SAB es un usuario de lectura, el registro de la aplicación con sus dos roles y, si se elige la opción 2 o 3 de la sección 2.3, una función que compara contraseñas.
+La plataforma no escribe nada en SAB: solo consulta. Lo único que se agrega en SAB es un usuario de lectura, el registro de la aplicación con sus dos roles y, si se elige la opción 2 de la sección 2.3, una función que compara contraseñas.
 
 ### 2.1 Usuario de solo lectura
 
@@ -104,17 +103,17 @@ Cómo lo lee la plataforma:
 
 Cada persona entra con la misma contraseña que usa en SAB. Al iniciar sesión, la contraseña que escribe llega a la API, que la manda a MySQL para compararla con el hash MD5 de `tb_user`. La plataforma no la guarda, no la escribe en los logs y no recibe el hash: MySQL solo responde si coincide o no. Si alguien cambia su contraseña en SAB, la nueva funciona de inmediato, y restablecerla se hace en SAB.
 
-Lo que sí hay que decidir es qué permiso se le da al usuario de lectura. Hay tres opciones y la plataforma funciona igual con cualquiera.
+Lo que sí hay que decidir es qué permiso se le da al usuario de lectura. Hay dos opciones y la plataforma funciona igual con cualquiera.
 
 **Opción 1. Comparar contra la columna (la de la sección 2.1).** No requiere nada más. A cambio, el usuario de lectura tiene permiso de leer `passUsuario`: la plataforma no lo hace, pero quien tuviera la contraseña de ese usuario podría consultar los hashes de todas las personas. Por eso la contraseña de este usuario tiene que quedar protegida, igual que la de cualquier cuenta con acceso a SAB.
 
-**Opción 2. Una función en una base aparte (recomendada).** El DBA crea una base pequeña, `capacitacion_acceso`, con una función que hace la comparación por dentro y solo devuelve 1 o 0. El usuario de lectura solo puede ejecutarla, así que ya no necesita permiso sobre `passUsuario` y no puede leer ningún hash. La base `sab` no se modifica, y si un día se quita la plataforma basta con borrar `capacitacion_acceso`.
+**Opción 2. Una función dentro de la base de SAB (recomendada).** El DBA crea en la base de SAB una función que hace la comparación por dentro y solo devuelve 1 o 0. El usuario de lectura solo puede ejecutarla, así que ya no necesita permiso sobre `passUsuario` y no puede leer ningún hash. Si un día se quita la plataforma, basta con borrar la función.
+
+En el código la base se llama `sab`; si la de SAB tiene otro nombre, se cambia en todo el bloque.
 
 ```sql
-CREATE DATABASE capacitacion_acceso;
-
 DELIMITER //
-CREATE FUNCTION capacitacion_acceso.validar_password(p_empresa INT, p_empleado INT, p_password VARCHAR(255))
+CREATE FUNCTION sab.validar_password(p_empresa INT, p_empleado INT, p_password VARCHAR(255))
 RETURNS TINYINT
 READS SQL DATA
 SQL SECURITY DEFINER
@@ -132,19 +131,17 @@ BEGIN
 END//
 DELIMITER ;
 
-GRANT EXECUTE ON FUNCTION capacitacion_acceso.validar_password TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT EXECUTE ON FUNCTION sab.validar_password TO 'capacitacion_lectura'@'IP-del-servidor';
 ```
 
 Después:
 
 1. En el `GRANT` de `tb_user` de la sección 2.1, quitar `passUsuario`. Si el usuario ya existía: `REVOKE SELECT (passUsuario) ON sab.tb_user FROM 'capacitacion_lectura'@'IP-del-servidor';`
-2. En el `.env`, poner `SAB_FUNCION_PASSWORD=capacitacion_acceso.validar_password` y reiniciar la API.
+2. En el `.env`, poner `SAB_FUNCION_PASSWORD=sab.validar_password` (con el nombre real de la base) y reiniciar la API.
 
-La función la debe crear un usuario que pueda leer esas tablas de `sab`, porque se ejecuta con sus permisos. Responde 1 solo si hay exactamente una persona vigente con ese número en esa empresa y la contraseña coincide, que es la misma regla de la opción 1. Si la columna de la contraseña tiene otro nombre, se cambia dentro de la función.
+La función la debe crear un usuario que pueda leer esas tablas, porque se ejecuta con sus permisos. Responde 1 solo si hay exactamente una persona vigente con ese número en esa empresa y la contraseña coincide, que es la misma regla de la opción 1. Si la columna de la contraseña tiene otro nombre, se cambia dentro de la función.
 
-**Opción 3. La misma función, dentro de la base `sab`.** Es igual a la opción 2, pero sin crear otra base: en el código se cambia `capacitacion_acceso.validar_password` por `sab.validar_password` (y se omite el `CREATE DATABASE`), y en el `.env` va `SAB_FUNCION_PASSWORD=sab.validar_password`. Sirve si la empresa prefiere no tener una base más, a cambio de agregar un objeto a la base de SAB.
-
-Con cualquiera de las tres, también conviene:
+Con cualquiera de las dos, también conviene:
 
 - Limitar el usuario a la IP del servidor de la plataforma, como en la sección 2.1.
 - Dejar el `.env` con permisos `600` (sección 3), porque guarda la contraseña de ese usuario.
@@ -169,7 +166,7 @@ Valores que hay que generar o llenar:
 | `SAB_DB_SSL` | `true` por omisión: la conexión va cifrada. Ver la sección 7. |
 | `SAB_APLICACION` | Nombre de la aplicación en `cat_aplicaciones`. Por omisión, `PlataformaCapacitacion`. |
 | `SAB_COLUMNA_PASSWORD` | Columna de `tb_user` con el hash. Por omisión, `passUsuario`. Solo se usa en la opción 1 de la sección 2.3. |
-| `SAB_FUNCION_PASSWORD` | Vacía por omisión (opción 1). Con las opciones 2 o 3, el nombre de la función, por ejemplo `capacitacion_acceso.validar_password`. |
+| `SAB_FUNCION_PASSWORD` | Vacía por omisión (opción 1). Con la opción 2, el nombre de la función con su base, por ejemplo `sab.validar_password`. |
 | `SUPERUSER_EMPRESA` | Nombre de la empresa del superusuario, como está en `tbl_empresas.nombre`. |
 | `SUPERUSER_NUMERO_EMPLEADO` | Su número de empleado en SAB. |
 | `HTTP_PORT` | Puerto que publica nginx. Por omisión, 8200. |
@@ -300,3 +297,118 @@ Una persona cuenta como vigente si ella, su puesto actual (`fechaFin` vacía) y 
 | Un administrador entra pero no ve nada | No tiene sucursales en `tbl_permisos_sucursal` o el superusuario no le ha marcado permisos. |
 | La sesión se cierra o no se guarda | Con `COOKIE_SECURE=true` la plataforma tiene que abrirse por HTTPS. |
 | La API aparece `unhealthy` | `docker compose -f infra/prod/docker-compose.yml logs api` |
+
+## 13. Instalación sin Docker
+
+Es la misma plataforma con las mismas piezas, pero instaladas directo en el servidor. Sirve para Linux y para Windows.
+
+### 13.1 Qué se instala
+
+| Programa | Versión | Para qué |
+|---|---|---|
+| Node.js | 24 | La API y la compilación del frontend. |
+| PostgreSQL | 17 | La base de la plataforma. |
+| FFmpeg | cualquiera reciente, con `ffprobe` | Comprimir los videos y medir su duración. Tiene que estar en el `PATH`. |
+| nginx | estable | Sirve el frontend, pasa `/api` a la API y entrega los archivos de los cursos. En Windows, la versión para Windows de nginx.org. |
+
+nginx es obligatorio, también en Windows. En producción la API no envía los videos ni los PDF: revisa el permiso y le dice a nginx qué archivo mandar, con la cabecera `X-Accel-Redirect`. IIS no la entiende, así que no sirve como reemplazo.
+
+La zona horaria del servidor no importa: la API usa la de México por omisión (variable `TZ`).
+
+### 13.2 Base de datos
+
+Con `psql` como administrador de PostgreSQL:
+
+```sql
+CREATE USER bonn_app WITH PASSWORD 'una-contraseña-larga';
+CREATE DATABASE capacitacion_bonn OWNER bonn_app;
+```
+
+### 13.3 API
+
+```bash
+cd backend
+npm ci
+npm run build
+cp .env.example .env
+```
+
+En `backend/.env` se llenan las mismas variables de la sección 3, con estas diferencias:
+
+| Variable | Valor |
+|---|---|
+| `NODE_ENV` | Agregar `NODE_ENV=production`. Con él, los archivos se entregan por nginx. |
+| `PORT` | El puerto local de la API, por ejemplo `3000`. Solo lo usa nginx. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los de la sección 13.2; `DB_HOST=localhost` y `DB_PORT=5432` si PostgreSQL está en el mismo servidor. |
+| `STORAGE_LOCAL_PATH` | Carpeta donde se guardan los archivos subidos, con ruta absoluta. Por ejemplo `/var/lib/capacitacion/storage` o `D:\capacitacion\storage`. |
+
+En Linux, `chmod 600 .env`. En Windows, que solo la cuenta del servicio pueda leerlo.
+
+Después, siempre desde la carpeta `backend`, porque ahí busca el `.env` y las fuentes de los certificados:
+
+```bash
+npm run migration:run
+npm run seed
+node dist/main.js
+```
+
+`npm run migration:run` y `npm run seed` leen el mismo `backend/.env`. Para dejar la API como servicio, que arranque con el servidor y se reinicie si falla:
+
+- **Linux, con systemd.** Un archivo `/etc/systemd/system/capacitacion-api.service`:
+
+  ```ini
+  [Unit]
+  Description=Plataforma de capacitacion (API)
+  After=network.target postgresql.service
+
+  [Service]
+  WorkingDirectory=/opt/plataforma-capacitacion-bonn/backend
+  ExecStartPre=/usr/bin/npm run migration:run
+  ExecStart=/usr/bin/node dist/main.js
+  Restart=always
+  User=capacitacion
+
+  [Install]
+  WantedBy=multi-user.target
+  ```
+
+  y luego `systemctl enable --now capacitacion-api`.
+- **Windows.** Con un administrador de servicios como NSSM o WinSW: programa `node`, argumentos `dist\main.js` y carpeta de inicio `backend`. Las migraciones se corren a mano con `npm run migration:run` antes de arrancarlo, la primera vez y en cada actualización.
+
+`GET http://localhost:3000/api/v1/health` responde si la API está arriba.
+
+### 13.4 Frontend y nginx
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+La carpeta `frontend/dist` es la aplicación ya compilada. La configuración de nginx es la de `infra/prod/nginx/default.conf` con tres cambios:
+
+| En el archivo | Cambiar por |
+|---|---|
+| `root /usr/share/nginx/html;` | La ruta de `frontend/dist`. |
+| `proxy_pass http://api:3000;` | `proxy_pass http://127.0.0.1:3000;` (el `PORT` de la API). |
+| `alias /storage/;` | La misma carpeta de `STORAGE_LOCAL_PATH`, terminada en `/`. |
+
+En Windows las rutas de nginx se escriben con `/`, por ejemplo `alias D:/capacitacion/storage/;`. La cuenta de nginx necesita permiso de leer esa carpeta; la de la API, de escribir en ella.
+
+`location /_protegido/` tiene que quedar con `internal`: así el navegador no puede pedir los archivos directo, solo nginx cuando la API ya revisó el permiso.
+
+HTTPS se configura en ese mismo nginx (sección 6).
+
+### 13.5 Respaldos y actualizaciones
+
+Se respalda lo mismo que en la sección 8, sin `docker`:
+
+```bash
+pg_dump -U bonn_app -d capacitacion_bonn | gzip > bonn_$(date +%Y%m%d_%H%M).sql.gz
+tar czf storage_$(date +%Y%m%d_%H%M).tar.gz -C /var/lib/capacitacion/storage .
+```
+
+En Windows, `pg_dump -U bonn_app -d capacitacion_bonn -f bonn.sql` y una copia comprimida de la carpeta de `STORAGE_LOCAL_PATH`.
+
+Para actualizar: `git pull`, `npm ci` y `npm run build` en `backend` y en `frontend`, `npm run migration:run` en `backend`, y reiniciar el servicio de la API. nginx no se reinicia, porque `frontend/dist` se reemplaza en su lugar.
+

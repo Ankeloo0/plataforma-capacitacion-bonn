@@ -103,7 +103,7 @@ jobs:
             -e SAB_DB_USER=capacitacion_lectura -e SAB_DB_PASSWORD=ci_lectura \
             -v "$PWD/infra/dev/sab:/docker-entrypoint-initdb.d:ro" mysql:8.4
           for i in $(seq 1 60); do
-            if docker exec sab sh -c 'MYSQL_PWD=ci_lectura mysql -h127.0.0.1 -ucapacitacion_lectura -e "SELECT capacitacion_acceso.validar_password(1, 9001, \"x\")"' >/dev/null 2>&1; then
+            if docker exec sab sh -c 'MYSQL_PWD=ci_lectura mysql -h127.0.0.1 -ucapacitacion_lectura -e "SELECT sab.validar_password(1, 9001, \"x\")"' >/dev/null 2>&1; then
               echo "SAB lista"; exit 0
             fi
             sleep 3
