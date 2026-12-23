@@ -71,6 +71,12 @@ export function EditorCursoPage() {
   const navegar = useNavigate();
 
   //borrar un tema borra tambien su evaluacion
+  //el primer destino es lo que habilita Publicar: el curso se vuelve a pedir para que aparezca sin recargar
+  const alCambiarDestinos = () => {
+    destinos.recargar();
+    curso.recargar();
+  };
+
   const recargarTodo = () => {
     curso.recargar();
     temas.recargar();
@@ -295,7 +301,7 @@ export function EditorCursoPage() {
 
       {pestana === 'destinos' && datos && (
         <div role="tabpanel" id="seccion-curso" aria-labelledby="seccion-curso-destinos">
-          <DestinosCurso curso={datos} destinos={destinos} esSuperusuario={usuario?.rol === 'SUPERUSUARIO'} alCambiar={destinos.recargar} />
+          <DestinosCurso curso={datos} destinos={destinos} esSuperusuario={usuario?.rol === 'SUPERUSUARIO'} alCambiar={alCambiarDestinos} />
         </div>
       )}
 

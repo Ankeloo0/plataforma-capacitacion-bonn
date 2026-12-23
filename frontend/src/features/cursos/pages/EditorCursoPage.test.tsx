@@ -631,6 +631,31 @@ describe('Editor de contenido del curso', () => {
       await waitFor(() => expect(agregar).toHaveBeenCalledWith('c1', { tipo: 'MARCA', marcaId: 21, puestoId: 41, diasParaCompletar: 30 }));
     });
 
+    it('al agregar el primer destino aparece Publicar sin recargar la página', async () => {
+      conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
+      const obtener = vi.spyOn(cursosService, 'obtener').mockResolvedValueOnce(curso()).mockResolvedValue(curso({ puedePublicar: true }));
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(destinosService, 'listar').mockResolvedValueOnce([]).mockResolvedValue([destino({})]);
+      vi.spyOn(destinosService, 'repetidos').mockResolvedValue({ total: 0, empleados: [] });
+      vi.spyOn(empresasService, 'listar').mockResolvedValue([]);
+      vi.spyOn(marcasService, 'listar').mockResolvedValue([]);
+      vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarAreas').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarPuestos').mockResolvedValue([]);
+      vi.spyOn(destinosService, 'agregar').mockResolvedValue({ ...destino({}), empleadosNuevos: 0 });
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Destinos' }));
+      expect(screen.queryByRole('button', { name: 'Publicar' })).not.toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: 'Agregar destino' }));
+      fireEvent.change(await screen.findByLabelText(/Dirigido a/), { target: { value: 'TODOS' } });
+      fireEvent.change(screen.getByLabelText('Días para completarlo'), { target: { value: '30' } });
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar destino' }));
+
+      expect(await screen.findByRole('button', { name: 'Publicar' })).toBeInTheDocument();
+      expect(obtener).toHaveBeenCalledTimes(2);
+    });
+
     it('a quién llega: fecha en que lo recibió, fecha límite, vencidos y por qué destino', async () => {
       conSesion({ rol: 'SUPERUSUARIO' });
       vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ estado: 'PUBLICADO', publicadoEn: '2026-10-01T15:00:00Z' }));
