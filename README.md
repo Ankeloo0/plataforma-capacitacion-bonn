@@ -2,7 +2,7 @@
 
 Plataforma web para capacitar al personal de las agencias del grupo. Los instructores y administradores arman cursos con temas, videos, PDF, imágenes y artículos, los asignan por empresa, marca, sucursal, área, puesto o persona, y cada empleado los toma a su ritmo hasta la fecha límite. Cada tema puede tener su evaluación y el curso una final; al aprobarla se emite un certificado con folio.
 
-Las personas, las empresas, las marcas, las sucursales, las áreas y los puestos no se capturan aquí: se leen en vivo de SAB, el sistema de la empresa. Cada quien entra con su empresa, su número de empleado y la misma contraseña que usa en SAB.
+Las personas, las empresas, las marcas, las sucursales, las áreas y los puestos no se capturan aquí: se leen en vivo de SAB, el sistema de la empresa. Cada quien entra con su empresa, su número de empleado y la misma contraseña que usa en SAB. La plataforma no guarda contraseñas; cómo se comprueban y qué permisos necesita en SAB está en [docs/INSTALACION.md](docs/INSTALACION.md#23-seguridad-de-las-contraseñas).
 
 ## Qué incluye
 
@@ -11,7 +11,8 @@ Las personas, las empresas, las marcas, las sucursales, las áreas y los puestos
 - Evaluaciones por tema y final, con tiempo límite, intentos y preguntas de respuesta única o múltiple.
 - Certificados en PDF y avisos de cursos por vencer.
 - Dashboard con indicadores y reportes en PDF y Excel.
-- Asistente conversacional que responde sobre los cursos de cada empleado (opcional; lo activa el superusuario).
+- Asistente conversacional que responde sobre los cursos de cada empleado (opcional; lo activa el superusuario). Con Groq u OpenAI, las preguntas y el contenido de los cursos se envían a ese proveedor; con Ollama todo se queda en un servidor propio.
+- "Entrar como empleado", para que el superusuario o un administrador vea la plataforma tal como la ve una persona y pueda ayudarle. Necesita su propio permiso, un administrador solo puede usarlo con empleados de sus sucursales, no permite hacer cambios mientras se está dentro y cada entrada queda registrada.
 - Roles: superusuario, administrador, instructor y empleado. El rol de administrador o instructor y sus sucursales se asignan en SAB; los permisos de cada persona se marcan en la plataforma.
 
 ## Tecnologías
