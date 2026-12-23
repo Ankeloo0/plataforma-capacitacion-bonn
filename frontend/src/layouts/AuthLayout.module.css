@@ -99,31 +99,6 @@
   background: var(--dorado);
 }
 
-.funciones {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--esp-6);
-  margin: 0;
-  padding: var(--esp-6) 0 0;
-  border-top: 1px solid var(--sobre-noche-linea);
-  list-style: none;
-}
-
-.funcionTitulo {
-  display: block;
-  color: var(--fondo);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-}
-
-.funcionTexto {
-  display: block;
-  margin-top: var(--esp-1);
-  color: var(--sobre-noche-suave);
-  font-size: var(--texto-sm);
-  line-height: 1.45;
-}
-
 /* ── Acceso: blanco plano, sin tarjeta ── */
 .acceso {
   display: flex;
@@ -146,13 +121,6 @@
 @media (max-width: 1279px) {
   .marca {
     padding: var(--esp-12);
-  }
-}
-
-/* en tableta el titular se queda solo */
-@media (max-width: 1023px) {
-  .funciones {
-    display: none;
   }
 }
 
