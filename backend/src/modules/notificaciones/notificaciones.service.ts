@@ -6,10 +6,11 @@ import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js
 import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { ZONA_HORARIA_PREDETERMINADA } from '../../config/zona-horaria.js';
+import { SabRepository } from '../sab/sab.repository.js';
 import { NotificacionResponseDto } from './dto/notificacion.dto.js';
 import { NotificacionesRepository } from './notificaciones.repository.js';
 
-//no depende de ningun modulo: lo llaman los que generan un aviso.
+//solo depende de SAB: lo llaman los que generan un aviso.
 //los avisos de cursos y certificados se crean en la transaccion del cambio: si falla, no queda un aviso falso
 @Injectable()
 export class NotificacionesService {
@@ -19,6 +20,7 @@ export class NotificacionesService {
 
   constructor(
     private readonly notificacionesRepository: NotificacionesRepository,
+    private readonly sab: SabRepository,
     config: ConfigService,
   ) {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
@@ -40,7 +42,12 @@ export class NotificacionesService {
 
   @Cron('0 7 * * *', { name: 'avisos-por-vencer' })
   async avisarPorVencer(): Promise<void> {
-    const creados = await this.notificacionesRepository.porVencer(this.diasAntesDeVencer, this.zonaHoraria);
+    const vigentes = await this.sab.personasVigentes({ sinLimite: true, sucursalIds: [] });
+    const creados = await this.notificacionesRepository.porVencer(
+      vigentes.map((p) => p.idUsuario),
+      this.diasAntesDeVencer,
+      this.zonaHoraria,
+    );
     if (creados) this.logger.log(`Avisos por vencer: ${creados}`);
   }
 

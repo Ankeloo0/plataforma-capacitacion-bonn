@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { EntityManager } from 'typeorm';
 import { PERMISOS } from '../../common/constants/permisos.js';
@@ -14,6 +14,10 @@ import { type Certificado, type CertificadoConDueno, CertificadosRepository, typ
 import { CertificadoResponseDto, type QueryCertificadosDto } from './dto/certificado.dto.js';
 
 const CERTIFICADO_NO_ENCONTRADO = { message: 'El certificado no existe.', code: 'CERTIFICADO_NO_ENCONTRADO' };
+const DATOS_SAB_INCOMPLETOS = {
+  message: 'Tus datos en SAB están incompletos y no se puede emitir tu certificado. Avisa a Recursos Humanos.',
+  code: 'DATOS_SAB_INCOMPLETOS',
+};
 
 @Injectable()
 export class CertificadosService {
@@ -34,7 +38,8 @@ export class CertificadosService {
   //si SAB no responde se deshace todo y el intento se califica despues: nadie aprueba sin su certificado
   async emitir(empleadoId: string, cursoId: string, calificacion: number, manager: EntityManager): Promise<void> {
     const persona = await this.sab.buscarPersonaPorId(await this.certificadosRepository.sabUsuarioIdDe(empleadoId, manager));
-    if (!persona) throw new Error(`SAB no tiene a la persona del usuario ${empleadoId}`);
+    //sin su puesto o sucursal en SAB tampoco puede iniciar sesion; el intento queda abierto y se califica cuando SAB lo corrija
+    if (!persona) throw new ServiceUnavailableException(DATOS_SAB_INCOMPLETOS);
     const folio = await this.certificadosRepository.emitir({ empleadoId, persona, cursoId, calificacion, zonaHoraria: this.zonaHoraria }, manager);
     if (folio) await this.notificacionesService.certificadoEmitido(empleadoId, cursoId, folio, manager);
   }

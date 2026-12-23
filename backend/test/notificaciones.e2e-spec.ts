@@ -147,6 +147,25 @@ describe('Avisos', () => {
     ]);
   });
 
+  it('"por vencer" no avisa a quien ya se dio de baja en SAB', async () => {
+    const { sucursalA } = await crearDosSucursales(ds());
+    const activo = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
+    const deBaja = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
+    const curso = await publicarParaTodos('Cerca');
+    await ds().query(`UPDATE cursos SET fecha_limite = (now() AT TIME ZONE 'America/Mexico_City')::date + 3 WHERE id = $1`, [curso]);
+
+    const sab = e2e.app.get(SabRepository);
+    const todas = await sab.personasVigentes({ sinLimite: true, sucursalIds: [] });
+    vi.spyOn(sab, 'personasVigentes').mockResolvedValueOnce(todas.filter((p) => p.idUsuario !== deBaja.sabUsuarioId));
+    await e2e.app.get(NotificacionesService).avisarPorVencer();
+
+    const avisados: { usuarioId: string }[] = await ds().query(
+      `SELECT usuario_id AS "usuarioId" FROM notificaciones WHERE tipo = 'CURSO_POR_VENCER' AND usuario_id = ANY($1)`,
+      [[activo.id, deBaja.id]],
+    );
+    expect(avisados).toEqual([{ usuarioId: activo.id }]);
+  });
+
   it('cada quien ve y marca solo los suyos; el superusuario no tiene avisos y quien entra como el empleado solo los ve', async () => {
     const { sucursalA, adminA } = await crearDosSucursales(ds());
     const empleado = await crearEmpleado(ds(), { sucursalId: sucursalA.id });

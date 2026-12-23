@@ -52,8 +52,9 @@ export class NotificacionesRepository {
   }
 
   //cursos sin certificado cuya fecha limite cae entre hoy y dentro de `dias`.
-  //usa las asignaciones guardadas, que se ponen al dia a las 3:30. El indice unico deja uno solo por curso y empleado, aunque la tarea corra muchas veces
-  async porVencer(dias: number, zonaHoraria: string): Promise<number> {
+  //usa las asignaciones guardadas, que se ponen al dia a las 3:30. El indice unico deja uno solo por curso y empleado, aunque la tarea corra muchas veces.
+  //a quien se dio de baja no se le quitan sus asignaciones: solo se avisa a las personas vigentes en SAB
+  async porVencer(sabUsuarioIds: number[], dias: number, zonaHoraria: string): Promise<number> {
     const filas: unknown[] = await this.dataSource.query(
       `INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, curso_id)
        SELECT a.empleado_id, 'CURSO_POR_VENCER', 'Curso por vencer',
@@ -62,6 +63,7 @@ export class NotificacionesRepository {
               ' Complétalo para obtener tu certificado.',
               c.id
        FROM cursos_asignaciones a
+       JOIN usuarios u ON u.id = a.empleado_id AND u.sab_usuario_id = ANY($3::int[])
        JOIN cursos c ON c.id = a.curso_id AND c.estado = 'PUBLICADO'
        CROSS JOIN LATERAL (SELECT coalesce(c.fecha_limite, a.fecha_limite) AS fecha_limite) v
        CROSS JOIN (SELECT (now() AT TIME ZONE $1)::date AS dia) hoy
@@ -69,7 +71,7 @@ export class NotificacionesRepository {
          AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = a.empleado_id AND ce.curso_id = a.curso_id)
        ON CONFLICT (usuario_id, curso_id) WHERE tipo = 'CURSO_POR_VENCER' DO NOTHING
        RETURNING id`,
-      [zonaHoraria, dias],
+      [zonaHoraria, dias, sabUsuarioIds],
     );
     return filas.length;
   }

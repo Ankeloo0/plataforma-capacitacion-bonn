@@ -37,6 +37,10 @@ export const empleadosService = {
     await apiClient.post(`/empleados/${sabUsuarioId}/desbloquear`);
   },
 
+  async cerrarSesiones(sabUsuarioId: number): Promise<void> {
+    await apiClient.post(`/empleados/${sabUsuarioId}/cerrar-sesiones`);
+  },
+
   async cursosAsignables(sabUsuarioId: number, search: string, limit: number): Promise<Paginado<CursoAsignable>> {
     const { data } = await apiClient.get<Paginado<CursoAsignable>>(`/empleados/${sabUsuarioId}/cursos-asignables`, {
       params: { limit, search: search || undefined },

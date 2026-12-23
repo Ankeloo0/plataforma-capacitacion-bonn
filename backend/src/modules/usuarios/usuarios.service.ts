@@ -92,6 +92,12 @@ export class UsuariosService {
     await this.usuariosRepository.guardar(usuario);
   }
 
+  //las contraseñas cambian en SAB sin que la plataforma se entere: esto deja sin valor las sesiones que ya tenia
+  async cerrarSesiones(sabUsuarioId: number, actor: UsuarioSesion): Promise<void> {
+    await this.personaEnAlcance(sabUsuarioId, actor);
+    await this.usuariosRepository.cerrarSesiones(sabUsuarioId, actor.id);
+  }
+
   async cambiarFoto(usuario: Usuario, archivo: Express.Multer.File | undefined, actorId: string): Promise<Usuario> {
     const nueva = await this.archivosService.guardarFoto(archivo, actorId);
     const anterior = usuario.fotoArchivoId;

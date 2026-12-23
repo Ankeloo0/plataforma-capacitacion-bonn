@@ -221,6 +221,23 @@ describe('Certificados', () => {
     expect((await ds().query(`SELECT count(*)::int AS total FROM certificados`))[0].total).toBe(1);
   });
 
+  it('si SAB responde pero la persona perdió su puesto, el intento espera con un error claro', async () => {
+    const { finalId, cookie } = await escenario({ tiempo: 30 });
+    const intento = await iniciar(cookie, finalId);
+    await contestar(cookie, intento);
+    await ds().query(`UPDATE intentos SET expira_en = now() - interval '1 minute' WHERE id = $1`, [intento.id]);
+    const incompleta = vi.spyOn(e2e.app.get(SabRepository), 'buscarPersonaPorId').mockResolvedValue(null);
+    const servicio = e2e.app.get(IntentosService);
+    const log = vi.spyOn((servicio as unknown as { logger: { error: (m: string) => void } }).logger, 'error');
+    await servicio.cerrarVencidos();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('datos en SAB están incompletos'));
+    expect(await ds().query(`SELECT finalizado_en FROM intentos`)).toEqual([{ finalizado_en: null }]);
+    incompleta.mockRestore();
+    log.mockRestore();
+    await servicio.cerrarVencidos();
+    expect((await ds().query(`SELECT count(*)::int AS total FROM certificados`))[0].total).toBe(1);
+  });
+
   it('un administrador que toma cursos ve y descarga el suyo, aunque no tenga "Ver certificados"', async () => {
     const { finalId, cursoId } = await escenario();
     const admin = await crearAdministrador(ds());

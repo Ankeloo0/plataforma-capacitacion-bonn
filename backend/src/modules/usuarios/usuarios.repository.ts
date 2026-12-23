@@ -46,6 +46,14 @@ export class UsuariosRepository {
     );
   }
 
+  //sin fila nunca ha entrado: no tiene sesiones que cerrar
+  async cerrarSesiones(sabUsuarioId: number, actorId: string): Promise<void> {
+    await this.repo.query(
+      `UPDATE usuarios SET version_token = version_token + 1, actualizado_por = $2, actualizado_en = now() WHERE sab_usuario_id = $1`,
+      [sabUsuarioId, actorId],
+    );
+  }
+
   async registrarAccesoExitoso(id: string): Promise<void> {
     await this.repo.query(
       `UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL, ultimo_acceso_en = now() WHERE id = $1`,
