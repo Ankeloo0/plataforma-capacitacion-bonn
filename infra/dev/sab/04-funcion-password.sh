@@ -1,13 +1,12 @@
 #!/bin/bash
 set -e
 
-# la opcion de la funcion en una base aparte (docs/INSTALACION.md, seccion 2.3), para probarla en desarrollo.
+# la opcion de la funcion dentro de la base de SAB (docs/INSTALACION.md, seccion 2.3), para probarla en desarrollo.
 # responde 1 solo si hay una persona vigente con ese numero en esa empresa y la contraseña coincide
 MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot <<SQL
-CREATE DATABASE IF NOT EXISTS capacitacion_acceso;
-DROP FUNCTION IF EXISTS capacitacion_acceso.validar_password;
+DROP FUNCTION IF EXISTS sab.validar_password;
 DELIMITER //
-CREATE FUNCTION capacitacion_acceso.validar_password(p_empresa INT, p_empleado INT, p_password VARCHAR(255))
+CREATE FUNCTION sab.validar_password(p_empresa INT, p_empleado INT, p_password VARCHAR(255))
 RETURNS TINYINT
 READS SQL DATA
 SQL SECURITY DEFINER
@@ -24,5 +23,5 @@ BEGIN
   RETURN v_personas = 1 AND v_coinciden = 1;
 END//
 DELIMITER ;
-GRANT EXECUTE ON FUNCTION capacitacion_acceso.validar_password TO '${SAB_DB_USER}'@'%';
+GRANT EXECUTE ON FUNCTION sab.validar_password TO '${SAB_DB_USER}'@'%';
 SQL

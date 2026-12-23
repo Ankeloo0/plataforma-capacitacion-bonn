@@ -1,7 +1,12 @@
 import 'reflect-metadata';
+import { existsSync } from 'node:fs';
 import { DataSource } from 'typeorm';
 
-//para las migraciones
+//para las migraciones; lee el .env igual que la API y el seed
+if (process.env.IGNORE_ENV_FILE !== 'true' && existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
+
 export default new DataSource({
   type: 'postgres',
   host: process.env.DB_HOST,

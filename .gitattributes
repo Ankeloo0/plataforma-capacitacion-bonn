@@ -1,0 +1,2 @@
+# los scripts se ejecutan en linux (docker); con CRLF de windows no corren
+*.sh text eol=lf
