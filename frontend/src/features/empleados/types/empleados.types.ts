@@ -4,7 +4,7 @@ import type { ReferenciaSab, Rol } from '../../auth/types/auth.types';
 export interface Empleado {
   sabUsuarioId: number;
   numeroEmpleado: string;
-  fechaIngreso: string;
+  fechaIngreso: string | null;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string | null;

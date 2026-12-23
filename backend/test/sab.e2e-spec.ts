@@ -60,7 +60,7 @@ describe('Conexión con SAB', () => {
           FROM tbl_permisos_sucursal s
           WHERE s.idUsuario = u.idUsuario AND s.idAplicacion = a.idAplicacion AND s.estatus = 'A') AS sucursales
        FROM tb_user u
-       JOIN cat_aplicaciones a ON a.aplicacion = 'Capacitacion' AND a.estatus = 'A'
+       JOIN cat_aplicaciones a ON a.aplicacion = 'PlataformaCapacitacion' AND a.estatus = 'A'
        WHERE u.idUsuario = ?`,
       [idUsuario],
     );

@@ -27,7 +27,7 @@ export class PerfilResponseDto {
   sucursales: SucursalResumenDto[];
   //donde trabaja
   sucursal: SucursalResumenDto;
-  fechaIngreso: string;
+  fechaIngreso: string | null;
   puesto: ReferenciaSabDto | null;
   area: ReferenciaSabDto | null;
   //si el superusuario o un administrador entro como este empleado; la interfaz muestra la barra para volver

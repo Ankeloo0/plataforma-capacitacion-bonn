@@ -22,7 +22,7 @@ INSERT INTO cat_sucursal (ID_sucSIIB, Sucursal, idEmpresa, idMarca, Direccion, e
   (5, 'BYD Dorada', 2, 3, 'Calle Inventada 202, Puebla', 'A'),
   (6, 'Kia Oaxaca', 3, 2, 'Calle Inventada 301, Oaxaca', 'A'),
   (7, 'Kia Huatulco', 3, 2, NULL, 'A'),
-  (8, 'Sumafin Centro', 4, 4, NULL, 'A'),
+  (8, 'Sumafin Centro', 4, 4, NULL, 'P'),
   (9, 'Kia Cerrada', 3, 2, NULL, 'I'),
   (10, 'Sucursal de empresa cerrada', 5, 4, NULL, 'A');
 
@@ -198,9 +198,24 @@ INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngre
   (9022, 9022, 'Capacitación', 'Rol de otra aplicación', '2021-01-15', 9022, 13, NULL, 'A', MD5('Prueba2026')),
   (9023, 9023, 'Capacitación', 'Administrador de baja', '2021-01-15', 9023, 13, '2026-12-01', 'I', MD5('Prueba2026'));
 
+-- casos que aparecieron con la copia real de SAB, numeros 9024 a 9027
+INSERT INTO tbl_usuario_puesto (idUsuarioPuesto, idPuesto, idSucursal, fechaInicio, fechaFin, estatus) VALUES
+  (9024, 5, 8, '2024-01-15', NULL, 'A'),
+  (9025, 5, 1, '2024-01-15', NULL, 'A'),
+  (9026, 5, 1, '2024-01-15', NULL, 'A'),
+  (9027, 5, 1, '2024-01-15', NULL, 'A');
+
+INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngresoLaboral,
+                     idUsuarioPuesto, idRol, fechaBaja, fechaBloqueo, estatus, passUsuario) VALUES
+  (9024, 9024, 'Persona', 'Sucursal en P', '2024-01-15', 9024, 11, NULL, NULL, 'A', MD5('Prueba2026')),
+  (9025, 9025, 'Persona', 'Bloqueada en SAB', '2024-01-15', 9025, 11, NULL, '2026-12-01 10:00:00', 'A', MD5('Prueba2026')),
+  (9026, 9026, 'Persona', 'Contraseña genérica', '2024-01-15', 9026, 11, NULL, NULL, 'A', MD5('1234')),
+  (9027, 9027, 'Persona', 'Sin fecha de ingreso', NULL, 9027, 11, NULL, NULL, 'A', MD5('Prueba2026'));
+
+-- capacitacion ya existe en el SAB real con otro uso, y MySQL no distingue mayusculas
 INSERT INTO cat_aplicaciones (idAplicacion, aplicacion, nombreMostrarAplicacion) VALUES
   (1, 'Nomina', 'Nómina'),
-  (2, 'Capacitacion', 'Capacitación');
+  (2, 'PlataformaCapacitacion', 'Plataforma de capacitación');
 
 INSERT INTO cat_roles_aplicaciones (idRol, idAplicacion, rol) VALUES
   (1, 1, 'ADMINISTRADOR'),

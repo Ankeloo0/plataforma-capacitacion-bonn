@@ -338,7 +338,7 @@ export function seccionesHistorial(
         ['Sucursal', e.sucursal],
         ['Área', e.departamento ?? '—'],
         ['Puesto', e.puesto ?? '—'],
-        ['Fecha de ingreso', e.fechaIngreso.split('-').reverse().join('/')],
+        ['Fecha de ingreso', e.fechaIngreso ? e.fechaIngreso.split('-').reverse().join('/') : '—'],
         ['Estado', e.activo ? 'Activo' : 'Dado de baja'],
       ],
     },

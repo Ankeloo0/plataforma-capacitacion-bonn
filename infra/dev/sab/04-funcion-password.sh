@@ -20,7 +20,7 @@ BEGIN
   JOIN sab.cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
   JOIN sab.tbl_empresas e ON e.idEmpresa = s.idEmpresa
   WHERE s.idEmpresa = p_empresa AND u.noEmpleado = p_empleado AND u.noEmpleado > 0
-    AND u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus = 'A' AND e.estatus = 'A';
+    AND u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus IN ('A', 'P') AND e.estatus = 'A';
   RETURN v_personas = 1 AND v_coinciden = 1;
 END//
 DELIMITER ;

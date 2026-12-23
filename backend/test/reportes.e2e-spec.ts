@@ -7,6 +7,7 @@ import type { ReporteQueryDto, SeccionDatos, SeccionTabla, TipoReporte } from '.
 import { ReportesService } from '../src/modules/reportes/reportes.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
+import { PERSONAS } from './e2e/personas-sab.js';
 import {
   crearAdministrador,
   crearContenidoMinimo,
@@ -126,6 +127,13 @@ describe('Reportes en PDF y Excel', () => {
     }
     const historial = await descargar('historial-empleado', superCookie, { sabUsuarioId: e1.sabUsuarioId }).expect(200);
     expect((historial.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+  });
+
+  it('el historial de alguien sin fecha de ingreso en SAB sale en PDF y en Excel', async () => {
+    personas.incluir(PERSONAS.sinFechaIngreso as Parameters<typeof personas.incluir>[0]);
+    for (const formato of ['pdf', 'xlsx']) {
+      await descargar('historial-empleado', superCookie, { sabUsuarioId: PERSONAS.sinFechaIngreso.sabUsuarioId, formato }).expect(200);
+    }
   });
 
   it('los mismos reportes salen en Excel; el ejecutivo, una hoja por sección', async () => {

@@ -20,7 +20,7 @@ export const envValidationSchema = Joi.object({
   SAB_DB_USER: Joi.string().required(),
   SAB_DB_PASSWORD: Joi.string().required(),
   SAB_DB_SSL: Joi.boolean().default(true),
-  SAB_APLICACION: Joi.string().default('Capacitacion'),
+  SAB_APLICACION: Joi.string().default('PlataformaCapacitacion'),
   //va dentro del SQL, donde no puede ser un parametro: solo se acepta un nombre de columna simple
   SAB_COLUMNA_PASSWORD: Joi.string()
     .pattern(/^[A-Za-z_][A-Za-z0-9_]*$/)

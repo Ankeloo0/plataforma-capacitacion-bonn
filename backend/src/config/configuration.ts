@@ -19,7 +19,7 @@ export default () => ({
     user: process.env.SAB_DB_USER,
     password: process.env.SAB_DB_PASSWORD,
     ssl: process.env.SAB_DB_SSL !== 'false',
-    aplicacion: process.env.SAB_APLICACION ?? 'Capacitacion',
+    aplicacion: process.env.SAB_APLICACION ?? 'PlataformaCapacitacion',
     columnaPassword: process.env.SAB_COLUMNA_PASSWORD ?? 'passUsuario',
     funcionPassword: process.env.SAB_FUNCION_PASSWORD || null,
   },
