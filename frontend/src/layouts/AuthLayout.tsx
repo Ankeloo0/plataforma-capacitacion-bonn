@@ -1,13 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './AuthLayout.module.css';
 
-//solo lo que la plataforma ya hace
-const FUNCIONES: { titulo: string; texto: string }[] = [
-  { titulo: 'Cursos y evaluaciones', texto: 'A tu ritmo, desde cualquier sucursal.' },
-  { titulo: 'Certificados', texto: 'Al aprobar la evaluación final.' },
-  { titulo: 'Cumplimiento', texto: 'Obligatorios y fechas límite al día.' },
-];
-
 function Marca({ claro = false }: { claro?: boolean }) {
   return (
     <div className={`${styles.marcaLogo} ${claro ? styles.marcaLogoClaro : ''}`}>
@@ -27,15 +20,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <Marca />
 
         <div className={styles.mensaje}>
-          <p className={styles.titular}>La capacitación de todas las sucursales, en un solo lugar.</p>
-          <ul className={styles.funciones}>
-            {FUNCIONES.map(({ titulo, texto }) => (
-              <li key={titulo}>
-                <span className={styles.funcionTitulo}>{titulo}</span>
-                <span className={styles.funcionTexto}>{texto}</span>
-              </li>
-            ))}
-          </ul>
+          <p className={styles.titular}>Plataforma de cursos</p>
         </div>
       </aside>
 

@@ -6,7 +6,8 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radio-md);
-  /* mientras carga la imagen: el azul noche de la marca con su reticula */
+  container-type: inline-size;
+  /* el azul noche de la marca: fondo de la portada generica y mientras carga la imagen */
   background: var(--noche-reticula), var(--noche-brillo), var(--noche-hero);
 }
 
@@ -14,4 +15,20 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* el mismo marco dorado del monograma del inicio de sesion; crece con la tarjeta */
+.emblema {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 24cqw, 112px);
+  aspect-ratio: 1;
+  border: 1px solid var(--dorado);
+  border-radius: var(--radio-sm);
+  color: var(--dorado);
+}
+
+.icono {
+  width: 56%;
+  height: 56%;
 }
