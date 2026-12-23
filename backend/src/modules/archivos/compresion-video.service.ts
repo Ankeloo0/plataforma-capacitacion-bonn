@@ -26,6 +26,11 @@ function argumentosFfmpeg(entrada: string, salida: string): string[] {
   ];
 }
 
+//nice baja la prioridad para no frenar la API; no existe en windows, ahi se llama directo
+export function comandoFfmpeg(argumentos: string[], plataforma: NodeJS.Platform = process.platform): [string, string[]] {
+  return plataforma === 'win32' ? ['ffmpeg', argumentos] : ['nice', ['-n', '10', 'ffmpeg', ...argumentos]];
+}
+
 //comprime los videso, uno a la vez
 @Injectable()
 export class CompresionVideoService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -82,7 +87,7 @@ export class CompresionVideoService implements OnApplicationBootstrap, OnModuleD
     const salida = path.join(this.almacenamiento.carpetaTemporal, `${randomUUID()}.mp4`);
     try {
       await mkdir(this.almacenamiento.carpetaTemporal, { recursive: true });
-      await ejecutar('nice', ['-n', '10', 'ffmpeg', ...argumentosFfmpeg(this.almacenamiento.rutaAbsoluta(archivo.storageKey), salida)], {
+      await ejecutar(...comandoFfmpeg(argumentosFfmpeg(this.almacenamiento.rutaAbsoluta(archivo.storageKey), salida)), {
         timeout: TIEMPO_MAXIMO_MS,
         signal: this.detener.signal,
       });

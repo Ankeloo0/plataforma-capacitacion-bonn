@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { AlmacenamientoService } from './almacenamiento.service.js';
 import type { ArchivosRepository } from './archivos.repository.js';
-import { CompresionVideoService } from './compresion-video.service.js';
+import { comandoFfmpeg, CompresionVideoService } from './compresion-video.service.js';
 
 const ejecutar = promisify(execFile);
 const KEY_ORIGINAL = 'materiales/2026/10/original.mp4';
@@ -110,5 +110,13 @@ describe('CompresionVideoService', { timeout: 60_000 }, () => {
 
     expect(repo.idsConEstado).toHaveBeenCalledWith('PROCESANDO');
     await vi.waitFor(() => expect(repo.guardarComprimido).toHaveBeenCalled(), { timeout: 30_000 });
+  });
+});
+
+describe('comandoFfmpeg', () => {
+  it('en linux y mac baja la prioridad con nice; en windows llama directo a ffmpeg', () => {
+    expect(comandoFfmpeg(['-i', 'a.mp4'], 'linux')).toEqual(['nice', ['-n', '10', 'ffmpeg', '-i', 'a.mp4']]);
+    expect(comandoFfmpeg(['-i', 'a.mp4'], 'darwin')).toEqual(['nice', ['-n', '10', 'ffmpeg', '-i', 'a.mp4']]);
+    expect(comandoFfmpeg(['-i', 'a.mp4'], 'win32')).toEqual(['ffmpeg', ['-i', 'a.mp4']]);
   });
 });
