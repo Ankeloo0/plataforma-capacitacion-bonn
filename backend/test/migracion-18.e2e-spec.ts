@@ -66,4 +66,10 @@ describe('Migración 18: integración con SAB', () => {
     expect(regla.validate('contrasena_2').error).toBeUndefined();
     expect(regla.validate('x = 1 OR passUsuario').error).toBeDefined();
   });
+
+  it('SAB_FUNCION_PASSWORD solo acepta el nombre de una función, con su base o sin ella', () => {
+    const regla = envValidationSchema.extract('SAB_FUNCION_PASSWORD');
+    for (const valido of ['', 'validar_password', 'capacitacion_acceso.validar_password']) expect(regla.validate(valido).error).toBeUndefined();
+    for (const invalido of ['f() OR 1', 'a.b.c', 'sab.f; DROP']) expect(regla.validate(invalido).error).toBeDefined();
+  });
 });

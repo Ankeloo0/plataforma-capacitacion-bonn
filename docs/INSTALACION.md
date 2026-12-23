@@ -2,6 +2,45 @@
 
 Esta guía explica cómo instalar la plataforma en producción, conectarla con SAB, respaldarla y actualizarla. Los comandos van desde la raíz del proyecto.
 
+## Pasos de integración
+
+En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los demás, quien instala la plataforma.
+
+**Antes de empezar**
+
+- [ ] Elegir con el responsable de sistemas cómo se comprobarán las contraseñas (sección 2.3):
+  - **Opción 1, directa:** el usuario de lectura puede leer la columna del hash. No requiere nada más.
+  - **Opción 2, función en una base aparte (recomendada):** el usuario ya no puede leer ningún hash y la base `sab` no se modifica.
+  - **Opción 3, función dentro de `sab`:** igual que la 2, sin crear otra base.
+- [ ] Tener un servidor Linux con Docker y Docker Compose que llegue por red al MySQL de SAB (sección 1).
+- [ ] Saber la IP de ese servidor, el nombre y número de empleado de quien será superusuario, y la dirección con HTTPS donde se publicará.
+
+**En SAB**
+
+- [ ] **DBA:** crear el usuario de solo lectura, limitado a la IP del servidor (sección 2.1). Con las opciones 2 o 3, sin `passUsuario`.
+- [ ] **DBA:** solo con las opciones 2 o 3, crear la función y darle permiso de ejecutarla al usuario (sección 2.3).
+- [ ] Registrar la aplicación `Capacitacion` con sus roles `ADMINISTRADOR` e `INSTRUCTOR` (sección 2.2).
+- [ ] Dar el rol y las sucursales a cada administrador e instructor (sección 2.2). Sin sucursales no ven a nadie.
+
+**En el servidor**
+
+- [ ] Clonar el repositorio y crear `infra/prod/.env` con permisos `600` (sección 3).
+- [ ] Llenar las variables. Con las opciones 2 o 3, poner `SAB_FUNCION_PASSWORD`.
+- [ ] Levantar los contenedores y correr el seed (sección 4).
+- [ ] Entrar como superusuario y revisar `GET /api/v1/health/sab` (sección 5).
+- [ ] Poner HTTPS delante y activar `COOKIE_SECURE=true` (sección 6).
+
+**En la plataforma**
+
+- [ ] Configurar cada empresa: logotipo, firma, firmante y prefijo del folio (sección 4).
+- [ ] Marcar los permisos de cada administrador e instructor.
+- [ ] Opcional: configurar el asistente. Con Groq u OpenAI se envían datos a ese proveedor; con Ollama no.
+- [ ] Probar el inicio de sesión de un empleado, un instructor y un administrador.
+
+**Después**
+
+- [ ] Programar los respaldos de la base, de los archivos y del `.env` (sección 8).
+
 ## 1. Qué se necesita
 
 - Un servidor Linux con Docker y Docker Compose.
@@ -21,26 +60,28 @@ Los datos viven en dos volúmenes: `bonn-prod_pgdata` (la base) y `bonn-prod_sto
 
 ## 2. Preparar SAB
 
-La plataforma no escribe nada en SAB: solo consulta. Lo único que se agrega en SAB es un usuario de lectura y el registro de la aplicación con sus dos roles.
+La plataforma no escribe nada en SAB: solo consulta. Lo único que se agrega en SAB es un usuario de lectura, el registro de la aplicación con sus dos roles y, si se elige la opción 2 o 3 de la sección 2.3, una función que compara contraseñas.
 
 ### 2.1 Usuario de solo lectura
 
-Cambiar el nombre, la contraseña y el host (`'%'`) según las reglas de la empresa. De `tb_user` solo se dan las columnas que se usan; `passUsuario` sirve para comprobar la contraseña al iniciar sesión.
+Cambiar el nombre y la contraseña según las reglas de la empresa. En lugar de `IP-del-servidor` va la dirección del servidor donde se instala la plataforma, para que el usuario no pueda conectarse desde otro lado. De `tb_user` solo se dan las columnas que se usan.
+
+`passUsuario` aparece al final porque así funciona la forma más directa de comprobar contraseñas. Antes de crear el usuario conviene leer la sección 2.3, que explica qué permite ese permiso y dos formas de no darlo.
 
 ```sql
-CREATE USER 'capacitacion_lectura'@'%' IDENTIFIED BY 'una-contraseña-segura';
-GRANT SELECT ON sab.tbl_empresas TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.tbl_marca TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.cat_sucursal TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.cat_departamentos TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.cat_puesto TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.tbl_usuario_puesto TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.cat_aplicaciones TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.cat_roles_aplicaciones TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.tbl_permisos_especiales TO 'capacitacion_lectura'@'%';
-GRANT SELECT ON sab.tbl_permisos_sucursal TO 'capacitacion_lectura'@'%';
+CREATE USER 'capacitacion_lectura'@'IP-del-servidor' IDENTIFIED BY 'una-contraseña-segura';
+GRANT SELECT ON sab.tbl_empresas TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.tbl_marca TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.cat_sucursal TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.cat_departamentos TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.cat_puesto TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.tbl_usuario_puesto TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.cat_aplicaciones TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.cat_roles_aplicaciones TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.tbl_permisos_especiales TO 'capacitacion_lectura'@'IP-del-servidor';
+GRANT SELECT ON sab.tbl_permisos_sucursal TO 'capacitacion_lectura'@'IP-del-servidor';
 GRANT SELECT (idUsuario, noEmpleado, nombres, apellidoPaterno, apellidoMaterno, fechaIngresoLaboral,
-              idUsuarioPuesto, estatus, passUsuario) ON sab.tb_user TO 'capacitacion_lectura'@'%';
+              idUsuarioPuesto, estatus, passUsuario) ON sab.tb_user TO 'capacitacion_lectura'@'IP-del-servidor';
 ```
 
 Si la base no se llama `sab` o la columna de la contraseña tiene otro nombre, se cambia aquí y en el `.env` (sección 3).
@@ -59,9 +100,55 @@ Cómo lo lee la plataforma:
 - El rol solo dice qué tipo de usuario es. Lo que puede hacer cada administrador o instructor lo marca el superusuario en la plataforma, en Empleados → la persona → Permisos.
 - Una baja en SAB o un rol desactivado tiene efecto en la siguiente acción de esa persona, porque los roles y las sucursales se leen en cada petición.
 
-### 2.3 Contraseñas
+### 2.3 Seguridad de las contraseñas
 
-La plataforma no guarda contraseñas. Al iniciar sesión compara la que escribe la persona con el hash MD5 de SAB, dentro de la misma consulta, así que el hash nunca sale de SAB. Si alguien cambia su contraseña en SAB, la nueva funciona de inmediato. Restablecer contraseñas se hace en SAB.
+Cada persona entra con la misma contraseña que usa en SAB. Al iniciar sesión, la contraseña que escribe llega a la API, que la manda a MySQL para compararla con el hash MD5 de `tb_user`. La plataforma no la guarda, no la escribe en los logs y no recibe el hash: MySQL solo responde si coincide o no. Si alguien cambia su contraseña en SAB, la nueva funciona de inmediato, y restablecerla se hace en SAB.
+
+Lo que sí hay que decidir es qué permiso se le da al usuario de lectura. Hay tres opciones y la plataforma funciona igual con cualquiera.
+
+**Opción 1. Comparar contra la columna (la de la sección 2.1).** No requiere nada más. A cambio, el usuario de lectura tiene permiso de leer `passUsuario`: la plataforma no lo hace, pero quien tuviera la contraseña de ese usuario podría consultar los hashes de todas las personas. Por eso la contraseña de este usuario tiene que quedar protegida, igual que la de cualquier cuenta con acceso a SAB.
+
+**Opción 2. Una función en una base aparte (recomendada).** El DBA crea una base pequeña, `capacitacion_acceso`, con una función que hace la comparación por dentro y solo devuelve 1 o 0. El usuario de lectura solo puede ejecutarla, así que ya no necesita permiso sobre `passUsuario` y no puede leer ningún hash. La base `sab` no se modifica, y si un día se quita la plataforma basta con borrar `capacitacion_acceso`.
+
+```sql
+CREATE DATABASE capacitacion_acceso;
+
+DELIMITER //
+CREATE FUNCTION capacitacion_acceso.validar_password(p_empresa INT, p_empleado INT, p_password VARCHAR(255))
+RETURNS TINYINT
+READS SQL DATA
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_personas INT;
+  DECLARE v_coinciden INT;
+  SELECT COUNT(*), COALESCE(SUM(u.passUsuario = MD5(p_password)), 0) INTO v_personas, v_coinciden
+  FROM sab.tb_user u
+  JOIN sab.tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
+  JOIN sab.cat_sucursal s ON s.ID_sucSIIB = up.idSucursal
+  JOIN sab.tbl_empresas e ON e.idEmpresa = s.idEmpresa
+  WHERE s.idEmpresa = p_empresa AND u.noEmpleado = p_empleado AND u.noEmpleado > 0
+    AND u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND s.estatus = 'A' AND e.estatus = 'A';
+  RETURN v_personas = 1 AND v_coinciden = 1;
+END//
+DELIMITER ;
+
+GRANT EXECUTE ON FUNCTION capacitacion_acceso.validar_password TO 'capacitacion_lectura'@'IP-del-servidor';
+```
+
+Después:
+
+1. En el `GRANT` de `tb_user` de la sección 2.1, quitar `passUsuario`. Si el usuario ya existía: `REVOKE SELECT (passUsuario) ON sab.tb_user FROM 'capacitacion_lectura'@'IP-del-servidor';`
+2. En el `.env`, poner `SAB_FUNCION_PASSWORD=capacitacion_acceso.validar_password` y reiniciar la API.
+
+La función la debe crear un usuario que pueda leer esas tablas de `sab`, porque se ejecuta con sus permisos. Responde 1 solo si hay exactamente una persona vigente con ese número en esa empresa y la contraseña coincide, que es la misma regla de la opción 1. Si la columna de la contraseña tiene otro nombre, se cambia dentro de la función.
+
+**Opción 3. La misma función, dentro de la base `sab`.** Es igual a la opción 2, pero sin crear otra base: en el código se cambia `capacitacion_acceso.validar_password` por `sab.validar_password` (y se omite el `CREATE DATABASE`), y en el `.env` va `SAB_FUNCION_PASSWORD=sab.validar_password`. Sirve si la empresa prefiere no tener una base más, a cambio de agregar un objeto a la base de SAB.
+
+Con cualquiera de las tres, también conviene:
+
+- Limitar el usuario a la IP del servidor de la plataforma, como en la sección 2.1.
+- Dejar el `.env` con permisos `600` (sección 3), porque guarda la contraseña de ese usuario.
+- Servir la plataforma con HTTPS (sección 6), porque la contraseña viaja del navegador a la API al iniciar sesión.
 
 ## 3. Variables de producción
 
@@ -81,7 +168,8 @@ Valores que hay que generar o llenar:
 | `SAB_DB_USER`, `SAB_DB_PASSWORD` | El usuario de la sección 2.1. |
 | `SAB_DB_SSL` | `true` por omisión: la conexión va cifrada. Ver la sección 7. |
 | `SAB_APLICACION` | Nombre de la aplicación en `cat_aplicaciones`. Por omisión, `Capacitacion`. |
-| `SAB_COLUMNA_PASSWORD` | Columna de `tb_user` con el hash. Por omisión, `passUsuario`. |
+| `SAB_COLUMNA_PASSWORD` | Columna de `tb_user` con el hash. Por omisión, `passUsuario`. Solo se usa en la opción 1 de la sección 2.3. |
+| `SAB_FUNCION_PASSWORD` | Vacía por omisión (opción 1). Con las opciones 2 o 3, el nombre de la función, por ejemplo `capacitacion_acceso.validar_password`. |
 | `SUPERUSER_EMPRESA` | Nombre de la empresa del superusuario, como está en `tbl_empresas.nombre`. |
 | `SUPERUSER_NUMERO_EMPLEADO` | Su número de empleado en SAB. |
 | `HTTP_PORT` | Puerto que publica nginx. Por omisión, 8200. |
@@ -187,7 +275,7 @@ La plataforma depende de estas tablas y columnas. Si la empresa cambia alguna, e
 
 | Tabla | Columnas |
 |---|---|
-| `tb_user` | `idUsuario`, `noEmpleado`, `nombres`, `apellidoPaterno`, `apellidoMaterno`, `fechaIngresoLaboral`, `idUsuarioPuesto`, `estatus` y la del hash |
+| `tb_user` | `idUsuario`, `noEmpleado`, `nombres`, `apellidoPaterno`, `apellidoMaterno`, `fechaIngresoLaboral`, `idUsuarioPuesto`, `estatus` y, solo en la opción 1, la del hash |
 | `tbl_usuario_puesto` | `idUsuarioPuesto`, `idSucursal`, `idPuesto`, `idDepartamentoNomina`, `fechaFin`, `estatus` |
 | `cat_sucursal` | `ID_sucSIIB`, `Sucursal`, `idEmpresa`, `idMarca`, `estatus` |
 | `tbl_empresas` | `idEmpresa`, `nombre`, `estatus` |

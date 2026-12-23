@@ -86,9 +86,10 @@ const COINCIDE_TEXTO = `(CONCAT_WS(' ', u.nombres, u.apellidoPaterno, u.apellido
 
 @Injectable()
 export class SabRepository {
-  //nombre de la aplicacion en SAB y columna con el hash: los confirma la empresa al instalar
+  //nombre de la aplicacion en SAB y columna con el hash, o la funcion que la compara: los confirma la empresa al instalar
   private readonly aplicacion: string;
   private readonly columnaPassword: string;
+  private readonly funcionPassword: string | null;
 
   constructor(
     private readonly sab: SabService,
@@ -96,6 +97,7 @@ export class SabRepository {
   ) {
     this.aplicacion = config.getOrThrow<string>('sab.aplicacion');
     this.columnaPassword = config.getOrThrow<string>('sab.columnaPassword');
+    this.funcionPassword = config.get<string | null>('sab.funcionPassword') ?? null;
   }
 
   async buscarPersona(idEmpresa: number, noEmpleado: number): Promise<PersonaSab | null> {
@@ -182,8 +184,17 @@ export class SabRepository {
     return filas.map(conActivo);
   }
 
-  //SAB guarda un hash md5. Se compara dentro de la consulta: el hash guardado nunca llega a la API
+  //SAB guarda un hash md5. Se compara dentro de la consulta: el hash guardado nunca llega a la API.
+  //con la funcion, el usuario de lectura ni siquiera necesita permiso sobre la columna
   async validarPassword(idEmpresa: number, noEmpleado: number, password: string): Promise<boolean> {
+    if (this.funcionPassword) {
+      const [fila] = await this.sab.consultar<{ coincide: number | null }>(`SELECT ${this.funcionPassword}(?, ?, ?) AS coincide`, [
+        idEmpresa,
+        noEmpleado,
+        password,
+      ]);
+      return fila?.coincide === 1;
+    }
     const filas = await this.sab.consultar<{ coincide: number | null }>(
       `SELECT u.${this.columnaPassword} = MD5(?) AS coincide
        FROM tb_user u

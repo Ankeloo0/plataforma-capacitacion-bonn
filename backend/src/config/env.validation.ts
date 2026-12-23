@@ -25,6 +25,10 @@ export const envValidationSchema = Joi.object({
   SAB_COLUMNA_PASSWORD: Joi.string()
     .pattern(/^[A-Za-z_][A-Za-z0-9_]*$/)
     .default('passUsuario'),
+  //si se da, la contraseña se comprueba con esta funcion de MySQL y la columna ya no se lee; tambien va dentro del SQL
+  SAB_FUNCION_PASSWORD: Joi.string()
+    .pattern(/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/)
+    .allow(''),
 
   // Un secreto corto se puede adivinar por fuerza bruta: se exigen al menos 32 caracteres
   JWT_SECRET: Joi.string().min(32).required(),

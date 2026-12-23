@@ -73,18 +73,29 @@ describe('Lecturas de SAB', () => {
     });
   });
 
-  it.each([
-    ['correcta', 1, 9001, 'Prueba2026', true],
-    ['incorrecta', 1, 9001, 'otra', false],
-    ['vacía', 1, 9001, '', false],
-    ['de una persona de baja', 1, 9003, 'Prueba2026', false],
-    ['en una sucursal inactiva', 3, 9013, 'Prueba2026', false],
-    ['en una empresa inactiva', 5, 9015, 'Prueba2026', false],
-    ['con la de otra persona con su mismo número', 2, 9005, 'Prueba2026', false],
-    ['de un número repetido', 1, 9007, 'Prueba2026', false],
-    ['de alguien que no existe', 1, 999_999, 'Prueba2026', false],
-  ])('validarPassword: %s', async (_caso, empresa, numero, password, esperado) => {
-    expect(await sab.validarPassword(empresa, numero, password)).toBe(esperado);
+  //las dos formas de comprobarla dan lo mismo: con la columna y con la funcion de 04-funcion-password.sh
+  const conFuncion = () =>
+    new SabRepository(
+      e2e.app.get(SabService),
+      new ConfigService({ sab: { aplicacion: 'Capacitacion', columnaPassword: 'passUsuario', funcionPassword: 'capacitacion_acceso.validar_password' } }),
+    );
+  describe.each([
+    ['con la columna', () => sab],
+    ['con la función', conFuncion],
+  ])('validarPassword %s', (_forma, repositorio) => {
+    it.each([
+      ['correcta', 1, 9001, 'Prueba2026', true],
+      ['incorrecta', 1, 9001, 'otra', false],
+      ['vacía', 1, 9001, '', false],
+      ['de una persona de baja', 1, 9003, 'Prueba2026', false],
+      ['en una sucursal inactiva', 3, 9013, 'Prueba2026', false],
+      ['en una empresa inactiva', 5, 9015, 'Prueba2026', false],
+      ['con la de otra persona con su mismo número', 2, 9005, 'Prueba2026', false],
+      ['de un número repetido', 1, 9007, 'Prueba2026', false],
+      ['de alguien que no existe', 1, 999_999, 'Prueba2026', false],
+    ])('%s', async (_caso, empresa, numero, password, esperado) => {
+      expect(await repositorio().validarPassword(empresa, numero, password)).toBe(esperado);
+    });
   });
 
   it.each([
