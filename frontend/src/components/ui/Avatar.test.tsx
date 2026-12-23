@@ -9,8 +9,8 @@ describe('Avatar', () => {
   });
 
   it('sin foto muestra las iniciales, con el nombre para el lector de pantalla', () => {
-    render(<Avatar id="u1" nombres="ángel daniel" apellidoPaterno="sánchez" />);
-    const avatar = screen.getByRole('img', { name: 'ángel daniel sánchez' });
+    render(<Avatar id="u1" nombres="álvaro emilio" apellidoPaterno="salinas" />);
+    const avatar = screen.getByRole('img', { name: 'álvaro emilio salinas' });
     expect(avatar).toHaveTextContent('ÁS');
   });
 

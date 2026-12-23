@@ -186,5 +186,5 @@ CREATE TABLE tbl_permisos_sucursal (
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- existe en el tb_user real, con hash md5; falta comprobar el nombre de la columna
+-- existe en el tb_user real, con hash md5; su nombre se configura con SAB_COLUMNA_PASSWORD
 ALTER TABLE tb_user ADD COLUMN passUsuario CHAR(32) NULL;
