@@ -30,6 +30,8 @@ export const PERSONAS = {
   bloqueadaEnSab: persona(9025, 1),
   passwordGenerica: persona(9026, 1),
   sinFechaIngreso: persona(9027, 1),
+  bloqueoProgramado: persona(9028, 1),
+  bloqueoEnCeros: persona(9029, 1),
 };
 
 //su fila en usuarios, con los permisos que se le marcan

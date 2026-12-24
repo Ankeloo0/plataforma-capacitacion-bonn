@@ -125,7 +125,7 @@ CREATE TABLE tb_user (
   idUsuarioPuesto     INT          NULL COMMENT '-> tbl_usuario_puesto (puesto y sucursal)',
   idRol               INT          NULL COMMENT '-> tb_rol (informativo)',
   fechaBaja           DATE         NULL,
-  fechaBloqueo        DATETIME     NULL COMMENT 'Con valor, SAB le quito el acceso',
+  fechaBloqueo        DATE         NULL COMMENT 'Desde ese dia ya no entra; vacia = no bloqueado',
   estatus             CHAR(1)      NOT NULL DEFAULT 'A' COMMENT 'A=activo, I=baja',
   PRIMARY KEY (idUsuario),
   KEY ix_user_noempleado (noEmpleado),

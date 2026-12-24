@@ -208,9 +208,21 @@ INSERT INTO tbl_usuario_puesto (idUsuarioPuesto, idPuesto, idSucursal, fechaInic
 INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngresoLaboral,
                      idUsuarioPuesto, idRol, fechaBaja, fechaBloqueo, estatus, passUsuario) VALUES
   (9024, 9024, 'Persona', 'Sucursal en P', '2024-01-15', 9024, 11, NULL, NULL, 'A', MD5('Prueba2026')),
-  (9025, 9025, 'Persona', 'Bloqueada en SAB', '2024-01-15', 9025, 11, NULL, '2026-12-01 10:00:00', 'A', MD5('Prueba2026')),
+  (9025, 9025, 'Persona', 'Bloqueada en SAB', '2024-01-15', 9025, 11, NULL, '2026-12-01', 'A', MD5('Prueba2026')),
   (9026, 9026, 'Persona', 'Contraseña genérica', '2024-01-15', 9026, 11, NULL, NULL, 'A', MD5('1234')),
   (9027, 9027, 'Persona', 'Sin fecha de ingreso', NULL, 9027, 11, NULL, NULL, 'A', MD5('Prueba2026'));
+
+-- bloqueo programado y fecha en ceros: los dos entran. SAB guarda 0000-00-00, que el modo estricto no acepta
+INSERT INTO tbl_usuario_puesto (idUsuarioPuesto, idPuesto, idSucursal, fechaInicio, fechaFin, estatus) VALUES
+  (9028, 5, 1, '2024-01-15', NULL, 'A'),
+  (9029, 5, 1, '2024-01-15', NULL, 'A');
+SET @modo = @@SESSION.sql_mode;
+SET SESSION sql_mode = REPLACE(REPLACE(@modo, 'NO_ZERO_DATE', ''), 'NO_ZERO_IN_DATE', '');
+INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngresoLaboral,
+                     idUsuarioPuesto, idRol, fechaBaja, fechaBloqueo, estatus, passUsuario) VALUES
+  (9028, 9028, 'Persona', 'Bloqueo programado', '2024-01-15', 9028, 11, NULL, '2099-12-31', 'A', MD5('Prueba2026')),
+  (9029, 9029, 'Persona', 'Bloqueo en ceros', '2024-01-15', 9029, 11, NULL, '0000-00-00', 'A', MD5('Prueba2026'));
+SET SESSION sql_mode = @modo;
 
 -- capacitacion ya existe en el SAB real con otro uso, y MySQL no distingue mayusculas
 INSERT INTO cat_aplicaciones (idAplicacion, aplicacion, nombreMostrarAplicacion) VALUES
