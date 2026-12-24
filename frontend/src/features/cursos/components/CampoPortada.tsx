@@ -5,7 +5,7 @@ import styles from './CampoPortada.module.css';
 import { PortadaCurso } from './PortadaCurso';
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
-const MAXIMO_BYTES = 50 * 1024 * 1024;
+const MAXIMO_BYTES = 10 * 1024 * 1024;
 
 // Portada del curso con vista previa. La API vuelve a validar el tipo real y la reduce a 1280 px.
 export function CampoPortada({
@@ -40,7 +40,7 @@ export function CampoPortada({
       return;
     }
     if (archivo.size > MAXIMO_BYTES) {
-      setError('La portada pesa más de 50 MB. Elige una imagen más ligera.');
+      setError('La portada pesa más de 10 MB. Elige una imagen más ligera.');
       return;
     }
     setError(null);
@@ -62,7 +62,7 @@ export function CampoPortada({
         )}
       </div>
       <p id={idAyuda} className={error ? styles.error : styles.ayuda} aria-live="polite">
-        {error ?? 'Opcional. JPG, PNG o WebP de hasta 50 MB; se ve mejor horizontal (16:9). Sin portada se muestra la genérica.'}
+        {error ?? 'Opcional. JPG, PNG o WebP de hasta 10 MB; se ve mejor horizontal (16:9). Sin portada se muestra la genérica.'}
       </p>
       <input
         ref={entrada}

@@ -111,7 +111,7 @@ export function InsertarImagen({ alInsertar, alCerrar }: { alInsertar: (src: str
               if (archivo) void subir(archivo);
             }}
           />
-          <p className={styles.ayudaImagen}>JPG, PNG o WebP de hasta 50 MB. Se guarda a 1280 px en su lado mayor.</p>
+          <p className={styles.ayudaImagen}>JPG, PNG o WebP de hasta 10 MB. Se guarda a 1280 px en su lado mayor.</p>
           {estado.error && <Alerta>{estado.error}</Alerta>}
           <div className={styles.accionesEnlace}>
             <Button tamano="compacto" icono={ImagePlus} onClick={() => entrada.current?.click()}>

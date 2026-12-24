@@ -114,7 +114,7 @@ export function ReportesPage() {
     <>
       <EncabezadoPagina
         titulo="Reportes"
-        descripcion="Se generan al momento con los datos de tus sucursales y no se guardan. Cada uno indica quién lo generó, cuándo y con qué filtros."
+        descripcion="Reportes en PDF o Excel de tus sucursales."
       />
 
       <div className={styles.contenido}>

@@ -18,8 +18,8 @@ import type { Archivo } from './entities/archivo.entity.js';
 
 export const FOTO_TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024;
 const FOTO_LADO_PX = 512;
-//portadas: hasta 50 MB al subir; se guardan con el lado mayor de 1280 px como maximo
-export const PORTADA_TAMANO_MAXIMO_BYTES = 50 * 1024 * 1024;
+//portadas: hasta 10 MB al subir; se guardan con el lado mayor de 1280 px como maximo
+export const PORTADA_TAMANO_MAXIMO_BYTES = 10 * 1024 * 1024;
 const PORTADA_LADO_MAYOR_PX = 1280;
 //logotipo y firma de una empresa: PNG porque pdfmake no incrusta WebP, y conserva la transparencia
 export const IMAGEN_EMPRESA_TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024;
@@ -29,13 +29,13 @@ const IMAGEN_TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 //archivos de materiales: el limite de Multer es el mayor; el de cada tipo se revisa con su tipo real
 const MB = 1024 * 1024;
 export const MATERIAL_TAMANO_MAXIMO_BYTES = 500 * MB;
-const DOCUMENTO = { tipo: 'DOCUMENTO', maximo: 50 * MB } as const;
+const DOCUMENTO = { tipo: 'DOCUMENTO', maximo: 30 * MB } as const;
 const TIPOS_DE_MATERIAL: Record<string, { tipo: TipoArchivoMaterial; maximo: number }> = {
   'video/mp4': { tipo: 'VIDEO', maximo: MATERIAL_TAMANO_MAXIMO_BYTES },
-  'application/pdf': { tipo: 'PDF', maximo: 50 * MB },
-  'image/jpeg': { tipo: 'IMAGEN', maximo: 50 * MB },
-  'image/png': { tipo: 'IMAGEN', maximo: 50 * MB },
-  'image/webp': { tipo: 'IMAGEN', maximo: 50 * MB },
+  'application/pdf': { tipo: 'PDF', maximo: 30 * MB },
+  'image/jpeg': { tipo: 'IMAGEN', maximo: 10 * MB },
+  'image/png': { tipo: 'IMAGEN', maximo: 10 * MB },
+  'image/webp': { tipo: 'IMAGEN', maximo: 10 * MB },
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': DOCUMENTO,
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': DOCUMENTO,
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': DOCUMENTO,

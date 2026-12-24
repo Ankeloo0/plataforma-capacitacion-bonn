@@ -337,7 +337,7 @@
 }
 
 .usuarioNombre {
-  max-width: 200px;
+  max-width: 260px;
   overflow: hidden;
   font-weight: 500;
   line-height: 1.35;
@@ -346,9 +346,13 @@
 }
 
 .usuarioRol {
+  max-width: 260px;
+  overflow: hidden;
   color: var(--texto-secundario);
   font-size: var(--texto-sm);
   line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chevron {

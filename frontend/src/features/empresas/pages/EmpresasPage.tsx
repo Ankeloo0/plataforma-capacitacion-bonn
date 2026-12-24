@@ -44,7 +44,7 @@ export function EmpresasPage() {
     <>
       <EncabezadoPagina
         titulo="Empresas"
-        descripcion="Las empresas de SAB, con los datos de sus certificados. Las altas, bajas y sucursales se manejan en SAB."
+        descripcion="Lista de empresas de SAB."
       />
 
       <BarraFiltros estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />} total={lista?.length}>

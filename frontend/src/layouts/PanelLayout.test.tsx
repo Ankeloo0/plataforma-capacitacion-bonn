@@ -138,4 +138,18 @@ describe('PanelLayout', () => {
     expect(await within(screen.getByRole('dialog')).findByRole('radio', { name: /Bonn Dorada/ })).toBeInTheDocument();
     expect(listar).toHaveBeenCalledTimes(2);
   });
+  it('junto a la foto van el nombre completo y el puesto; sin puesto, el rol', () => {
+    conSesion({ rol: 'ADMIN', apellidoMaterno: 'López', puesto: { id: 7, nombre: 'Gerente de servicio' } });
+    abrir('/panel');
+    const cuenta = screen.getByRole('button', { name: /Opciones de tu cuenta/ });
+    expect(cuenta).toHaveTextContent('Juan Pérez López');
+    expect(cuenta).toHaveTextContent('Gerente de servicio');
+    expect(cuenta).not.toHaveTextContent('Administrador');
+  });
+
+  it('sin puesto en SAB, junto al nombre va el rol', () => {
+    conSesion({ rol: 'INSTRUCTOR' });
+    abrir('/panel');
+    expect(screen.getByRole('button', { name: /Opciones de tu cuenta/ })).toHaveTextContent('Instructor');
+  });
 });

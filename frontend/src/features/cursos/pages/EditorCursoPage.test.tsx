@@ -258,10 +258,10 @@ describe('Editor de contenido del curso', () => {
     const panel = screen.getByRole('dialog', { name: 'Nuevo material' });
     fireEvent.click(within(panel).getByRole('radio', { name: /PDF/ }));
     const grande = new File(['x'], 'enorme.pdf', { type: 'application/pdf' });
-    Object.defineProperty(grande, 'size', { value: 60 * 1024 * 1024 });
+    Object.defineProperty(grande, 'size', { value: 31 * 1024 * 1024 });
     fireEvent.change(panel.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [grande] } });
 
-    expect(await within(panel).findByText('El archivo pesa más de 50 MB, el máximo para este tipo.')).toBeInTheDocument();
+    expect(await within(panel).findByText('El archivo pesa más de 30 MB, el máximo para este tipo.')).toBeInTheDocument();
     expect(subir).not.toHaveBeenCalled();
   });
 

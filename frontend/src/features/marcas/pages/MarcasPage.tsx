@@ -51,10 +51,7 @@ export function MarcasPage() {
 
   return (
     <>
-      <EncabezadoPagina
-        titulo="Marcas"
-        descripcion="Las marcas de SAB. Cada sucursal vende una, y los cursos se comparten por marca. Las altas y bajas se hacen en SAB."
-      />
+      <EncabezadoPagina titulo="Marcas" descripcion="Lista de marcas de SAB." />
 
       <BarraFiltros estado={<ChipsFiltro etiqueta="Estado" opciones={OPCIONES_ESTADO} valor={estado} alCambiar={setEstado} />} total={lista?.length}>
         <CampoBusqueda etiqueta="Buscar marcas" placeholder="Buscar por nombre" valor={search} alBuscar={setSearch} />

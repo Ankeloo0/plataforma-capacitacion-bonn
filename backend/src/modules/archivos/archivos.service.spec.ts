@@ -83,12 +83,12 @@ describe('ArchivosService.guardarPortada', () => {
     expect(await sharp(storage.guardar.mock.calls[0][0] as Buffer).metadata()).toMatchObject({ width: 800, height: 450 });
   });
 
-  it('rechaza una portada de mas de 50 MB sin leerla', async () => {
+  it('rechaza una portada de mas de 10 MB sin leerla', async () => {
     const { servicio, storage } = crear();
-    const pesada = { buffer: Buffer.alloc(1), size: 51 * 1024 * 1024, originalname: 'grande.jpg' } as Express.Multer.File;
+    const pesada = { buffer: Buffer.alloc(1), size: 11 * 1024 * 1024, originalname: 'grande.jpg' } as Express.Multer.File;
 
     await expect(servicio.guardarPortada(pesada, 'u1')).rejects.toMatchObject({
-      response: { code: 'ARCHIVO_DEMASIADO_GRANDE', message: 'La portada pesa más de 50 MB. Elige una imagen más ligera.' },
+      response: { code: 'ARCHIVO_DEMASIADO_GRANDE', message: 'La portada pesa más de 10 MB. Elige una imagen más ligera.' },
     });
     expect(storage.guardar).not.toHaveBeenCalled();
   });
@@ -183,12 +183,12 @@ describe('ArchivosService.entregar', () => {
 });
 
 describe('ArchivosService.guardarMaterial', () => {
-  it('aplica el limite de su tipo real: un PDF de mas de 50 MB se rechaza y se borra el temporal', async () => {
+  it('aplica el limite de su tipo real: un PDF de mas de 30 MB se rechaza y se borra el temporal', async () => {
     const { servicio, repo } = crear();
     const carpeta = await mkdtemp(path.join(tmpdir(), 'bonn-material-'));
     const temporal = path.join(carpeta, 'subida');
     await writeFile(temporal, '%PDF-1.4\n1 0 obj\n<<>>\nendobj\n');
-    const pdfGrande = { path: temporal, size: 60 * 1024 * 1024, originalname: 'manual.pdf' } as Express.Multer.File;
+    const pdfGrande = { path: temporal, size: 31 * 1024 * 1024, originalname: 'manual.pdf' } as Express.Multer.File;
 
     await expect(servicio.guardarMaterial(pdfGrande, 'u1')).rejects.toMatchObject({
       response: { code: 'ARCHIVO_DEMASIADO_GRANDE' },

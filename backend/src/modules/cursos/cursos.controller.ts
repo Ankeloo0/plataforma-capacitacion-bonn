@@ -77,7 +77,7 @@ export class CursosController {
 
   @ApiOperation({
     summary: 'Cambiar la portada',
-    description: 'JPG, PNG o WebP de hasta 50 MB. Se guarda en WebP con el lado mayor de 1280 px como máximo.',
+    description: 'JPG, PNG o WebP de hasta 10 MB. Se guarda en WebP con el lado mayor de 1280 px como máximo.',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', properties: { portada: { type: 'string', format: 'binary' } } } })

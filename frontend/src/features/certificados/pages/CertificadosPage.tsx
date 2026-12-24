@@ -53,7 +53,7 @@ export function CertificadosPage() {
     <>
       <EncabezadoPagina
         titulo="Certificados"
-        descripcion="Los que obtuvieron los empleados al aprobar la evaluación final de un curso."
+        descripcion="Certificados que obtuvieron los empleados."
       />
 
       <BarraFiltros total={pagina?.meta.total}>
