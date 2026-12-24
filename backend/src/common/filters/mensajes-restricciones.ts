@@ -1,12 +1,6 @@
 //mensaje propio para cada restriccion de la base que un formulario puede violar.
 //la llave es el nombre de la restriccion o del indice en la migracion; las que no esten aqui usan el mensaje generico del filtro
 export const MENSAJES_RESTRICCIONES: Record<string, { code: string; message: string }> = {
-  //migracion 1: usuarios
-  uq_usuarios_un_superusuario: {
-    code: 'SUPERUSUARIO_UNICO',
-    message: 'Solo puede existir un superusuario.',
-  },
-
   //migracion 2: empresas
   uq_empresas_prefijo_folio: {
     code: 'EMPRESA_PREFIJO_DUPLICADO',

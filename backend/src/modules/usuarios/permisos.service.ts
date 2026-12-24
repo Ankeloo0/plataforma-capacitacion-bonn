@@ -21,15 +21,15 @@ export class PermisosService {
   ) {}
 
   async obtener(sabUsuarioId: number): Promise<PermisosPersonaDto> {
-    const { usuario } = await this.usuariosService.asegurarCuenta(sabUsuarioId);
-    const { rol, permisos, alcance } = await this.alcanceService.cargar(usuario);
+    const { usuario, persona } = await this.usuariosService.asegurarCuenta(sabUsuarioId);
+    const { rol, permisos, alcance } = await this.alcanceService.cargar(usuario, persona);
     return { rol, permisos, sucursales: await this.sab.buscarSucursales(alcance.sucursalIds) };
   }
 
   //tiene efecto en la siguiente peticion de la persona, sin cerrar su sesion
   async reemplazar(sabUsuarioId: number, permisos: Permiso[], actorId: string): Promise<PermisosPersonaDto> {
-    const { usuario } = await this.usuariosService.asegurarCuenta(sabUsuarioId);
-    const { rol } = await this.alcanceService.cargar(usuario);
+    const { usuario, persona } = await this.usuariosService.asegurarCuenta(sabUsuarioId);
+    const { rol } = await this.alcanceService.cargar(usuario, persona);
     if (!usaPermisos(rol)) {
       throw new UnprocessableEntityException({
         message: 'Solo se marcan permisos a quien tiene en SAB el rol de administrador o de instructor.',

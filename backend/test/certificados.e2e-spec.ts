@@ -5,6 +5,7 @@ import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, crearContenidoMinimo, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, type UsuarioCreado } from './e2e/fabricas.js';
 import { type PersonaSab, SabRepository } from '../src/modules/sab/sab.repository.js';
+import { PERSONAS } from './e2e/personas-sab.js';
 import { iniciarSesion } from './e2e/sesion.js';
 
 interface PreguntaIntento {
@@ -247,7 +248,19 @@ describe('Certificados', () => {
     const { certificado } = await aprobar(cookie, finalId);
     expect((await http().get('/api/v1/mis-certificados').set('Cookie', cookie).expect(200)).body).toHaveLength(1);
     await http().get(`/api/v1/certificados/${certificado.id}/pdf`).set('Cookie', cookie).expect(200);
-    await http().get('/api/v1/mis-certificados').set('Cookie', superCookie).expect(403);
+    expect((await http().get('/api/v1/mis-certificados').set('Cookie', superCookie).expect(200)).body).toEqual([]);
+  });
+
+  it('un superusuario recibe el curso, lo contesta y obtiene su certificado', async () => {
+    const { finalId, cursoId } = await escenario();
+    const cookie = await iniciarSesion(e2e.app, PERSONAS.otroSuperusuario);
+    expect((await mis(cookie)).map((c: { id: string }) => c.id)).toContain(cursoId);
+    const [{ id: materialId }] = await ds().query(`SELECT m.id FROM materiales m JOIN temas t ON t.id = m.tema_id WHERE t.curso_id = $1`, [cursoId]);
+    await http().post(`/api/v1/mis-cursos/materiales/${materialId}/completar`).set('Cookie', cookie).expect(204);
+    const { certificado } = await aprobar(cookie, finalId);
+    expect(certificado).toBeTruthy();
+    expect((await http().get('/api/v1/mis-certificados').set('Cookie', cookie).expect(200)).body).toHaveLength(1);
+    await http().get(`/api/v1/certificados/${certificado.id}/pdf`).set('Cookie', cookie).expect(200);
   });
 
   it('lo conserva aunque deje de recibir el curso', async () => {

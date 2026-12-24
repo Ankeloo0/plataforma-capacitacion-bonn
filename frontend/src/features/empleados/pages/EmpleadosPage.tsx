@@ -40,10 +40,11 @@ const OPCIONES_ROL: { valor: Exclude<FiltrosEmpleados['rol'], 'todos'>; etiqueta
   { valor: 'EMPLEADO', etiqueta: 'Empleados' },
   { valor: 'ADMIN', etiqueta: 'Administradores' },
   { valor: 'INSTRUCTOR', etiqueta: 'Instructores' },
+  { valor: 'SUPERUSUARIO', etiqueta: 'Superusuarios' },
 ];
 
 const esRol = (valor: string | null): valor is Exclude<FiltrosEmpleados['rol'], 'todos'> =>
-  valor === 'EMPLEADO' || valor === 'ADMIN' || valor === 'INSTRUCTOR';
+  valor === 'EMPLEADO' || valor === 'ADMIN' || valor === 'INSTRUCTOR' || valor === 'SUPERUSUARIO';
 
 function leerFiltros(params: URLSearchParams): FiltrosEmpleados {
   const activo = params.get('activo');

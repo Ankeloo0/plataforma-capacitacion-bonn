@@ -127,6 +127,7 @@ CREATE TABLE tb_user (
   fechaBaja           DATE         NULL,
   fechaBloqueo        DATE         NULL COMMENT 'Desde ese dia ya no entra; vacia = no bloqueado',
   estatus             CHAR(1)      NOT NULL DEFAULT 'A' COMMENT 'A=activo, I=baja',
+  superusuario        TINYINT      NOT NULL DEFAULT 0 COMMENT '1 = superusuario en SAB y en la plataforma',
   PRIMARY KEY (idUsuario),
   KEY ix_user_noempleado (noEmpleado),
   KEY ix_user_puesto (idUsuarioPuesto),

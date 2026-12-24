@@ -36,8 +36,8 @@ const OPCIONES: OpcionMenu[] = [
   },
   { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['CERTIFICADOS_VER'] },
   { etiqueta: 'Asistente', grupo: 'Formación', ruta: '/asistente', icono: Bot, roles: ['ADMIN', 'INSTRUCTOR'], permisos: ['ASISTENTE_USAR'], requiereAsistente: true },
-  { etiqueta: 'Mis cursos', grupo: 'Mi aprendizaje', ruta: '/mis-cursos', icono: GraduationCap, roles: ['ADMIN', 'INSTRUCTOR'] },
-  { etiqueta: 'Mis certificados', grupo: 'Mi aprendizaje', ruta: '/mis-certificados', icono: BadgeCheck, roles: ['ADMIN', 'INSTRUCTOR'] },
+  { etiqueta: 'Mis cursos', grupo: 'Mi aprendizaje', ruta: '/mis-cursos', icono: GraduationCap, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'] },
+  { etiqueta: 'Mis certificados', grupo: 'Mi aprendizaje', ruta: '/mis-certificados', icono: BadgeCheck, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'] },
   { etiqueta: 'Asistente', grupo: 'Cuenta', ruta: '/configuracion/asistente', icono: Bot, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'] },
 ];

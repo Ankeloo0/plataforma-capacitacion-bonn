@@ -1,4 +1,4 @@
-//administrador e instructor se asignan en SAB; el superusuario, en la instalacion; los demas son empleados
+//administrador e instructor se asignan en SAB, y el superusuario tambien (tb_user.superusuario); los demas son empleados
 export const ROLES = {
   SUPERUSUARIO: 'SUPERUSUARIO',
   ADMIN: 'ADMIN',

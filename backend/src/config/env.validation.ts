@@ -47,8 +47,4 @@ export const envValidationSchema = Joi.object({
   STORAGE_LOCAL_PATH: Joi.string().default('/storage'),
   SWAGGER_ENABLED: Joi.boolean().default(false),
   NOTIF_DIAS_ANTES_VENCER: Joi.number().integer().min(1).default(7),
-
-  // Solo las usa el seed (npm run seed); la API las acepta vacias
-  SUPERUSER_EMPRESA: Joi.string().allow(''),
-  SUPERUSER_NUMERO_EMPLEADO: Joi.string().allow(''),
 });

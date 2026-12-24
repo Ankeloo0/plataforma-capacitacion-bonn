@@ -9,8 +9,12 @@ const persona = (sabUsuarioId: number, empresaId: number) => ({ sabUsuarioId, em
 export type PersonaPrueba = ReturnType<typeof persona>;
 
 export const PERSONAS = {
-  //sucursal 2; las pruebas la marcan como superusuario
+  //sucursal 2; superusuario en SAB, igual que 9030 y 9031
   superusuario: persona(9002, 1),
+  //sucursal 1
+  otroSuperusuario: persona(9030, 1),
+  //sucursal 3; tambien tiene el rol de administrador
+  superusuarioConRol: persona(9031, 1),
   //sucursales 1 y 2
   admin: persona(9016, 1),
   //sucursal 1
@@ -37,9 +41,9 @@ export const PERSONAS = {
 //su fila en usuarios, con los permisos que se le marcan
 export async function crearUsuario(ds: DataSource, { sabUsuarioId }: PersonaPrueba, permisos: Permiso[] = []): Promise<string> {
   const [{ id }]: { id: string }[] = await ds.query(
-    `INSERT INTO usuarios (sab_usuario_id, es_superusuario) VALUES ($1, $2)
-     ON CONFLICT (sab_usuario_id) DO UPDATE SET es_superusuario = excluded.es_superusuario RETURNING id`,
-    [sabUsuarioId, sabUsuarioId === PERSONAS.superusuario.sabUsuarioId],
+    `INSERT INTO usuarios (sab_usuario_id) VALUES ($1)
+     ON CONFLICT (sab_usuario_id) DO UPDATE SET sab_usuario_id = excluded.sab_usuario_id RETURNING id`,
+    [sabUsuarioId],
   );
   for (const permiso of permisos) {
     await ds.query(`INSERT INTO usuarios_permisos (usuario_id, permiso, creado_por) VALUES ($1, $2, $1)`, [id, permiso]);

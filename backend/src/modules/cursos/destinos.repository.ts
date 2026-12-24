@@ -52,7 +52,6 @@ interface FilaDestino {
   empleados: number;
   creadoEn: Date;
   creadoPorSabId: number;
-  deSuperusuario: boolean;
 }
 
 //SAB desactiva y no borra, asi que no deberia pasar
@@ -123,7 +122,7 @@ export class DestinosRepository {
        SELECT d.id, d.curso_id AS "cursoId", d.tipo, d.sab_empresa_id AS "empresaId", d.sab_marca_id AS "marcaId",
               d.sab_sucursal_id AS "sucursalId", de.sab_usuario_id AS "sabUsuarioId", d.sab_departamento_id AS "areaId",
               d.sab_puesto_id AS "puestoId", d.dias_para_completar AS "diasParaCompletar", d.creado_en AS "creadoEn",
-              cr.sab_usuario_id AS "creadoPorSabId", cr.es_superusuario AS "deSuperusuario",
+              cr.sab_usuario_id AS "creadoPorSabId",
               (SELECT count(*)::int FROM personas p WHERE ${DESTINO_COINCIDE}) AS empleados
        FROM cursos_destinos d
        JOIN usuarios cr ON cr.id = d.creado_por
@@ -179,7 +178,8 @@ export class DestinosRepository {
         empleados: f.empleados,
         creadoEn: f.creadoEn,
         creadoPor: creador ? nombreCompleto(creador) : SIN_SAB,
-        deSuperusuario: f.deSuperusuario,
+        //quien lo puso es superusuario hoy en SAB
+        deSuperusuario: creador?.esSuperusuario ?? false,
       };
     });
   }

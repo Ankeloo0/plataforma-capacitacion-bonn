@@ -37,8 +37,8 @@ const rutas: RouteObject[] = [
     children: [
       { element: <LayoutSegunRol />, children: [{ path: '/perfil', element: <PerfilPage /> }] },
       {
-        //todos toman cursos menos el superusuario
-        element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
+        //todos toman cursos, tambien el superusuario
+        element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
         children: [
           { element: <LayoutSegunRol />, children: [{ path: '/mis-certificados', element: <MisCertificadosPage /> }] },
           //fuera del layout: el curso ocupa toda la pantalla
@@ -52,8 +52,7 @@ const rutas: RouteObject[] = [
         children: [{ element: <LayoutSegunRol />, children: [{ path: '/asistente', element: <AsistentePage /> }] }],
       },
       {
-        //el superusuario no recibe avisos
-        element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
+        element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
         children: [{ element: <LayoutSegunRol />, children: [{ path: '/avisos', element: <AvisosPage /> }] }],
       },
       {
@@ -99,7 +98,7 @@ const rutas: RouteObject[] = [
                 children: [{ path: '/reportes', element: <ReportesPage /> }],
               },
               {
-                element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR']} />,
+                element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} />,
                 children: [{ path: '/mis-cursos', element: <MisCursosPage /> }],
               },
               {

@@ -35,10 +35,6 @@ export class UsuariosService {
     return this.usuariosRepository.buscarPorSabIds(sabUsuarioIds);
   }
 
-  buscarSuperusuario(): Promise<Usuario | null> {
-    return this.usuariosRepository.buscarSuperusuario();
-  }
-
   //para abrir a una persona por su id de SAB; sin datos en SAB no se crea su fila
   async asegurarCuenta(sabUsuarioId: number): Promise<Cuenta> {
     const persona = await this.sab.buscarPersonaPorId(sabUsuarioId);
@@ -64,7 +60,7 @@ export class UsuariosService {
   async obtenerPerfil(id: string): Promise<PerfilResponseDto> {
     const cuenta = await this.buscarCuenta(id);
     if (!cuenta) throw new NotFoundException(USUARIO_NO_ENCONTRADO);
-    const acceso = await this.alcanceService.cargar(cuenta.usuario);
+    const acceso = await this.alcanceService.cargar(cuenta.usuario, cuenta.persona);
     const sucursales = await this.sab.buscarSucursales(acceso.alcance.sucursalIds);
     return PerfilResponseDto.desde(cuenta, acceso, sucursales);
   }
@@ -78,12 +74,12 @@ export class UsuariosService {
 
   //un administrador solo desbloquea a empleados de sus sucursales. Cualquier otro caso da 404
   async desbloquear(sabUsuarioId: number, actor: UsuarioSesion): Promise<void> {
-    await this.personaEnAlcance(sabUsuarioId, actor);
+    const persona = await this.personaEnAlcance(sabUsuarioId, actor);
 
     //sin fila no hay nada que desbloquear
     const usuario = await this.usuariosRepository.buscarPorSabId(sabUsuarioId);
     if (!usuario) return;
-    if (actor.rol !== ROLES.SUPERUSUARIO && (await this.alcanceService.cargar(usuario)).rol !== ROLES.EMPLEADO) {
+    if (actor.rol !== ROLES.SUPERUSUARIO && (await this.alcanceService.cargar(usuario, persona)).rol !== ROLES.EMPLEADO) {
       throw new NotFoundException(EMPLEADO_NO_ENCONTRADO);
     }
     usuario.intentosFallidos = 0;

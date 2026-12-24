@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { existsSync } from 'node:fs';
 import { DataSource } from 'typeorm';
 
-//para las migraciones; lee el .env igual que la API y el seed
+//para las migraciones; lee el .env igual que la API
 if (process.env.IGNORE_ENV_FILE !== 'true' && existsSync('.env')) {
   process.loadEnvFile('.env');
 }

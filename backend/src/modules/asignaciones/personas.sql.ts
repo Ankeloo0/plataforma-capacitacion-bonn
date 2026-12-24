@@ -16,12 +16,11 @@ export function personasComoJson(personas: PersonaSab[]): string {
   );
 }
 
-//usuario_id es null si todavia no tiene fila. El superusuario no toma cursos
+//usuario_id es null si todavia no tiene fila
 export const PERSONAS = `personas AS MATERIALIZED (
   SELECT x.*, u.id AS usuario_id
   FROM json_to_recordset($1::json) AS x(sab_usuario_id int, puesto_id int, departamento_id int, sucursal_id int, marca_id int, empresa_id int, orden int)
   LEFT JOIN usuarios u ON u.sab_usuario_id = x.sab_usuario_id
-  WHERE u.es_superusuario IS NOT TRUE
 )`;
 
 //una persona coincide con un destino. El CHECK de la tabla asegura que solo trae la columna de su tipo.

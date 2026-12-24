@@ -9,8 +9,8 @@ export interface Empleado {
   apellidoPaterno: string;
   apellidoMaterno: string | null;
   fotoUrl: string | null;
-  //administrador e instructor tambien son personas de SAB y toman cursos
-  rol: Exclude<Rol, 'SUPERUSUARIO'>;
+  //todos son personas de SAB y toman cursos
+  rol: Rol;
   activo: boolean;
   bloqueadoHasta: string | null;
   ultimoAccesoEn: string | null;
@@ -27,7 +27,7 @@ export interface FiltrosEmpleados {
   search: string;
   areaId: string;
   puestoId: string;
-  rol: 'todos' | Empleado['rol'];
+  rol: 'todos' | Rol;
   activo: 'todos' | 'true' | 'false';
 }
 

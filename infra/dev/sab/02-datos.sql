@@ -224,6 +224,16 @@ INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngre
   (9029, 9029, 'Persona', 'Bloqueo en ceros', '2024-01-15', 9029, 11, NULL, '0000-00-00', 'A', MD5('Prueba2026'));
 SET SESSION sql_mode = @modo;
 
+-- superusuarios: puede haber varios. 9031 tambien tiene el rol de administrador, y manda el de superusuario
+INSERT INTO tbl_usuario_puesto (idUsuarioPuesto, idPuesto, idSucursal, fechaInicio, fechaFin, estatus) VALUES
+  (9030, 4, 1, '2020-01-15', NULL, 'A'),
+  (9031, 4, 3, '2020-01-15', NULL, 'A');
+INSERT INTO tb_user (idUsuario, noEmpleado, nombres, apellidoPaterno, fechaIngresoLaboral,
+                     idUsuarioPuesto, idRol, fechaBaja, fechaBloqueo, estatus, superusuario, passUsuario) VALUES
+  (9030, 9030, 'Sistemas', 'Superusuario', '2020-01-15', 9030, 11, NULL, NULL, 'A', 1, MD5('Prueba2026')),
+  (9031, 9031, 'Sistemas', 'Superusuario con rol', '2020-01-15', 9031, 11, NULL, NULL, 'A', 1, MD5('Prueba2026'));
+UPDATE tb_user SET superusuario = 1 WHERE idUsuario = 9002;
+
 -- capacitacion ya existe en el SAB real con otro uso, y MySQL no distingue mayusculas
 INSERT INTO cat_aplicaciones (idAplicacion, aplicacion, nombreMostrarAplicacion) VALUES
   (1, 'Nomina', 'Nómina'),
@@ -243,7 +253,8 @@ INSERT INTO tbl_permisos_especiales (idUsuario, idAplicacion, idRol, estatus) VA
   (9020, 2, 3, 'I'),
   (9021, 2, NULL, 'A'),
   (9022, 1, 1, 'A'),
-  (9023, 2, 2, 'A');
+  (9023, 2, 2, 'A'),
+  (9031, 2, 2, 'A');
 
 INSERT INTO tbl_permisos_sucursal (idUsuario, ID_sucSIIB, idAplicacion, estatus) VALUES
   (9016, 1, 2, 'A'),

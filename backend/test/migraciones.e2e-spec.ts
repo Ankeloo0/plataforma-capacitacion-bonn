@@ -31,10 +31,13 @@ describe('Migraciones: restricciones de la base', () => {
     await ds.destroy();
   });
 
-  it('solo permite un superusuario, y una fila por persona de SAB', async () => {
+  it('una fila por persona de SAB, sin marca de superusuario: esa se lee de SAB', async () => {
     const superusuario = await obtenerSuperusuario(ds);
-    expect(await codigoDeError(ds.query(`INSERT INTO usuarios (sab_usuario_id, es_superusuario) VALUES (1, true)`))).toBe('23505');
     expect(await codigoDeError(ds.query(`INSERT INTO usuarios (sab_usuario_id) VALUES ($1)`, [superusuario.sabUsuarioId]))).toBe('23505');
+    const columnas: { column_name: string }[] = await ds.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'usuarios'`);
+    expect(columnas.map((c) => c.column_name)).not.toContain('es_superusuario');
+    const [{ hay }]: { hay: boolean }[] = await ds.query(`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'uq_usuarios_un_superusuario') AS hay`);
+    expect(hay).toBe(false);
   });
 
   it('el prefijo del folio es único y de 2 a 6 mayúsculas o dígitos', async () => {

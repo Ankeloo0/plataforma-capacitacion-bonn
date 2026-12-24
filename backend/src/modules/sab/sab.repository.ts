@@ -26,6 +26,8 @@ export interface PersonaSab {
   activo: boolean;
   //ya llego su fechaBloqueo: no entra aunque siga activo
   bloqueadoEnSab: boolean;
+  //tb_user.superusuario = 1; puede haber varios
+  esSuperusuario: boolean;
 }
 
 export interface AccesoCapacitacion {
@@ -184,13 +186,17 @@ export class SabRepository {
               p.idPuesto, p.puesto, d.idDepartamentos AS idDepartamento, d.departamento,
               s.ID_sucSIIB AS idSucursal, s.Sucursal AS sucursal,
               m.idMarca, m.nombreMarca AS marca, e.idEmpresa, e.nombre AS empresa,
-              (${VIGENTE}) AS activo, (${BLOQUEADO}) AS bloqueadoEnSab
+              (${VIGENTE}) AS activo, (${BLOQUEADO}) AS bloqueadoEnSab, (u.superusuario = 1) AS esSuperusuario
        ${DESDE_PERSONAS}
        WHERE ${condicion} AND u.noEmpleado > 0
        ORDER BY ${orden}`,
       parametros,
     );
-    return filas.map((fila) => ({ ...conActivo<PersonaSab>(fila), bloqueadoEnSab: Number(fila.bloqueadoEnSab) === 1 }));
+    return filas.map((fila) => ({
+      ...conActivo<PersonaSab>(fila),
+      bloqueadoEnSab: Number(fila.bloqueadoEnSab) === 1,
+      esSuperusuario: Number(fila.esSuperusuario) === 1,
+    }));
   }
 
   //SAB guarda un hash md5. Se compara dentro de la consulta: el hash guardado nunca llega a la API.
@@ -263,6 +269,12 @@ export class SabRepository {
       const conocido = ROLES_SAB.get(rol.toUpperCase());
       return conocido ? [{ idUsuario, rol: conocido }] : [];
     });
+  }
+
+  //para la lista de empleados; en la sesion se lee junto con la persona
+  async listarSuperusuarios(): Promise<number[]> {
+    const filas = await this.sab.consultar<{ idUsuario: number }>(`SELECT u.idUsuario FROM tb_user u WHERE u.superusuario = 1`);
+    return filas.map(({ idUsuario }) => idUsuario);
   }
 
   async buscarSucursales(ids: number[]): Promise<SucursalConEmpresa[]> {

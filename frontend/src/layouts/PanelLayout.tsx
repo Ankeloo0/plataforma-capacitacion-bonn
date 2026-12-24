@@ -103,8 +103,7 @@ export function PanelLayout() {
         )}
         {aplicaAlcance(ubicacion.pathname, puede(usuario, 'REPORTES_VER')) && <SelectorSucursales />}
         <div className={styles.cuenta}>
-          {/* el superusuario no recibe avisos */}
-          {usaPermisos(usuario.rol) && <CampanaAvisos />}
+          <CampanaAvisos />
           <span className={styles.divisor} aria-hidden="true" />
           <MenuUsuario />
         </div>

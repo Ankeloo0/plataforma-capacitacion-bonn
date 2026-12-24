@@ -95,10 +95,12 @@ describe('Empleados', () => {
       expect(empleados.data.map((e) => e.sabUsuarioId).sort((a, b) => a - b)).toEqual([9020, 9021, 9022, 9023]);
       expect(await ids('rol=EMPLEADO&search=9002')).toEqual([]);
       expect((await listar('search=9002')).data[0].rol).toBe(ROLES.SUPERUSUARIO);
+      //9031 tambien tiene el rol de administrador: cuenta solo como superusuario
+      expect((await ids('rol=SUPERUSUARIO')).sort((a, b) => a - b)).toEqual([9002, 9030, 9031]);
     });
 
     it('rechaza filtros inválidos', async () => {
-      for (const query of ['sucursalId=abc', 'rol=SUPERUSUARIO', 'activo=quizas']) {
+      for (const query of ['sucursalId=abc', 'rol=DUENO', 'activo=quizas']) {
         await http().get(`/api/v1/empleados?${query}`).set('Cookie', superCookie).expect(400);
       }
     });

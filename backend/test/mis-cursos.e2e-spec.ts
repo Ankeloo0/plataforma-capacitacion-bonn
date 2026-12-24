@@ -139,7 +139,7 @@ describe('Mis cursos del empleado', () => {
     await http().get(portadaUrl).set('Cookie', cookieSin).expect(404);
   });
 
-  it('un administrador también toma cursos, aunque no opere su propia sucursal; el superusuario no (403)', async () => {
+  it('un administrador también toma cursos, aunque no opere su propia sucursal; el superusuario ve solo los que recibe', async () => {
     const admin = await crearAdministrador(e2e.dataSource);
     const curso = await cursoPublicado({ tipo: 'SUCURSAL', sucursalId: admin.sucursalId });
     const cookie = await iniciarSesion(e2e.app, admin);
@@ -147,6 +147,6 @@ describe('Mis cursos del empleado', () => {
     await http().get(`/api/v1/mis-cursos/${curso.id}`).set('Cookie', cookie).expect(200);
     //tomarlo no le da acceso a administrarlo
     await http().get(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', cookie).expect(403);
-    await http().get('/api/v1/mis-cursos').set('Cookie', superCookie).expect(403);
+    expect((await misCursos(superCookie)).data).toEqual([]);
   });
 });

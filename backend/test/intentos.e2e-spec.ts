@@ -371,9 +371,11 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
       await http().get(`/api/v1/evaluaciones/${evaluacion}/mi-evaluacion`).set('Cookie', cookie).expect(404);
     });
 
-    it('administradores y superusuario no presentan evaluaciones', async () => {
-      const { evaluacionTema } = await escenario();
-      await iniciar(superCookie, evaluacionTema).expect(403);
+    it('el superusuario presenta las de un curso que recibe, con las mismas reglas que el empleado', async () => {
+      const { m1, evaluacionTema } = await escenario();
+      expect((await iniciar(superCookie, evaluacionTema).expect(422)).body.code).toBe('EVALUACION_BLOQUEADA');
+      await completar(superCookie, m1);
+      await iniciar(superCookie, evaluacionTema).expect(201);
     });
 
     it('quien entra como el empleado solo lee: no inicia, no responde, no envía y no califica un intento vencido', async () => {

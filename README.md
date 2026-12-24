@@ -29,7 +29,7 @@ Las personas, las empresas, las marcas, las sucursales, las áreas y los puestos
 ## Carpetas
 
 ```
-backend/     API (NestJS): módulos, migraciones, seed y pruebas
+backend/     API (NestJS): módulos, migraciones y pruebas
 frontend/    aplicación web (React)
 infra/dev/   Docker de desarrollo, con una SAB simulada en MySQL y datos inventados
 infra/prod/  Docker de producción y configuración de nginx
@@ -50,7 +50,6 @@ docker compose -f infra/dev/docker-compose.yml up -d --build
 docker compose -f infra/dev/docker-compose.yml logs -f api     # esperar "Nest application successfully started"
 
 docker compose -f infra/dev/docker-compose.yml exec api npm run migration:run
-docker compose -f infra/dev/docker-compose.yml exec api npm run seed
 docker compose -f infra/dev/docker-compose.yml restart api
 ```
 
@@ -60,7 +59,7 @@ docker compose -f infra/dev/docker-compose.yml restart api
 | API | http://localhost:3200/api/v1 |
 | Documentación de la API (Swagger) | http://localhost:3200/api/docs |
 
-En desarrollo la API lee la SAB simulada (servicio `sab`). El seed hace superusuario a la persona 9002 de Automotriz Bonn; se entra con ese número y la contraseña `Prueba2026`, que es la misma para todas las personas de prueba. Esos datos son inventados y solo existen en la simulación.
+En desarrollo la API lee la SAB simulada (servicio `sab`). Los superusuarios son las personas 9002, 9030 y 9031 de Automotriz Bonn, que tienen `superusuario = 1`; se entra con ese número y la contraseña `Prueba2026`, que es la misma para todas las personas de prueba. Esos datos son inventados y solo existen en la simulación.
 
 En desarrollo las migraciones se corren a mano. En producción corren solas al arrancar la API.
 
