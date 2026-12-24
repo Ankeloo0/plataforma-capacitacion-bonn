@@ -8,6 +8,7 @@ import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import formulario from '../../../components/ui/Formulario.module.css';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
+import { Skeleton } from '../../../components/ui/Skeleton';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { fechaDia } from '../../../utils/formato';
@@ -16,7 +17,7 @@ import { empleadosService } from '../../empleados/services/empleados.service';
 import { empresasService } from '../../empresas/services/empresas.service';
 import { marcasService } from '../../marcas/services/marcas.service';
 import { alcanceService } from '../../selector-sucursales/services/alcance.service';
-import type { DatosDestino, TipoDestino } from '../types/destinos.types';
+import type { DatosDestino, Destino, TipoDestino } from '../types/destinos.types';
 import type { Curso } from '../types/cursos.types';
 import { TIPOS_DESTINO } from '../utils/destino';
 
@@ -83,16 +84,19 @@ const OPCIONES_FILTRO: { valor: Filtro; etiqueta: string }[] = [
   { valor: 'puesto', etiqueta: 'Solo un puesto' },
 ];
 
-//agregar un destino: a quien, opcionalmente hasta el area o el puesto, y el plazo en dias.
+//agregar o editar un destino: a quien, opcionalmente hasta el area o el puesto, y el plazo en dias.
 //el administrador solo elige sus sucursales o sus empleados; la API lo vuelve a revisar
 export function FormularioDestino({
   curso,
   esSuperusuario,
+  destino,
   alGuardar,
   alCancelar,
 }: {
   curso: Curso;
   esSuperusuario: boolean;
+  //al editar, sus datos de inicio
+  destino?: Destino;
   alGuardar: (datos: DatosDestino) => Promise<void>;
   alCancelar: () => void;
 }) {
@@ -109,17 +113,7 @@ export function FormularioDestino({
   } = useForm<Datos>({
     resolver: zodResolver(esquema),
     mode: 'onBlur',
-    defaultValues: {
-      tipo: tipos[0],
-      empresaId: '',
-      marcaId: '',
-      sucursalId: '',
-      sabUsuarioId: '',
-      filtro: 'ninguno',
-      areaId: '',
-      puestoId: '',
-      dias: '',
-    },
+    defaultValues: valoresIniciales(destino, tipos[0]),
   });
   const [tipo, filtro] = useWatch({ control, name: ['tipo', 'filtro'] });
 
@@ -145,6 +139,16 @@ export function FormularioDestino({
 
   const fechaFija = curso.fechaLimite;
 
+  //al editar, el empleado del destino se ofrece aunque la busqueda no lo traiga
+  const actual = destino?.empleado;
+  const opcionesEmpleado = (empleados.datos ?? []).map((e) => ({
+    valor: String(e.sabUsuarioId),
+    etiqueta: `${[e.nombres, e.apellidoPaterno, e.apellidoMaterno].filter(Boolean).join(' ')} · No. ${e.numeroEmpleado} · ${e.sucursal.nombre}`,
+  }));
+  if (actual && !opcionesEmpleado.some((o) => o.valor === String(actual.sabUsuarioId))) {
+    opcionesEmpleado.unshift({ valor: String(actual.sabUsuarioId), etiqueta: `${actual.nombre} · No. ${actual.numeroEmpleado}` });
+  }
+
   async function enviar(v: Datos) {
     setErrorServidor(null);
     try {
@@ -155,6 +159,16 @@ export function FormularioDestino({
       if (campo) setError(campo, { message }, { shouldFocus: true });
       else setErrorServidor(message);
     }
+  }
+
+  //al editar, las listas tienen que estar antes de armar el formulario: si no, sus selects no muestran el valor guardado
+  const sinCatalogos = [empresas, marcas, sucursales, areas, puestos].some((c) => c.datos === null && c.estado === 'cargando');
+  if (destino && sinCatalogos) {
+    return (
+      <div aria-busy="true" aria-label="Cargando el destino">
+        <Skeleton alto={320} />
+      </div>
+    );
   }
 
   return (
@@ -206,10 +220,7 @@ export function FormularioDestino({
             etiqueta="Empleado"
             required
             textoVacio={empleados.datos ? (empleados.datos.length ? 'Elige un empleado' : 'Ningún empleado coincide') : 'Buscando…'}
-            opciones={(empleados.datos ?? []).map((e) => ({
-              valor: String(e.sabUsuarioId),
-              etiqueta: `${[e.nombres, e.apellidoPaterno, e.apellidoMaterno].filter(Boolean).join(' ')} · No. ${e.numeroEmpleado} · ${e.sucursal.nombre}`,
-            }))}
+            opciones={opcionesEmpleado}
             error={errors.sabUsuarioId?.message}
             {...register('sabUsuarioId')}
           />
@@ -258,11 +269,14 @@ export function FormularioDestino({
       {curso.estado === 'PUBLICADO' && !fechaFija && (
         <p className={formulario.aviso}>Si los días cambian el plazo de quien ya tiene el curso, se te pregunta qué fecha límite debe tener.</p>
       )}
+      {destino && curso.estado === 'PUBLICADO' && (
+        <p className={formulario.aviso}>Si con el cambio alguien deja de recibir el curso, se te pide confirmarlo. Conserva su avance y sus certificados.</p>
+      )}
 
       {errorServidor && <Alerta>{errorServidor}</Alerta>}
       <div className={formulario.acciones}>
-        <Button type="submit" cargando={isSubmitting} textoCargando="Agregando…">
-          Agregar destino
+        <Button type="submit" cargando={isSubmitting} textoCargando={destino ? 'Guardando…' : 'Agregando…'}>
+          {destino ? 'Guardar cambios' : 'Agregar destino'}
         </Button>
         <Button variante="secundario" onClick={alCancelar}>
           Cancelar
@@ -281,4 +295,19 @@ function aDatosDestino(v: Datos, fechaFija: string | null): DatosDestino {
   if (delFiltro) datos[delFiltro.campo] = Number(v[delFiltro.campo]);
   if (v.dias && !fechaFija) datos.diasParaCompletar = Number(v.dias);
   return datos;
+}
+
+function valoresIniciales(destino: Destino | undefined, tipo: TipoDestino): Datos {
+  const id = (ref: { id: number } | null | undefined) => (ref ? String(ref.id) : '');
+  return {
+    tipo: destino?.tipo ?? tipo,
+    empresaId: id(destino?.empresa),
+    marcaId: id(destino?.marca),
+    sucursalId: id(destino?.sucursal),
+    sabUsuarioId: destino?.empleado ? String(destino.empleado.sabUsuarioId) : '',
+    filtro: destino?.area ? 'area' : destino?.puesto ? 'puesto' : 'ninguno',
+    areaId: id(destino?.area),
+    puestoId: id(destino?.puesto),
+    dias: destino?.diasParaCompletar ? String(destino.diasParaCompletar) : '',
+  };
 }

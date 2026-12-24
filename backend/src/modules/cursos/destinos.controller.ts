@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
 import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
@@ -8,7 +8,7 @@ import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.
 import type { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 import type { UsuarioSesion } from '../../common/interfaces/usuario-sesion.interface.js';
 import { DestinosService } from './destinos.service.js';
-import { AsignarCursosDto, CrearDestinoDto, QueryAsignadosDto, QueryCursosAsignablesDto } from './dto/destino.dto.js';
+import { AsignarCursosDto, CrearDestinoDto, EditarDestinoDto, QueryAsignadosDto, QueryCursosAsignablesDto } from './dto/destino.dto.js';
 import type { AsignadoResponseDto, CursoAsignableDto, DestinoResponseDto, RepetidosDto } from './dto/destino-response.dto.js';
 
 @ApiTags('Destinos')
@@ -60,6 +60,20 @@ export class DestinosController {
     @UsuarioActual() actor: UsuarioSesion,
   ): Promise<DestinoResponseDto> {
     return this.destinosService.agregar(id, dto, actor);
+  }
+
+  @ApiOperation({
+    summary: 'Editar un destino',
+    description:
+      'Se manda el destino completo, como al agregarlo, y pasa por las mismas revisiones y respuestas (DESTINO_DUPLICADO, DESTINO_CAMBIA_PLAZOS con plazoExistente, etc.). ' +
+      'En DESTINO_CAMBIA_PLAZOS, detalle.soloPorEste cuenta a quienes solo lo reciben por este destino y tenían el plazo anterior. ' +
+      'Solo lo edita quien puede retirarlo (403 DESTINO_NO_EDITABLE). Si con el cambio algunos empleados dejan de recibir el curso, responde ' +
+      '409 DESTINO_QUITA_EMPLEADOS con detalle { salen, entran } y no guarda nada; se repite con confirmarSalida: true. ' +
+      'Quien deja de recibirlo conserva su avance y sus certificados. empleadosNuevos dice a cuántos les llegó por primera vez.',
+  })
+  @Put('destinos/:id')
+  editar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: EditarDestinoDto, @UsuarioActual() actor: UsuarioSesion): Promise<DestinoResponseDto> {
+    return this.destinosService.editar(id, dto, actor);
   }
 
   @ApiOperation({

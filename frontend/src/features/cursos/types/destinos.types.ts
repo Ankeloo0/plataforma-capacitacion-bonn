@@ -39,6 +39,8 @@ export interface DatosDestino {
   puestoId?: number;
   diasParaCompletar?: number;
   plazoExistente?: PlazoExistente;
+  //al editar: confirma que algunos empleados dejan de recibir el curso
+  confirmarSalida?: boolean;
 }
 
 export type PlazoExistente = 'CONSERVAR' | 'CAMBIAR' | 'IGUALAR';
@@ -47,9 +49,17 @@ export type PlazoExistente = 'CONSERVAR' | 'CAMBIAR' | 'IGUALAR';
 export interface CambioDePlazos {
   total: number;
   porDestino: { destinoId: string; empleados: number }[];
+  //al editar: quienes solo lo reciben por este destino y tenian su plazo anterior
+  soloPorEste?: number;
   nuevaFecha: string;
   //que pasaria al igualar: destinos que cambian sus dias y empleados que no estaban en el choque
   igualar: { destinos: number; otrosEmpleados: number; permitido: boolean };
+}
+
+//al editar, el cambio deja a algunos sin el curso (409 DESTINO_QUITA_EMPLEADOS)
+export interface SalidaDeEmpleados {
+  salen: number;
+  entran: number;
 }
 
 // Un empleado que recibe el curso publicado, y por que destinos

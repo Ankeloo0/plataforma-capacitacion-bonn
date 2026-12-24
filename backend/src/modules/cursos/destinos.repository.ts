@@ -100,6 +100,10 @@ export class DestinosRepository {
     return manager.save(manager.create(CursoDestino, datos));
   }
 
+  async actualizar(id: string, datos: Partial<CursoDestino>, manager: EntityManager): Promise<void> {
+    await manager.update(CursoDestino, { id }, datos);
+  }
+
   async eliminar(id: string, manager: EntityManager): Promise<void> {
     await manager.delete(CursoDestino, { id });
   }

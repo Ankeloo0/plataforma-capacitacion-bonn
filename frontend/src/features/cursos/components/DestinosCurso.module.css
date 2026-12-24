@@ -34,3 +34,8 @@
 .via + .via {
   margin-top: var(--esp-1);
 }
+
+.acciones {
+  display: inline-flex;
+  gap: var(--esp-2);
+}

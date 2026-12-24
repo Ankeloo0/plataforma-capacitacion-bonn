@@ -137,6 +137,11 @@ export class AsignacionesRepository {
     );
   }
 
+  async contar(cursoId: string, manager: EntityManager): Promise<number> {
+    const [{ total }] = await manager.query(`SELECT count(*)::int AS total FROM cursos_asignaciones WHERE curso_id = $1`, [cursoId]);
+    return total;
+  }
+
   async hoyMas(dias: number, zonaHoraria: string): Promise<string> {
     const [{ fecha }] = await this.dataSource.query(`SELECT to_char((now() AT TIME ZONE $1)::date + $2::int, 'YYYY-MM-DD') AS fecha`, [
       zonaHoraria,

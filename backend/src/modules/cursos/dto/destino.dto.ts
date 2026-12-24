@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { Recortar } from '../../../common/utils/transformaciones.js';
 import { TIPOS_DESTINO, type TipoDestino } from '../entities/curso-destino.entity.js';
@@ -58,6 +58,14 @@ export class CrearDestinoDto {
   @IsOptional()
   @IsIn(Object.values(PLAZOS_EXISTENTES), { message: 'Elige qué fecha límite deben tener quienes ya tienen el curso.' })
   plazoExistente?: PlazoExistente;
+}
+
+//editar es volver a mandar el destino completo; si con el cambio algunos empleados dejan de recibir el curso,
+//se pide confirmarlo
+export class EditarDestinoDto extends CrearDestinoDto {
+  @IsOptional()
+  @IsBoolean({ message: 'Indica si confirmas que algunos empleados dejan de recibir el curso.' })
+  confirmarSalida?: boolean;
 }
 
 export class QueryAsignadosDto extends PaginationQueryDto {
