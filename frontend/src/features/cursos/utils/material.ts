@@ -31,8 +31,8 @@ export const ARCHIVO_POR_TIPO: Record<TipoArchivo, { accept: string; maximo: num
   PDF: { accept: 'application/pdf', maximo: 50 * MB, ayuda: 'PDF de hasta 50 MB.' },
   IMAGEN: {
     accept: 'image/jpeg,image/png,image/webp',
-    maximo: 50 * MB,
-    ayuda: 'JPG, PNG o WebP de hasta 50 MB. Se guarda a 1280 px en su lado mayor.',
+    maximo: 10 * MB,
+    ayuda: 'JPG, PNG o WebP de hasta 10 MB. Se guarda a 1280 px en su lado mayor.',
   },
   DOCUMENTO: {
     accept: '.docx,.xlsx,.pptx',
