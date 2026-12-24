@@ -10,6 +10,7 @@ import { Skeleton } from '../../../components/ui/Skeleton';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
 import { useAuthStore } from '../../auth/stores/auth.store';
+import { rutaMisCursos } from '../../../utils/rutas';
 import { PantallaCurso } from '../../cursos/components/PantallaCurso';
 import { ExamenEvaluacion } from '../components/ExamenEvaluacion';
 import { intentosService } from '../services/intentos.service';
@@ -22,6 +23,7 @@ import styles from './PresentarEvaluacionPage.module.css';
 export function PresentarEvaluacionPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const misCursos = rutaMisCursos(useAuthStore((s) => s.usuario?.rol ?? 'EMPLEADO'));
   const soloLectura = useAuthStore((s) => s.usuario?.entradoPor != null);
   const evaluacion = useConsulta(useCallback(() => intentosService.miEvaluacion(id), [id]));
   const [intento, setIntento] = useState<Intento | null>(null);
@@ -64,7 +66,7 @@ export function PresentarEvaluacionPage() {
     );
   }
 
-  const volverA = datos ? `/mis-cursos/${datos.cursoId}` : '/';
+  const volverA = datos ? `/mis-cursos/${datos.cursoId}` : misCursos;
 
   return (
     <PantallaCurso
@@ -78,7 +80,7 @@ export function PresentarEvaluacionPage() {
           icono={BookX}
           titulo="Esta evaluación no existe o ya no está disponible"
           accion={
-            <Link to="/" className={styles.enlace}>
+            <Link to={misCursos} className={styles.enlace}>
               Ver mis cursos
             </Link>
           }
