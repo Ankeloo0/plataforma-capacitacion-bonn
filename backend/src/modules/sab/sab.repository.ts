@@ -24,7 +24,7 @@ export interface PersonaSab {
   idEmpresa: number;
   empresa: string;
   activo: boolean;
-  //tb_user.fechaBloqueo con valor: SAB le quito el acceso aunque siga activo
+  //ya llego su fechaBloqueo: no entra aunque siga activo
   bloqueadoEnSab: boolean;
 }
 
@@ -77,6 +77,9 @@ const ROLES_SAB = new Map<string, RolConPermisos>([
 const SUCURSAL_ACTIVA = "s.estatus IN ('A', 'P')";
 
 const VIGENTE = `u.estatus = 'A' AND up.estatus = 'A' AND up.fechaFin IS NULL AND ${SUCURSAL_ACTIVA} AND e.estatus = 'A'`;
+
+//igual que SAB: bloqueado desde esa fecha, y sigue asi hasta que le quiten la fecha. 0000-00-00 cuenta como vacia
+export const BLOQUEADO = `u.fechaBloqueo IS NOT NULL AND u.fechaBloqueo <> 0 AND u.fechaBloqueo <= CURDATE()`;
 
 const DESDE_PERSONAS = `FROM tb_user u
        JOIN tbl_usuario_puesto up ON up.idUsuarioPuesto = u.idUsuarioPuesto
@@ -181,7 +184,7 @@ export class SabRepository {
               p.idPuesto, p.puesto, d.idDepartamentos AS idDepartamento, d.departamento,
               s.ID_sucSIIB AS idSucursal, s.Sucursal AS sucursal,
               m.idMarca, m.nombreMarca AS marca, e.idEmpresa, e.nombre AS empresa,
-              (${VIGENTE}) AS activo, u.fechaBloqueo IS NOT NULL AS bloqueadoEnSab
+              (${VIGENTE}) AS activo, (${BLOQUEADO}) AS bloqueadoEnSab
        ${DESDE_PERSONAS}
        WHERE ${condicion} AND u.noEmpleado > 0
        ORDER BY ${orden}`,

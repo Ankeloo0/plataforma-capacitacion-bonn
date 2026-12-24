@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
+import { createConnection, type RowDataPacket } from 'mysql2/promise';
 import { ROLES } from '../src/common/constants/roles.js';
-import { SabRepository } from '../src/modules/sab/sab.repository.js';
+import { BLOQUEADO, SabRepository } from '../src/modules/sab/sab.repository.js';
 import { SabService } from '../src/modules/sab/sab.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 
@@ -47,6 +48,36 @@ describe('Lecturas de SAB', () => {
       expect(await sab.buscarPersona(1, 9025)).toMatchObject({ activo: true, bloqueadoEnSab: true });
       expect(await sab.buscarPersona(1, 9027)).toMatchObject({ activo: true, fechaIngreso: null });
       expect((await sab.listarSucursales()).find((s) => s.id === 8)).toMatchObject({ activo: true });
+    });
+
+    it('el bloqueo cuenta desde su fecha; programado o con fecha en ceros sigue entrando', async () => {
+      expect(await sab.buscarPersona(1, 9025)).toMatchObject({ bloqueadoEnSab: true });
+      expect(await sab.buscarPersona(1, 9028)).toMatchObject({ activo: true, bloqueadoEnSab: false });
+      expect(await sab.buscarPersona(1, 9029)).toMatchObject({ activo: true, bloqueadoEnSab: false });
+      expect(await sab.buscarPersona(1, 9001)).toMatchObject({ bloqueadoEnSab: false });
+    });
+
+    //9025 tiene fechaBloqueo 2026-12-01. Se mueve el reloj de la sesion para ver ese dia, el anterior y el siguiente
+    it.each([
+      ['un día antes está programado', '2026-11-30 23:59:59', false],
+      ['ese mismo día ya no entra', '2026-12-01 00:00:00', true],
+      ['días después sigue bloqueado', '2026-12-02 08:00:00', true],
+    ])('%s', async (_caso, ahora, bloqueado) => {
+      const conexion = await createConnection({
+        host: process.env.SAB_DB_HOST,
+        port: Number(process.env.SAB_DB_PORT),
+        database: process.env.SAB_DB_NAME,
+        user: process.env.SAB_DB_USER,
+        password: process.env.SAB_DB_PASSWORD,
+        ssl: process.env.SAB_DB_SSL === 'false' ? undefined : { rejectUnauthorized: false },
+      });
+      try {
+        await conexion.query('SET timestamp = UNIX_TIMESTAMP(?)', [ahora]);
+        const [filas] = await conexion.query<RowDataPacket[]>(`SELECT (${BLOQUEADO}) AS bloqueado FROM tb_user u WHERE u.idUsuario = 9025`);
+        expect(Number(filas[0].bloqueado) === 1).toBe(bloqueado);
+      } finally {
+        await conexion.end();
+      }
     });
 
     it.each([

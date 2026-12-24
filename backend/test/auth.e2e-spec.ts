@@ -133,6 +133,11 @@ describe('Autenticación y sesión con SAB', () => {
       expect((await login(PERSONAS.bloqueadaEnSab, 'Mala12345').expect(401)).body.code).toBe('CREDENCIALES_INVALIDAS');
     });
 
+    it('entra quien tiene el bloqueo programado para otro día, o la fecha en ceros', async () => {
+      await login(PERSONAS.bloqueoProgramado).expect(200);
+      await login(PERSONAS.bloqueoEnCeros).expect(200);
+    });
+
     it('con la contraseña genérica no entra hasta cambiarla en SAB', async () => {
       expect((await login(PERSONAS.passwordGenerica, '1234').expect(403)).body.code).toBe('PASSWORD_GENERICA');
     });
@@ -194,9 +199,10 @@ describe('Autenticación y sesión con SAB', () => {
       expect((await me(cookie).expect(401)).body.code).toBe('SESION_REQUERIDA');
     });
 
-    it('si SAB lo bloquea con la sesión abierta, se le cierra en la siguiente petición', async () => {
-      const cookie = await iniciarSesion(e2e.app, PERSONAS.empleado);
-      const persona = await sab.buscarPersonaPorId(9001);
+    it('si llega su fecha de bloqueo con la sesión abierta, se le cierra en la siguiente petición', async () => {
+      const cookie = await iniciarSesion(e2e.app, PERSONAS.bloqueoProgramado);
+      await me(cookie).expect(200);
+      const persona = await sab.buscarPersonaPorId(9028);
       vi.spyOn(sab, 'buscarPersonaPorId').mockResolvedValue({ ...persona!, bloqueadoEnSab: true });
       expect((await me(cookie).expect(401)).body.code).toBe('SESION_REQUERIDA');
     });

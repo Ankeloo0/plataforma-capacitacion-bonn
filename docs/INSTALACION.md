@@ -284,7 +284,7 @@ La plataforma depende de estas tablas y columnas. Si la empresa cambia alguna, e
 | `tbl_permisos_especiales` | `idUsuario`, `idAplicacion`, `idRol`, `estatus` |
 | `tbl_permisos_sucursal` | `idUsuario`, `ID_sucSIIB`, `idAplicacion`, `estatus` |
 
-Una persona cuenta como vigente si ella, su puesto actual (`fechaFin` vacía) y su empresa tienen `estatus = 'A'`, y su sucursal `A` o `P` (las de Seminuevos y Sumafin están en `P`). Si `tb_user.fechaBloqueo` tiene valor, sigue contando como empleado activo pero no puede entrar, y si tenía una sesión abierta se le cierra en su siguiente acción. Quien tiene la contraseña genérica `1234` tampoco puede entrar hasta cambiarla en SAB. La fecha de ingreso puede venir vacía. Los números de empleado 0 o repetidos dentro de la misma empresa no pueden entrar, porque no se sabe de quién son.
+Una persona cuenta como vigente si ella, su puesto actual (`fechaFin` vacía) y su empresa tienen `estatus = 'A'`, y su sucursal `A` o `P` (las de Seminuevos y Sumafin están en `P`). `tb_user.fechaBloqueo` es la fecha desde la que la persona ya no puede entrar, igual que en SAB: si es hoy o anterior está bloqueada, si es futura entra hasta ese día, y vacía o `0000-00-00` no bloquea. No vence sola: sigue bloqueada hasta que en SAB le quiten la fecha. Bloqueada sigue contando como empleado activo, y si tenía una sesión abierta se le cierra en su siguiente acción. El día se toma con `CURDATE()`, la fecha del servidor MySQL de SAB. Quien tiene la contraseña genérica `1234` tampoco puede entrar hasta cambiarla en SAB. La fecha de ingreso puede venir vacía. Los números de empleado 0 o repetidos dentro de la misma empresa no pueden entrar, porque no se sabe de quién son.
 
 ## 12. Problemas comunes
 
