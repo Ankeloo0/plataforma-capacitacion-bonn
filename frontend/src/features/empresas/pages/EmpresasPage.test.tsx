@@ -45,6 +45,17 @@ describe('Empresas de SAB', () => {
   beforeEach(() => conSesion({ rol: 'SUPERUSUARIO', sucursales: [] }));
   afterEach(() => vi.restoreAllMocks());
 
+  it('con muchas empresas la tabla va por páginas', async () => {
+    vi.spyOn(empresasService, 'listar').mockResolvedValue(Array.from({ length: 12 }, (_, i) => empresa({ id: i + 1, nombre: `Empresa ${i + 1}` })));
+    abrir('/empresas');
+    const tabla = await screen.findByRole('table', { name: 'Empresas de SAB' });
+    expect(within(tabla).getAllByRole('row')).toHaveLength(11);
+    expect(screen.getByText('de 12 empresas')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Página 2' }));
+    expect(within(tabla).getByRole('link', { name: 'Empresa 12' })).toBeInTheDocument();
+    expect(within(tabla).queryByRole('link', { name: 'Empresa 1' })).not.toBeInTheDocument();
+  });
+
   it('lista las empresas de SAB sin ofrecer altas, y marca las que no se han configurado', async () => {
     vi.spyOn(empresasService, 'listar').mockResolvedValue([empresa(), empresa({ id: 2, nombre: 'Bonn Dorada', prefijoFolio: 'E2', actualizadoEn: null })]);
     abrir('/empresas');

@@ -9,10 +9,12 @@ import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { Chip } from '../../../components/ui/Chip';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
+import { Paginacion } from '../../../components/ui/Paginacion';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { useConsulta } from '../../../hooks/useConsulta';
+import { usePaginacionLocal } from '../../../hooks/usePaginacionLocal';
 import { coincide } from '../../../utils/busqueda';
 import { EstadoEmpresa } from '../components/FichaEmpresa';
 import { empresasService } from '../services/empresas.service';
@@ -39,6 +41,7 @@ export function EmpresasPage() {
       ) ?? null,
     [consulta.datos, estado, search],
   );
+  const { pagina, paginacion } = usePaginacionLocal(lista ?? []);
 
   return (
     <>
@@ -108,7 +111,7 @@ export function EmpresasPage() {
               </tr>
             </thead>
             <tbody>
-              {lista.map((empresa) => (
+              {pagina.map((empresa) => (
                 <tr key={empresa.id} className={clasesTabla.filaEnlace}>
                   <td>
                     <Link to={`/empresas/${empresa.id}`} className={clasesTabla.enlaceFila}>
@@ -143,6 +146,7 @@ export function EmpresasPage() {
               ))}
             </tbody>
           </Tabla>
+          <Paginacion {...paginacion} nombre="empresas" />
         </div>
       )}
     </>

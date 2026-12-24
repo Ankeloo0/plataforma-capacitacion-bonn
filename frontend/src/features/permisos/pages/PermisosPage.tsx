@@ -6,10 +6,12 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { Dialogo } from '../../../components/ui/Dialogo';
 import pagina from '../../../components/ui/Pagina.module.css';
+import { Paginacion } from '../../../components/ui/Paginacion';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { NOMBRE_ROL } from '../../../config/menu.config';
 import { useConsulta, type Consulta } from '../../../hooks/useConsulta';
+import { usePaginacionLocal } from '../../../hooks/usePaginacionLocal';
 import type { ApiError } from '../../../services/api/client';
 import type { Permiso } from '../../auth/types/auth.types';
 import { permisosService } from '../services/permisos.service';
@@ -266,6 +268,7 @@ function BarraGuardar({
 
 //de solo lectura: las sucursales donde opera se marcan en SAB
 function SucursalesDeSab({ acceso }: { acceso: PermisosPersona }) {
+  const { pagina: sucursales, paginacion } = usePaginacionLocal(acceso.sucursales);
   return (
     <section aria-labelledby="titulo-sucursales" className={styles.seccion}>
       <div className={styles.seccionEncabezado}>
@@ -282,16 +285,19 @@ function SucursalesDeSab({ acceso }: { acceso: PermisosPersona }) {
       {acceso.sucursales.length === 0 ? (
         <Alerta tono="info">No tiene sucursales marcadas en SAB: sus permisos no aplican en ninguna hasta que se le asignen ahí.</Alerta>
       ) : (
-        <ul className={styles.grupo}>
-          {acceso.sucursales.map((s) => (
-            <li key={s.id} className={styles.sucursal}>
-              <span className={styles.casillaNombre}>{s.nombre}</span>
-              <span className={styles.casillaDescripcion}>
-                {s.empresa.nombre} · {s.marca.nombre}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className={styles.grupo}>
+            {sucursales.map((s) => (
+              <li key={s.id} className={styles.sucursal}>
+                <span className={styles.casillaNombre}>{s.nombre}</span>
+                <span className={styles.casillaDescripcion}>
+                  {s.empresa.nombre} · {s.marca.nombre}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {acceso.sucursales.length > 10 && <Paginacion {...paginacion} nombre="sucursales" />}
+        </>
       )}
     </section>
   );

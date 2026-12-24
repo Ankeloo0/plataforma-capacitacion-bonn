@@ -52,7 +52,7 @@ interface PorNivelProps {
 // Una medida del desglose por el nivel elegido (empresa, marca, sucursal, area o puesto)
 //con muchos grupos se pagina: la grafica y la tabla muestran la misma pagina
 function PorNivel({ id, titulo, nota, filas, eje, plural, columna, medir, unidad, maximo, alElegir }: PorNivelProps) {
-  const { pagina, meta, alCambiarPagina, alCambiarLimite } = usePaginacionLocal(ordenar(filas, medir), LIMITES_DASHBOARD[0]);
+  const { pagina, paginacion } = usePaginacionLocal(ordenar(filas, medir), LIMITES_DASHBOARD[0]);
   const filasBarra = barras(pagina, medir);
   const elegir = alElegir
     ? (idFila: string) => {
@@ -68,9 +68,7 @@ function PorNivel({ id, titulo, nota, filas, eje, plural, columna, medir, unidad
       nota={nota}
       vacio={barras(filas, medir).length === 0 ? 'Sin datos con estos filtros.' : null}
       pie={
-        meta.total > LIMITES_DASHBOARD[0] && (
-          <Paginacion meta={meta} nombre={plural} limites={LIMITES_DASHBOARD} alCambiarPagina={alCambiarPagina} alCambiarLimite={alCambiarLimite} />
-        )
+paginacion.meta.total > LIMITES_DASHBOARD[0] && <Paginacion {...paginacion} nombre={plural} limites={LIMITES_DASHBOARD} />
       }
       grafica={<BarrasHorizontales filas={filasBarra} unidad={unidad} maximo={maximo} alElegir={elegir} />}
       tabla={

@@ -4,10 +4,12 @@ import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Input } from '../../../components/ui/Input';
+import { Paginacion } from '../../../components/ui/Paginacion';
 import { Select } from '../../../components/ui/Select';
 import { Tarjeta } from '../../../components/ui/Tarjeta';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
+import { usePaginacionLocal } from '../../../hooks/usePaginacionLocal';
 import type { ApiError } from '../../../services/api/client';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { dashboardService } from '../../dashboard/services/dashboard.service';
@@ -45,6 +47,8 @@ export function ReportesPage() {
   const seleccion = useSeleccionStore((s) => s.seleccion);
   const sucursales = useMemo(() => filtroDeSeleccion(seleccion), [seleccion]);
   const reportes = reportesDisponibles(esSuperusuario);
+  //con mas de 10 tipos de reporte, por paginas
+  const { pagina, paginacion } = usePaginacionLocal(reportes);
 
   const [tipo, setTipo] = useState<TipoReporte>('ejecutivo');
   const [filtros, setFiltros] = useState<FiltrosReporte>(FILTROS_INICIALES);
@@ -118,19 +122,22 @@ export function ReportesPage() {
       />
 
       <div className={styles.contenido}>
-        <fieldset className={styles.reportes}>
-          <legend className="solo-lector">Reporte</legend>
-          {reportes.map((r) => (
-            <label key={r.tipo} className={styles.reporte}>
-              <input type="radio" name="reporte" value={r.tipo} checked={r.tipo === reporte.tipo} onChange={() => elegirReporte(r.tipo)} />
-              <FileText size={20} strokeWidth={1.75} aria-hidden="true" className={styles.icono} />
-              <span>
-                <span className={styles.titulo}>{r.titulo}</span>
-                <span className={styles.descripcion}>{r.descripcion}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <div>
+          <fieldset className={styles.reportes}>
+            <legend className="solo-lector">Reporte</legend>
+            {pagina.map((r) => (
+              <label key={r.tipo} className={styles.reporte}>
+                <input type="radio" name="reporte" value={r.tipo} checked={r.tipo === reporte.tipo} onChange={() => elegirReporte(r.tipo)} />
+                <FileText size={20} strokeWidth={1.75} aria-hidden="true" className={styles.icono} />
+                <span>
+                  <span className={styles.titulo}>{r.titulo}</span>
+                  <span className={styles.descripcion}>{r.descripcion}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {reportes.length > 10 && <Paginacion {...paginacion} nombre="reportes" />}
+        </div>
 
         <Tarjeta titulo={reporte.titulo} className={styles.panel}>
           <div className={styles.campos}>
