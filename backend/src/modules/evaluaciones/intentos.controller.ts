@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PERMISOS } from '../../common/constants/permisos.js';
-import { ROLES, ROLES_CON_PERMISOS } from '../../common/constants/roles.js';
+import { ROLES, ROLES_CON_PERMISOS, TODOS_LOS_ROLES } from '../../common/constants/roles.js';
 import { PermisoNoRequerido, RequierePermiso } from '../../common/decorators/requiere-permiso.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
@@ -13,7 +13,7 @@ import { OtorgarIntentosDto, ResponderDto } from './dto/intento.dto.js';
 import { IntentosService } from './intentos.service.js';
 
 @ApiTags('Presentar evaluaciones')
-@Roles(...ROLES_CON_PERMISOS, ROLES.EMPLEADO)
+@Roles(...TODOS_LOS_ROLES)
 @PermisoNoRequerido()
 @Controller()
 export class IntentosController {

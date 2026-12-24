@@ -19,10 +19,6 @@ export class UsuariosRepository {
     return this.repo.findBy({ sabUsuarioId: In(sabUsuarioIds) });
   }
 
-  buscarSuperusuario(): Promise<Usuario | null> {
-    return this.repo.findOneBy({ esSuperusuario: true });
-  }
-
   //la fila de una persona de SAB, que se crea la primera vez que hace falta
   async asegurar(sabUsuarioId: number): Promise<Usuario> {
     await this.repo.query(`INSERT INTO usuarios (sab_usuario_id) VALUES ($1) ON CONFLICT (sab_usuario_id) DO NOTHING`, [sabUsuarioId]);

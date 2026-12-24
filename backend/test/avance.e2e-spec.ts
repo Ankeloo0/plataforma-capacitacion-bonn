@@ -211,9 +211,9 @@ describe('Avance y desbloqueo de temas', () => {
     await http().delete(`/api/v1/temas/${t2}`).set('Cookie', superCookie).expect(204);
   });
 
-  it('solo el empleado registra avance (403 para el superusuario)', async () => {
+  it('el superusuario también registra su avance en un curso que recibe', async () => {
     const { m1 } = await cursoConDosTemas();
-    await consultar(superCookie, m1).expect(403);
+    await consultar(superCookie, m1).expect(204);
   });
 
   describe('Continuar un video donde se quedó', () => {
@@ -264,7 +264,6 @@ describe('Avance y desbloqueo de temas', () => {
       expect((await guardarPosicion(cookie, m1, 10).expect(422)).body.code).toBe('MATERIAL_NO_ES_VIDEO');
       await completar(cookie, m1).expect(204);
       for (const segundos of [-1, 1.5, 'diez', undefined]) await guardarPosicion(cookie, m2, segundos).expect(400);
-      await guardarPosicion(superCookie, m2, 10).expect(403);
     });
   });
 });

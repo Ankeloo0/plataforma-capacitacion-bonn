@@ -28,6 +28,13 @@ describe('Migración 18: integración con SAB', () => {
     await ds.destroy();
   });
 
+  //la 19 va despues: se deshace primero y regresa la columna es_superusuario que la 18 sabe quitar
+  const deshacer18 = async () => {
+    await ds.undoLastMigration();
+    expect((await ds.query(ESTRUCTURA)).map((f: { nombre: string }) => f.nombre)).toContain('usuarios.es_superusuario');
+    await ds.undoLastMigration();
+  };
+
   const tablas = async () =>
     (await ds.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations'`)).map(
       (t: { tablename: string }) => t.tablename,
@@ -35,7 +42,7 @@ describe('Migración 18: integración con SAB', () => {
 
   it('quita las seis tablas cuyos datos viven en SAB, y revertirla deja la misma estructura', async () => {
     const despues = await tablas();
-    await ds.undoLastMigration();
+    await deshacer18();
     const antes = await tablas();
     const estructura = await ds.query(ESTRUCTURA);
     expect(antes.filter((t: string) => !despues.includes(t)).sort()).toEqual([
@@ -49,16 +56,18 @@ describe('Migración 18: integración con SAB', () => {
     expect(despues.filter((t: string) => !antes.includes(t))).toEqual([]);
 
     await ds.runMigrations();
-    await ds.undoLastMigration();
+    await deshacer18();
     expect(await ds.query(ESTRUCTURA)).toEqual(estructura);
     await ds.runMigrations();
   });
 
   it('si hay usuarios se detiene sin cambiar nada', async () => {
     await ds.query(`INSERT INTO usuarios (sab_usuario_id) VALUES (9001)`);
+    await ds.undoLastMigration();
     await expect(ds.undoLastMigration()).rejects.toThrow(/base sin usuarios/);
     expect(await tablas()).not.toContain('roles');
     await limpiarBase(ds);
+    await ds.runMigrations();
   });
 
   it('SAB_COLUMNA_PASSWORD solo acepta un nombre de columna, porque va dentro del SQL', () => {

@@ -34,7 +34,7 @@ describe('Autenticación y sesión con SAB', () => {
   const login = ({ empresaId, numeroEmpleado }: Pick<PersonaPrueba, 'empresaId' | 'numeroEmpleado'>, password = PASSWORD_SAB) =>
     http().post('/api/v1/auth/login').send({ empresaId, numeroEmpleado, password });
   const me = (cookie: string) => http().get('/api/v1/auth/me').set('Cookie', cookie);
-  const filas = () => e2e.dataSource.query(`SELECT sab_usuario_id, es_superusuario, intentos_fallidos, ultimo_acceso_en FROM usuarios`);
+  const filas = () => e2e.dataSource.query(`SELECT sab_usuario_id, intentos_fallidos, ultimo_acceso_en FROM usuarios`);
   const sabCaida = () => vi.spyOn(e2e.app.get(SabService)['pool'], 'getConnection').mockRejectedValue(new Error('sin red'));
 
   describe('POST /auth/login', () => {
@@ -87,7 +87,7 @@ describe('Autenticación y sesión con SAB', () => {
       expect(primera.body.permisos).toEqual([]);
       expect(segunda.body.id).toBe(primera.body.id);
       expect(await filas()).toEqual([
-        { sab_usuario_id: 9016, es_superusuario: false, intentos_fallidos: 0, ultimo_acceso_en: expect.any(Date) },
+        { sab_usuario_id: 9016, intentos_fallidos: 0, ultimo_acceso_en: expect.any(Date) },
       ]);
     });
 
@@ -181,6 +181,27 @@ describe('Autenticación y sesión con SAB', () => {
   });
 
   describe('Sesión en cada petición', () => {
+    it('varios superusuarios de SAB entran al mismo tiempo, y el superusuario manda sobre el rol de administrador', async () => {
+      const cookies = [
+        await iniciarSesion(e2e.app, PERSONAS.superusuario),
+        await iniciarSesion(e2e.app, PERSONAS.otroSuperusuario),
+        await iniciarSesion(e2e.app, PERSONAS.superusuarioConRol),
+      ];
+      for (const cookie of cookies) expect((await me(cookie).expect(200)).body).toMatchObject({ rol: ROLES.SUPERUSUARIO });
+    });
+
+    it('si SAB le quita el superusuario, lo pierde en su siguiente petición sin cerrar la sesión', async () => {
+      const otro = await iniciarSesion(e2e.app, PERSONAS.otroSuperusuario);
+      const conRol = await iniciarSesion(e2e.app, PERSONAS.superusuarioConRol);
+      const buscar = sab.buscarPersonaPorId.bind(sab);
+      vi.spyOn(sab, 'buscarPersonaPorId').mockImplementation(async (id) => {
+        const persona = await buscar(id);
+        return persona && { ...persona, esSuperusuario: false };
+      });
+      expect((await me(otro).expect(200)).body).toMatchObject({ rol: ROLES.EMPLEADO });
+      expect((await me(conRol).expect(200)).body).toMatchObject({ rol: ROLES.ADMIN });
+    });
+
     it('acepta el token solo en la cookie httpOnly, no en la cabecera Authorization', async () => {
       const cookie = await iniciarSesion(e2e.app, PERSONAS.admin);
       await me(cookie).expect(200);

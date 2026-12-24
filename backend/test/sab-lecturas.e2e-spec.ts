@@ -40,6 +40,7 @@ describe('Lecturas de SAB', () => {
         empresa: 'Automotriz Bonn',
         activo: true,
         bloqueadoEnSab: false,
+        esSuperusuario: false,
       });
     });
 
@@ -149,6 +150,13 @@ describe('Lecturas de SAB', () => {
     ['empleado sin rol', 9001, [], []],
   ])('leerAcceso: %s', async (_caso, idUsuario, roles, idsSucursales) => {
     expect(await sab.leerAcceso(idUsuario)).toEqual({ roles, idsSucursales });
+  });
+
+  it('lee quién es superusuario en SAB: pueden ser varios, y uno de ellos tiene además el rol de administrador', async () => {
+    for (const numero of [9002, 9030, 9031]) expect(await sab.buscarPersona(1, numero)).toMatchObject({ esSuperusuario: true });
+    expect(await sab.buscarPersona(1, 9016)).toMatchObject({ esSuperusuario: false });
+    expect((await sab.listarSuperusuarios()).sort()).toEqual([9002, 9030, 9031]);
+    expect(await sab.leerAcceso(9031)).toMatchObject({ roles: [ROLES.ADMIN] });
   });
 
   it('buscarPersonaPorId trae también a quien está de baja, y null si no existe', async () => {

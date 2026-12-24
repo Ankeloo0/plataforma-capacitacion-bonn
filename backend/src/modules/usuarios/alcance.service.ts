@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PERMISOS_INSTRUCTOR, TODOS_LOS_PERMISOS, type Permiso } from '../../common/constants/permisos.js';
 import { ROLES, type Rol } from '../../common/constants/roles.js';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
-import { SabRepository } from '../sab/sab.repository.js';
+import { type PersonaSab, SabRepository } from '../sab/sab.repository.js';
 import type { Usuario } from './entities/usuario.entity.js';
 import { PermisosRepository } from './permisos.repository.js';
 
@@ -19,9 +19,10 @@ export class AlcanceService {
     private readonly permisosRepository: PermisosRepository,
   ) {}
 
-  //se llama en cada peticion: quitar un rol o una sucursal en SAB, o un permiso aqui, tiene efecto inmediato
-  async cargar(usuario: Pick<Usuario, 'id' | 'sabUsuarioId' | 'esSuperusuario'>): Promise<Acceso> {
-    if (usuario.esSuperusuario) {
+  //se llama en cada peticion: quitar un rol o una sucursal en SAB, o un permiso aqui, tiene efecto inmediato.
+  //el superusuario de SAB manda aunque tambien tenga rol de administrador o instructor
+  async cargar(usuario: Pick<Usuario, 'id' | 'sabUsuarioId'>, persona: Pick<PersonaSab, 'esSuperusuario'>): Promise<Acceso> {
+    if (persona.esSuperusuario) {
       return { rol: ROLES.SUPERUSUARIO, permisos: TODOS_LOS_PERMISOS, alcance: { sinLimite: true, sucursalIds: [] } };
     }
     const { roles, idsSucursales } = await this.sab.leerAcceso(usuario.sabUsuarioId);

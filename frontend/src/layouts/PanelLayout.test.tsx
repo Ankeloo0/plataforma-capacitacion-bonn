@@ -30,12 +30,12 @@ const menuLateral = () => within(screen.getAllByRole('navigation', { name: 'Men�
 describe('PanelLayout', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('muestra solo el menú del superusuario y marca la página actual', () => {
+  it('muestra el menú del superusuario, con su propio aprendizaje, y marca la página actual', () => {
     conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
     abrir('/empresas');
 
     const opciones = menuLateral().getAllByRole('link').map((o) => o.textContent);
-    expect(opciones).toEqual(['Dashboard', 'Reportes', 'Empresas', 'Empleados', 'Marcas', 'Cursos', 'Certificados', 'Asistente', 'Mi perfil']);
+    expect(opciones).toEqual(['Dashboard', 'Reportes', 'Empresas', 'Empleados', 'Marcas', 'Cursos', 'Certificados', 'Mis cursos', 'Mis certificados', 'Asistente', 'Mi perfil']);
     expect(menuLateral().getByRole('link', { name: 'Empresas' })).toHaveAttribute('aria-current', 'page');
   });
 

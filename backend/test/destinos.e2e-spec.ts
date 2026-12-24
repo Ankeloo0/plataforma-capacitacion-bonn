@@ -545,13 +545,17 @@ describe('Destinos y plazos', () => {
       expect((await asignaciones(curso.id))[empleado.id].fechaLimite).toBe(await hoyMas(7));
     });
 
-    it('el superusuario no toma cursos: no lo recibe por ningún destino y no se le asigna (422)', async () => {
+    it('los superusuarios también reciben cursos, por cualquier destino y uno por uno', async () => {
       const curso = await cursoConContenido();
       await agregar(curso.id, { tipo: 'TODOS' }).expect(201);
       await publicar(curso.id);
-      expect(await asignaciones(curso.id)).not.toHaveProperty((await obtenerSuperusuario(e2e.dataSource)).id);
-      const respuesta = await agregar(curso.id, { tipo: 'EMPLEADO', sabUsuarioId: PERSONAS.superusuario.sabUsuarioId }).expect(422);
-      expect(respuesta.body.code).toBe('SUPERUSUARIO_SIN_CURSOS');
+      expect(await asignaciones(curso.id)).toHaveProperty((await obtenerSuperusuario(e2e.dataSource)).id);
+
+      const otro = await cursoConContenido();
+      await agregar(otro.id, { tipo: 'EMPLEADO', sabUsuarioId: PERSONAS.otroSuperusuario.sabUsuarioId }).expect(201);
+      await publicar(otro.id);
+      const otroId = await crearUsuario(e2e.dataSource, PERSONAS.otroSuperusuario);
+      expect(Object.keys(await asignaciones(otro.id))).toEqual([otroId]);
     });
   });
 

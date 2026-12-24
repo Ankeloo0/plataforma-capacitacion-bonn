@@ -50,12 +50,12 @@ export class EmpleadosService {
 
   //quien no aparece es empleado. Con los dos roles manda el de administrador, y el superusuario sobre todos
   private async roles(): Promise<Map<number, Rol>> {
-    const [conRol, superusuario] = await Promise.all([this.sab.listarRoles(), this.usuariosService.buscarSuperusuario()]);
+    const [conRol, superusuarios] = await Promise.all([this.sab.listarRoles(), this.sab.listarSuperusuarios()]);
     const roles = new Map<number, Rol>();
     for (const { idUsuario, rol } of conRol) {
       if (rol === ROLES.ADMIN || !roles.has(idUsuario)) roles.set(idUsuario, rol);
     }
-    if (superusuario) roles.set(superusuario.sabUsuarioId, ROLES.SUPERUSUARIO);
+    for (const idUsuario of superusuarios) roles.set(idUsuario, ROLES.SUPERUSUARIO);
     return roles;
   }
 }

@@ -353,9 +353,6 @@ export class DestinosService {
       throw new UnprocessableEntityException({ message: 'Ese empleado está dado de baja.', code: 'EMPLEADO_INACTIVO' });
     }
     const usuario = await this.usuariosService.asegurar(sabUsuarioId);
-    if (usuario.esSuperusuario) {
-      throw new UnprocessableEntityException({ message: 'El superusuario no toma cursos.', code: 'SUPERUSUARIO_SIN_CURSOS' });
-    }
     return { persona, usuarioId: usuario.id };
   }
 }

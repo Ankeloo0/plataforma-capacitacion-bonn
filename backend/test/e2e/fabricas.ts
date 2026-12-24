@@ -81,8 +81,7 @@ async function tomarPersona(sucursalId: number, puestoId?: number) {
 }
 
 export async function obtenerSuperusuario(ds: DataSource): Promise<PersonaPrueba & { id: string }> {
-  const [existente]: { id: string }[] = await ds.query(`SELECT id FROM usuarios WHERE es_superusuario`);
-  return { ...PERSONAS.superusuario, id: existente?.id ?? (await crearUsuario(ds, PERSONAS.superusuario)) };
+  return { ...PERSONAS.superusuario, id: await crearUsuario(ds, PERSONAS.superusuario) };
 }
 
 // Por defecto, sin permisos ni sucursales, como al darle el rol en SAB. Trabaja en la sucursal 8, que ninguna prueba dirige
@@ -163,10 +162,10 @@ export async function crearEvaluacionFinal(ds: DataSource, cursoId: string): Pro
   return { id: evaluacion.id, preguntaId: pregunta.id };
 }
 
-// Las personas activas de SAB que cumplen la condicion, sin el superusuario: para comparar conteos
+// Las personas activas de SAB que cumplen la condicion, superusuarios incluidos: para comparar conteos
 export async function vigentes(app: INestApplication, cumple: (p: PersonaSab) => boolean = () => true): Promise<PersonaSab[]> {
   const todas = await app.get(SabRepository).personasVigentes({ sinLimite: true, sucursalIds: [] });
-  return todas.filter((p) => p.idUsuario !== PERSONAS.superusuario.sabUsuarioId && cumple(p));
+  return todas.filter(cumple);
 }
 
 // Con un destino TODOS hay casi dos mil personas. La consulta a SAB es la real; de lo que devuelve solo se dejan

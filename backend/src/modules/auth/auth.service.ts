@@ -88,7 +88,7 @@ export class AuthService {
     const { usuario, persona } = cuenta;
     const sesion: UsuarioSesion = {
       id: usuario.id,
-      ...(await this.alcanceService.cargar(usuario)),
+      ...(await this.alcanceService.cargar(usuario, persona)),
       persona,
     };
     if (!payload.por) return sesion;
@@ -108,7 +108,7 @@ export class AuthService {
       });
     }
     const empleado = await this.usuariosService.asegurar(sabUsuarioId);
-    if ((await this.alcanceService.cargar(empleado)).rol !== ROLES.EMPLEADO) throw new NotFoundException(EMPLEADO_NO_ENCONTRADO);
+    if ((await this.alcanceService.cargar(empleado, persona)).rol !== ROLES.EMPLEADO) throw new NotFoundException(EMPLEADO_NO_ENCONTRADO);
 
     const quien = (await this.usuariosService.buscarCuenta(actor.id))!;
     const accesoId = await this.accesosRepository.registrar(actor.id, empleado.id);
@@ -147,7 +147,7 @@ export class AuthService {
     const quien = payload.acceso ? await this.cuentaVigente(payload.por!, payload.porVer) : null;
     if (!quien) return null;
 
-    const { rol, permisos, alcance } = await this.alcanceService.cargar(quien.usuario);
+    const { rol, permisos, alcance } = await this.alcanceService.cargar(quien.usuario, quien.persona);
     if (rol !== ROLES.SUPERUSUARIO && rol !== ROLES.ADMIN) return null;
     if (!permisos.includes(PERMISOS.EMPLEADOS_ENTRAR_COMO) || !alcanceIncluye(alcance, empleado.idSucursal)) return null;
     if (!(await this.accesosRepository.abierto(payload.acceso!, quien.usuario.id))) return null;

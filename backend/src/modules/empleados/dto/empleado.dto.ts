@@ -4,7 +4,7 @@ import { ROLES, type Rol } from '../../../common/constants/roles.js';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { ABooleano, Recortar } from '../../../common/utils/transformaciones.js';
 
-const ROLES_FILTRO = [ROLES.ADMIN, ROLES.INSTRUCTOR, ROLES.EMPLEADO];
+const ROLES_FILTRO = [ROLES.SUPERUSUARIO, ROLES.ADMIN, ROLES.INSTRUCTOR, ROLES.EMPLEADO];
 
 export class QueryEmpleadosDto extends PaginationQueryDto {
   //nombre, apellidos o numero de empleado

@@ -9,10 +9,6 @@ export class Usuario {
   @Column({ name: 'sab_usuario_id', type: 'integer' })
   sabUsuarioId: number;
 
-  //los demas roles se leen de SAB
-  @Column({ name: 'es_superusuario', type: 'boolean', default: false })
-  esSuperusuario: boolean;
-
   @Column({ name: 'foto_archivo_id', type: 'uuid', nullable: true })
   fotoArchivoId: string | null;
 

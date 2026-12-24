@@ -16,9 +16,8 @@ import { type CertificadoResponseDto, QueryCertificadosDto } from './dto/certifi
 export class CertificadosController {
   constructor(private readonly certificadosService: CertificadosService) {}
 
-  //todos toman cursos menos el superusuario
   @ApiOperation({ summary: 'Mis certificados', description: 'Los propios, también de cursos que ya no recibe.' })
-  @Roles(...ROLES_CON_PERMISOS, ROLES.EMPLEADO)
+  @Roles(...TODOS_LOS_ROLES)
   @PermisoNoRequerido()
   @Get('mis-certificados')
   misCertificados(@UsuarioActual() actor: UsuarioSesion): Promise<CertificadoResponseDto[]> {

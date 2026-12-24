@@ -166,7 +166,7 @@ describe('Avisos', () => {
     expect(avisados).toEqual([{ usuarioId: activo.id }]);
   });
 
-  it('cada quien ve y marca solo los suyos; el superusuario no tiene avisos y quien entra como el empleado solo los ve', async () => {
+  it('cada quien ve y marca solo los suyos, también el superusuario; quien entra como el empleado solo los ve', async () => {
     const { sucursalA, adminA } = await crearDosSucursales(ds());
     const empleado = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
     const otro = await crearEmpleado(ds(), { sucursalId: sucursalA.id });
@@ -180,7 +180,7 @@ describe('Avisos', () => {
 
     //el administrador tambien lo recibe: solo ve el suyo
     expect(await avisos(await iniciarSesion(e2e.app, adminA))).toHaveLength(1);
-    await http().get('/api/v1/notificaciones').set('Cookie', superCookie).expect(403);
+    expect(await avisos(superCookie)).toHaveLength(1);
 
     const comoEmpleado = cookieDe((await http().post(`/api/v1/auth/entrar-como/${empleado.sabUsuarioId}`).set('Cookie', superCookie).expect(200)).headers['set-cookie']);
     const [mio] = await avisos(comoEmpleado);

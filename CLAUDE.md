@@ -13,7 +13,7 @@ backend/                 API en NestJS 12 + TypeORM
   src/modules/sab/       la única puerta a SAB: sab.service.ts (conexión) y sab.repository.ts (todas las consultas)
   src/common/            guards, decoradores, constantes de roles y permisos, errores
   src/config/            configuration.ts y env.validation.ts (si falta una variable, la API no arranca)
-  src/database/          migraciones y seed
+  src/database/          migraciones
   test/                  pruebas e2e (*.e2e-spec.ts); las unitarias van junto al código (*.spec.ts)
 frontend/                React 19 + Vite + Zustand + React Router
   src/features/<area>/   pages/, components/, services/, types/, utils/ de cada pantalla
@@ -31,7 +31,6 @@ cd backend && npm test && npm run lint     # unitarias y lint
 cd backend && npm run test:e2e             # e2e: necesita los servicios db y sab de infra/dev encendidos
 cd frontend && npm test && npm run lint && npm run build
 docker compose -f infra/dev/docker-compose.yml exec api npm run migration:run
-docker compose -f infra/dev/docker-compose.yml exec api npm run seed
 ```
 
 Las e2e usan su propia base, `<DB_NAME>_test`, que se borra en cada corrida; no tocan los datos de desarrollo. GitHub Actions (`.github/workflows/ci.yml`) corre backend, frontend y e2e en cada PR y en cada cambio a `main`.
@@ -46,7 +45,8 @@ Las e2e usan su propia base, `<DB_NAME>_test`, que se borra en cada corrida; no 
 
 ## Roles, permisos y alcance
 
-- Roles: `SUPERUSUARIO` (uno solo, lo crea el seed), `ADMIN`, `INSTRUCTOR` y `EMPLEADO`.
+- Roles: `SUPERUSUARIO`, `ADMIN`, `INSTRUCTOR` y `EMPLEADO`. Todos toman los cursos que les llegan.
+- Superusuario es quien tiene `tb_user.superusuario = 1` en SAB; puede haber varios. Se lee junto con la persona en cada petición y manda aunque también tenga rol de administrador o instructor.
 - El rol de administrador o instructor y sus sucursales salen de SAB (`tbl_permisos_especiales` y `tbl_permisos_sucursal`, aplicación `SAB_APLICACION`). Sin rol, la persona es empleado. Sin sucursales marcadas, no ve a nadie.
 - Lo que puede hacer cada administrador o instructor lo marca el superusuario en la plataforma (tabla de permisos por persona). El catálogo está en `backend/src/common/constants/permisos.ts`.
 - Los guards son globales (`app.module.ts`): `JwtAuthGuard`, `SoloLecturaEntrandoComoGuard`, `RolesGuard` y `PermisosGuard`. Una ruta sin `@Roles`, o de administrador sin `@RequierePermiso` (o `@PermisoNoRequerido`), se rechaza. Las rutas públicas llevan `@Public()`.

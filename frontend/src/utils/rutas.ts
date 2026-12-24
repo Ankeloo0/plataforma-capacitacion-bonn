@@ -11,7 +11,7 @@ export function rutaInicio(rol: Rol): string {
   return INICIO_POR_ROL[rol];
 }
 
-//el empleado ve sus cursos en su inicio; administrador e instructor, en su propia pagina del panel
+//el empleado ve sus cursos en su inicio; los demas, en su propia pagina del panel
 export function rutaMisCursos(rol: Rol): string {
   return rol === 'EMPLEADO' ? '/' : '/mis-cursos';
 }

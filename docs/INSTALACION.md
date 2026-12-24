@@ -12,7 +12,7 @@ En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los d
   - **Opción 1, directa:** el usuario de lectura puede leer la columna del hash. No requiere nada más.
   - **Opción 2, función dentro de la base de SAB (recomendada):** el usuario ya no puede leer ningún hash.
 - [ ] Tener un servidor que llegue por red al MySQL de SAB: Linux con Docker y Docker Compose (sección 1), o Linux o Windows sin Docker (sección 13).
-- [ ] Saber la IP de ese servidor, el nombre y número de empleado de quien será superusuario, y la dirección con HTTPS donde se publicará.
+- [ ] Saber la IP de ese servidor y la dirección con HTTPS donde se publicará.
 
 **En SAB**
 
@@ -20,12 +20,13 @@ En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los d
 - [ ] **DBA:** solo con la opción 2, crear la función y darle permiso de ejecutarla al usuario (sección 2.3).
 - [ ] Registrar la aplicación `PlataformaCapacitacion` con sus roles `ADMINISTRADOR` e `INSTRUCTOR` (sección 2.2).
 - [ ] Dar el rol y las sucursales a cada administrador e instructor (sección 2.2). Sin sucursales no ven a nadie.
+- [ ] Revisar quién tiene `tb_user.superusuario = 1`: esas personas serán superusuarios de la plataforma (sección 2.2).
 
 **En el servidor**
 
 - [ ] Clonar el repositorio y crear `infra/prod/.env` con permisos `600` (sección 3).
 - [ ] Llenar las variables. Con la opción 2, poner `SAB_FUNCION_PASSWORD`.
-- [ ] Levantar los contenedores y correr el seed (sección 4).
+- [ ] Levantar los contenedores (sección 4).
 - [ ] Entrar como superusuario y revisar `GET /api/v1/health/sab` (sección 5).
 - [ ] Poner HTTPS delante y activar `COOKIE_SECURE=true` (sección 6).
 
@@ -80,7 +81,7 @@ GRANT SELECT ON sab.cat_roles_aplicaciones TO 'capacitacion_lectura'@'IP-del-ser
 GRANT SELECT ON sab.tbl_permisos_especiales TO 'capacitacion_lectura'@'IP-del-servidor';
 GRANT SELECT ON sab.tbl_permisos_sucursal TO 'capacitacion_lectura'@'IP-del-servidor';
 GRANT SELECT (idUsuario, noEmpleado, nombres, apellidoPaterno, apellidoMaterno, fechaIngresoLaboral,
-              idUsuarioPuesto, estatus, fechaBloqueo, passUsuario) ON sab.tb_user TO 'capacitacion_lectura'@'IP-del-servidor';
+              idUsuarioPuesto, estatus, fechaBloqueo, superusuario, passUsuario) ON sab.tb_user TO 'capacitacion_lectura'@'IP-del-servidor';
 ```
 
 Si la base no se llama `sab` o la columna de la contraseña tiene otro nombre, se cambia aquí y en el `.env` (sección 3).
@@ -93,11 +94,13 @@ Si la base no se llama `sab` o la columna de la contraseña tiene otro nombre, s
 
 Cómo lo lee la plataforma:
 
+- Quien tiene `tb_user.superusuario = 1` es superusuario de la plataforma: ve y administra todo, sin rol ni sucursales. Puede haber varios. Si además tiene rol de administrador o instructor, cuenta como superusuario.
 - Quien no tiene rol entra como empleado, a tomar sus cursos.
+- Todos toman los cursos que les llegan, también los superusuarios.
 - Un administrador o instructor **sin sucursales marcadas no ve ninguna**. Hay que marcarle al menos una.
 - Si tiene los dos roles, cuenta como administrador.
 - El rol solo dice qué tipo de usuario es. Lo que puede hacer cada administrador o instructor lo marca el superusuario en la plataforma, en Empleados → la persona → Permisos.
-- Una baja en SAB o un rol desactivado tiene efecto en la siguiente acción de esa persona, porque los roles y las sucursales se leen en cada petición.
+- Una baja en SAB, un rol desactivado o `superusuario` en `0` tiene efecto en la siguiente acción de esa persona, porque se leen en cada petición.
 
 ### 2.3 Seguridad de las contraseñas
 
@@ -167,8 +170,6 @@ Valores que hay que generar o llenar:
 | `SAB_APLICACION` | Nombre de la aplicación en `cat_aplicaciones`. Por omisión, `PlataformaCapacitacion`. |
 | `SAB_COLUMNA_PASSWORD` | Columna de `tb_user` con el hash. Por omisión, `passUsuario`. Solo se usa en la opción 1 de la sección 2.3. |
 | `SAB_FUNCION_PASSWORD` | Vacía por omisión (opción 1). Con la opción 2, el nombre de la función con su base, por ejemplo `sab.validar_password`. |
-| `SUPERUSER_EMPRESA` | Nombre de la empresa del superusuario, como está en `tbl_empresas.nombre`. |
-| `SUPERUSER_NUMERO_EMPLEADO` | Su número de empleado en SAB. |
 | `HTTP_PORT` | Puerto que publica nginx. Por omisión, 8200. |
 | `COOKIE_SECURE` | `true` en cuanto la plataforma se sirva con HTTPS (sección 6). |
 
@@ -182,14 +183,11 @@ Si falta una variable obligatoria o tiene un formato inválido, la API no arranc
 docker compose -f infra/prod/docker-compose.yml up -d --build
 docker compose -f infra/prod/docker-compose.yml ps          # la API tarda unos segundos en quedar "healthy"
 curl http://localhost:8200/api/v1/health
-
-# crear al superusuario (las migraciones ya corrieron al arrancar la API)
-docker compose -f infra/prod/docker-compose.yml exec api npm run seed
 ```
 
-El seed busca en SAB a la persona de `SUPERUSER_EMPRESA` y `SUPERUSER_NUMERO_EMPLEADO` y la hace superusuario. Solo puede haber uno. Si se vuelve a correr y ya existe, no cambia nada.
+Las migraciones corren solas al arrancar la API. No hay que crear al superusuario: lo es quien tiene `tb_user.superusuario = 1` en SAB (sección 2.2).
 
-Después se entra en `http://<servidor>:8200` con esa empresa, ese número y la contraseña de SAB. Lo primero que conviene configurar:
+Después un superusuario entra en `http://<servidor>:8200` con su empresa, su número de empleado y su contraseña de SAB. Lo primero que conviene configurar:
 
 1. **Empresas:** logotipo, firma, nombre del firmante y prefijo del folio de los certificados.
 2. **Permisos** de cada administrador e instructor.
@@ -272,7 +270,7 @@ La plataforma depende de estas tablas y columnas. Si la empresa cambia alguna, e
 
 | Tabla | Columnas |
 |---|---|
-| `tb_user` | `idUsuario`, `noEmpleado`, `nombres`, `apellidoPaterno`, `apellidoMaterno`, `fechaIngresoLaboral`, `idUsuarioPuesto`, `estatus`, `fechaBloqueo` y, solo en la opción 1, la del hash |
+| `tb_user` | `idUsuario`, `noEmpleado`, `nombres`, `apellidoPaterno`, `apellidoMaterno`, `fechaIngresoLaboral`, `idUsuarioPuesto`, `estatus`, `fechaBloqueo`, `superusuario` (`1` = sí) y, solo en la opción 1, la del hash |
 | `tbl_usuario_puesto` | `idUsuarioPuesto`, `idSucursal`, `idPuesto`, `idDepartamentoNomina`, `fechaFin`, `estatus` |
 | `cat_sucursal` | `ID_sucSIIB`, `Sucursal`, `idEmpresa`, `idMarca`, `estatus` |
 | `tbl_empresas` | `idEmpresa`, `nombre`, `estatus` |
@@ -293,7 +291,7 @@ Una persona cuenta como vigente si ella, su puesto actual (`fechaFin` vacía) y 
 | La API se reinicia con `Config validation error` | Falta una variable o tiene un formato inválido; el mensaje dice cuál. |
 | `password authentication failed` en la API | Se cambió `DB_PASSWORD` después de crear el volumen de la base (sección 3). |
 | Nadie puede entrar y aparece "SAB no está disponible" | Red, firewall, usuario o contraseña de SAB. `docker compose -f infra/prod/docker-compose.yml logs api` muestra el motivo. |
-| El seed no encuentra al superusuario | `SUPERUSER_EMPRESA` debe ser igual a `tbl_empresas.nombre`, y la persona debe estar vigente (sección 11). |
+| Nadie entra como superusuario | Nadie tiene `tb_user.superusuario = 1`, o al usuario de lectura le falta el permiso sobre esa columna (sección 2.1). La persona además debe estar vigente (sección 11). |
 | Un administrador entra pero no ve nada | No tiene sucursales en `tbl_permisos_sucursal` o el superusuario no le ha marcado permisos. |
 | La sesión se cierra o no se guarda | Con `COOKIE_SECURE=true` la plataforma tiene que abrirse por HTTPS. |
 | La API aparece `unhealthy` | `docker compose -f infra/prod/docker-compose.yml logs api` |
@@ -348,11 +346,10 @@ Después, siempre desde la carpeta `backend`, porque ahí busca el `.env` y las 
 
 ```bash
 npm run migration:run
-npm run seed
 node dist/main.js
 ```
 
-`npm run migration:run` y `npm run seed` leen el mismo `backend/.env`. Para dejar la API como servicio, que arranque con el servidor y se reinicie si falla:
+`npm run migration:run` lee el mismo `backend/.env`. Para dejar la API como servicio, que arranque con el servidor y se reinicie si falla:
 
 - **Linux, con systemd.** Un archivo `/etc/systemd/system/capacitacion-api.service`:
 
