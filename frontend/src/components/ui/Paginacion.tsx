@@ -15,6 +15,8 @@ export interface PaginacionProps {
   nombre: string;
   alCambiarPagina: (pagina: number) => void;
   alCambiarLimite: (limite: number) => void;
+  //las opciones de "Mostrando"; el dashboard usa listas mas cortas
+  limites?: number[];
 }
 
 const LIMITES = [10, 20, 50];
@@ -26,7 +28,7 @@ function paginasVisibles(actual: number, total: number): (number | null)[] {
   return ordenadas.flatMap((p, i) => (i > 0 && p - ordenadas[i - 1] > 1 ? [null, p] : [p]));
 }
 
-export function Paginacion({ meta, nombre, alCambiarPagina, alCambiarLimite }: PaginacionProps) {
+export function Paginacion({ meta, nombre, alCambiarPagina, alCambiarLimite, limites = LIMITES }: PaginacionProps) {
   const idLimite = useId();
   if (meta.total === 0) return null;
 
@@ -40,7 +42,7 @@ export function Paginacion({ meta, nombre, alCambiarPagina, alCambiarLimite }: P
           value={meta.limit}
           onChange={(e) => alCambiarLimite(Number(e.target.value))}
         >
-          {LIMITES.map((l) => (
+          {limites.map((l) => (
             <option key={l} value={l}>
               {l}
             </option>

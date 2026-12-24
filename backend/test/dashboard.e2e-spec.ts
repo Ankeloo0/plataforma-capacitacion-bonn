@@ -307,7 +307,20 @@ describe('Dashboard: KPIs y gráficas', () => {
   });
 
   describe('Listas para actuar', () => {
-    const lista = async (tipo: string, cookie = superCookie, query: Record<string, string | number> = {}) => (await pedir(`listas/${tipo}`, cookie, query).expect(200)).body;
+    const pagina = async (tipo: string, cookie = superCookie, query: Record<string, string | number> = {}) => (await pedir(`listas/${tipo}`, cookie, query).expect(200)).body;
+    const lista = async (tipo: string, cookie = superCookie, query: Record<string, string | number> = {}) => (await pagina(tipo, cookie, query)).data;
+
+    it('vienen por páginas: 5 por omisión, con el total para pedir las siguientes', async () => {
+      const { e2, e3, e4 } = await escenario();
+      const primera = await pagina('rezagados', superCookie, { limit: 2 });
+      expect(primera.meta).toEqual({ page: 1, limit: 2, total: 3, totalPages: 2 });
+      const segunda = await pagina('rezagados', superCookie, { limit: 2, page: 2 });
+      expect(segunda.data).toHaveLength(1);
+      const todos = [...primera.data, ...segunda.data].map((f: { sabUsuarioId: number }) => f.sabUsuarioId).sort((x: number, y: number) => x - y);
+      expect(todos).toEqual([e2, e3, e4].map((e) => e.sabUsuarioId).sort((x, y) => x - y));
+      expect((await pagina('rezagados')).meta.limit).toBe(5);
+      await pedir('listas/rezagados', superCookie, { limit: 51 }).expect(400);
+    });
 
     it('rezagados: obligatorias vencidas o sin iniciar, sin salir del alcance', async () => {
       const { e2, e3, e4, adminB } = await escenario();

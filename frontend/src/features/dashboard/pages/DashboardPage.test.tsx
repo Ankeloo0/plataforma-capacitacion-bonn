@@ -37,6 +37,8 @@ const grupo = (nombre: string, parte: number, total: number): FilaDesglose => ({
   intentosCalificados: 0,
 });
 
+const paginado = <T,>(data: T[], total = data.length, page = 1, limit = 5) => ({ data, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+
 function simular(datos: { resumen?: ResumenDashboard; grupos?: FilaDesglose[] } = {}) {
   vi.spyOn(dashboardService, 'resumen').mockResolvedValue(datos.resumen ?? resumen());
   vi.spyOn(dashboardService, 'desglose').mockResolvedValue(datos.grupos ?? [grupo('Ventas', 1, 4), grupo('Servicio', 3, 4)]);
@@ -46,7 +48,7 @@ function simular(datos: { resumen?: ResumenDashboard; grupos?: FilaDesglose[] } 
   ]);
   vi.spyOn(dashboardService, 'tiempos').mockResolvedValue([]);
   vi.spyOn(dashboardService, 'lista').mockImplementation(async (tipo) =>
-    tipo === 'rezagados' ? [{ sabUsuarioId: 501, nombre: 'Ana Ruiz', puesto: 'Asesor', sucursal: 'Centro', vencidas: 2, sinIniciar: 1 }] : [],
+    paginado(tipo === 'rezagados' ? [{ sabUsuarioId: 501, nombre: 'Ana Ruiz', puesto: 'Asesor', sucursal: 'Centro', vencidas: 2, sinIniciar: 1 }] : []),
   );
   return vi.spyOn(dashboardService, 'opciones').mockResolvedValue({
     areas: [{ id: 31, nombre: 'Servicio' }],
@@ -107,11 +109,11 @@ describe('Dashboard', () => {
     expect(await within(rezagados).findByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/empleados/501');
     expect(within(rezagados).getByText('2 vencidas · 1 sin iniciar')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Cursos por vencer' })).getByText('Ningún curso vence en los próximos días.')).toBeInTheDocument();
-    expect(dashboardService.lista).toHaveBeenCalledWith('mayor-avance', expect.anything());
-    expect(dashboardService.lista).not.toHaveBeenCalledWith('reprobacion', expect.anything());
+    expect(dashboardService.lista).toHaveBeenCalledWith('mayor-avance', expect.anything(), expect.anything());
+    expect(dashboardService.lista).not.toHaveBeenCalledWith('reprobacion', expect.anything(), expect.anything());
 
     fireEvent.click(screen.getByRole('tab', { name: 'Cursos' }));
-    await waitFor(() => expect(dashboardService.lista).toHaveBeenCalledWith('reprobacion', expect.anything()));
+    await waitFor(() => expect(dashboardService.lista).toHaveBeenCalledWith('reprobacion', expect.anything(), expect.anything()));
     expect(await screen.findByRole('region', { name: 'Contenidos más consultados' })).toBeInTheDocument();
   });
 
@@ -127,6 +129,37 @@ describe('Dashboard', () => {
       ['Servicio', '75 %', '3 de 4 asignaciones obligatorias'],
     ]);
     expect(within(panel).getByRole('button', { name: 'Ver gráfica' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('con más de 5 grupos el desglose se pagina: la gráfica y la tabla muestran la misma página', async () => {
+    const nombres = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    simular({ grupos: nombres.map((n, i) => grupo(n, i, 10)) });
+    abrir();
+    const panel = await screen.findByRole('region', { name: 'Cumplimiento de obligatorios por empresa' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ver como tabla' }));
+    const primeros = () => within(panel).getAllByRole('row').slice(1).map((f) => within(f).getAllByRole('cell')[0].textContent);
+    expect(primeros()).toEqual(['A', 'B', 'C', 'D', 'E']);
+    expect(within(panel).getByText('de 7 empresas')).toBeInTheDocument();
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Página 2' }));
+    expect(primeros()).toEqual(['F', 'G']);
+    fireEvent.change(within(panel).getByLabelText('Mostrando'), { target: { value: '10' } });
+    expect(primeros()).toHaveLength(7);
+  });
+
+  it('las listas para actuar piden la página siguiente a la API y el lugar sigue contando', async () => {
+    simular();
+    const avance = (i: number) => ({ sabUsuarioId: 600 + i, nombre: `Persona ${i}`, puesto: 'Asesor', sucursal: 'Centro', avance: 90 - i, cursos: 1 });
+    vi.mocked(dashboardService.lista).mockImplementation(async (tipo, _c, pagina) =>
+      paginado(tipo === 'mayor-avance' ? (pagina.page === 1 ? [0, 1, 2, 3, 4] : [5]).map(avance) : [], tipo === 'mayor-avance' ? 6 : 0, pagina.page, pagina.limit),
+    );
+    abrir();
+    const lista = await screen.findByRole('region', { name: 'Empleados con mayor avance' });
+    expect(await within(lista).findByText('Persona 0')).toBeInTheDocument();
+    fireEvent.click(within(lista).getByRole('button', { name: 'Página 2' }));
+    expect(await within(lista).findByText('Persona 5')).toBeInTheDocument();
+    expect(dashboardService.lista).toHaveBeenLastCalledWith('mayor-avance', expect.anything(), { page: 2, limit: 5 });
+    expect(within(lista).getByText('6')).toBeInTheDocument();
   });
 
   it('sin asignaciones, explica que no hay datos en lugar de una gráfica vacía', async () => {

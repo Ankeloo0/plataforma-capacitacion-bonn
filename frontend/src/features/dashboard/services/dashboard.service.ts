@@ -1,4 +1,5 @@
 import { apiClient } from '../../../services/api/client';
+import type { Paginado } from '../../../types/api.types';
 import type { FiltroSucursales } from '../../selector-sucursales/utils/seleccion';
 import type { CursoTiempo, FilaDesglose, FilasPorLista, MesDashboard, OpcionesDashboard, NivelDesglose, Periodo, ResumenDashboard, TipoLista } from '../types/dashboard.types';
 
@@ -35,7 +36,11 @@ export const dashboardService = {
   },
   tendencias: (c: ConsultaDashboard) => pedir<MesDashboard[]>('tendencias', c),
   tiempos: (c: ConsultaDashboard) => pedir<CursoTiempo[]>('tiempos', c),
-  lista: <T extends TipoLista>(tipo: T, c: ConsultaDashboard) => pedir<FilasPorLista[T]>(`listas/${tipo}`, c),
+  //por paginas; la API da 5 por omision
+  async lista<T extends TipoLista>(tipo: T, c: ConsultaDashboard, pagina: { page: number; limit: number }): Promise<Paginado<FilasPorLista[T][number]>> {
+    const { data } = await apiClient.get<Paginado<FilasPorLista[T][number]>>(`/dashboard/listas/${tipo}`, { params: { ...parametros(c), ...pagina } });
+    return data;
+  },
 
   //los cursos dependen del area y el puesto elegidos
   async opciones(sucursales: FiltroSucursales, filtros: { areaId?: string; puestoId?: string } = {}): Promise<OpcionesDashboard> {

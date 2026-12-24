@@ -15,7 +15,8 @@ import {
   type ResumenDashboardDto,
 } from './dto/dashboard.dto.js';
 import { type DesgloseDto, DesgloseQueryDto } from './dto/desglose.dto.js';
-import { ListaParamDto } from './dto/listas.dto.js';
+import { ListaParamDto, ListaQueryDto } from './dto/listas.dto.js';
+import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
 
 //el administrador ve solo sus sucursales; el superusuario, toda la plataforma o lo que elija
 @ApiTags('Dashboard')
@@ -60,12 +61,14 @@ export class DashboardController {
   @ApiOperation({
     summary: 'Listas para actuar',
     description:
-      'Las 5 primeras de cada lista: por-vencer (vencen en los próximos días del aviso), rezagados, menor-finalizacion (mínimo 5 asignaciones), ' +
+      'Por páginas, 5 por omisión (?page=&limit=, hasta 50): por-vencer (vencen en los próximos días del aviso), rezagados, menor-finalizacion (mínimo 5 asignaciones), ' +
       'abandono (en proceso sin actividad en 30 días), reprobacion (mínimo 5 intentos en el periodo), consultados y mayor-avance. Solo reprobación usa el periodo.',
   })
   @Get('listas/:tipo')
-  lista(@Param() { tipo }: ListaParamDto, @Query() filtros: DashboardFiltrosDto, @UsuarioActual() actor: UsuarioSesion): Promise<unknown[]> {
-    return this.dashboardService.lista(tipo, filtros, actor);
+  async lista(@Param() { tipo }: ListaParamDto, @Query() consulta: ListaQueryDto, @UsuarioActual() actor: UsuarioSesion): Promise<PaginatedResponseDto<unknown>> {
+    const { page, limit, ...filtros } = consulta;
+    const { filas, total } = await this.dashboardService.lista(tipo, filtros, actor, { limit, offset: (page - 1) * limit });
+    return PaginatedResponseDto.crear(filas, total, { page, limit });
   }
 
   @ApiOperation({ summary: 'Opciones de los filtros', description: 'Áreas y puestos con personas activas en las sucursales elegidas, y los cursos con asignaciones o certificados en el alcance.' })

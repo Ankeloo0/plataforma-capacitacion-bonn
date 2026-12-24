@@ -17,7 +17,7 @@ import type {
 } from './dto/dashboard.dto.js';
 import type { DesgloseDto, NivelDesglose } from './dto/desglose.dto.js';
 import type { TipoLista } from './dto/listas.dto.js';
-import { ListasRepository } from './listas.repository.js';
+import { ListasRepository, type Pagina, type Paginada } from './listas.repository.js';
 import { diasEntre, hoyEn, mesEnCurso, periodoAnterior } from './periodo.js';
 
 //cinco anos: suficiente para comparar y evita consultas sin limite
@@ -115,22 +115,23 @@ export class DashboardService {
     return filas.map((c) => ({ ...c, diasPromedio: Math.round(c.diasPromedio * 10) / 10 }));
   }
 
-  //las listas para actuar: cada una con sus filtros; solo la de reprobacion usa el periodo
-  async lista(tipo: TipoLista, f: DashboardFiltrosDto, actor: UsuarioSesion): Promise<unknown[]> {
+  //las listas para actuar, por paginas: cada una con sus filtros; solo la de reprobacion usa el periodo.
+  //sin pagina, las 5 primeras
+  async lista(tipo: TipoLista, f: DashboardFiltrosDto, actor: UsuarioSesion, pagina: Pagina = { limit: 5, offset: 0 }): Promise<Paginada<unknown>> {
     this.exigirSucursalEnAlcance(f, actor);
     const todas = await this.personas(f, actor);
     const activas = todas.filter((p) => p.activo);
     const repo = this.listasRepository;
     const z = this.zonaHoraria;
     //reprobacion y consultados cuentan lo que ya ocurrio: incluyen a quien esta de baja
-    const consultas: Record<TipoLista, () => Promise<unknown[]>> = {
-      'por-vencer': () => repo.porVencer(activas, f, z, this.diasAntesDeVencer),
-      rezagados: () => repo.rezagados(activas, f, z),
-      'menor-finalizacion': () => repo.menorFinalizacion(activas, f, z),
-      abandono: () => repo.abandono(activas, f, z),
-      reprobacion: () => repo.reprobacion(todas, f, z, this.periodo(f)),
-      consultados: () => repo.consultados(todas, f),
-      'mayor-avance': () => repo.mayorAvance(activas, f, z),
+    const consultas: Record<TipoLista, () => Promise<Paginada<unknown>>> = {
+      'por-vencer': () => repo.porVencer(activas, f, z, this.diasAntesDeVencer, pagina),
+      rezagados: () => repo.rezagados(activas, f, z, pagina),
+      'menor-finalizacion': () => repo.menorFinalizacion(activas, f, z, pagina),
+      abandono: () => repo.abandono(activas, f, z, pagina),
+      reprobacion: () => repo.reprobacion(todas, f, z, this.periodo(f), pagina),
+      consultados: () => repo.consultados(todas, f, pagina),
+      'mayor-avance': () => repo.mayorAvance(activas, f, z, pagina),
     };
     return consultas[tipo]();
   }

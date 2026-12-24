@@ -207,13 +207,13 @@ export class ReportesService {
       ds.resumen(f, actor),
       ds.tendencias(f, actor),
       nivel ? ds.desglose(nivel, f, actor) : Promise.resolve([]),
-      ds.lista('por-vencer', f, actor),
-      ds.lista('rezagados', f, actor),
-      ds.lista('menor-finalizacion', f, actor),
-      ds.lista('abandono', f, actor),
-      ds.lista('reprobacion', f, actor),
-      ds.lista('consultados', f, actor),
-      ds.lista('mayor-avance', f, actor),
+      ds.lista('por-vencer', f, actor).then((l) => l.filas),
+      ds.lista('rezagados', f, actor).then((l) => l.filas),
+      ds.lista('menor-finalizacion', f, actor).then((l) => l.filas),
+      ds.lista('abandono', f, actor).then((l) => l.filas),
+      ds.lista('reprobacion', f, actor).then((l) => l.filas),
+      ds.lista('consultados', f, actor).then((l) => l.filas),
+      ds.lista('mayor-avance', f, actor).then((l) => l.filas),
     ]);
     const listas = { porVencer, rezagados, menorFinalizacion, abandono, reprobacion, consultados, mayorAvance } as ListasEjecutivo;
     return {

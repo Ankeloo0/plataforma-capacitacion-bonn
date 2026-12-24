@@ -1,9 +1,12 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
+import { Paginacion } from '../../../components/ui/Paginacion';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import type { FilaDesglose } from '../types/dashboard.types';
+import { usePaginacionLocal } from '../../../hooks/usePaginacionLocal';
 import { cifra, plural, porcentaje } from '../utils/cifras';
+import { LIMITES_DASHBOARD } from '../utils/desglose';
 import styles from './TablaComparativa.module.css';
 
 interface Columna {
@@ -62,20 +65,26 @@ interface TablaComparativaProps {
   filas: FilaDesglose[];
   //"Empresa", "Sucursal"…
   eje: string;
+  //"empresas", "sucursales"…: para la paginacion
+  nombrePlural: string;
   alElegir?: (fila: FilaDesglose) => void;
 }
 
 // Comparativo: cada grupo del nivel con sus indicadores; por omision, de peor a mejor cumplimiento
-export function TablaComparativa({ filas, eje, alElegir }: TablaComparativaProps) {
+//con muchos grupos se pagina despues de ordenar
+export function TablaComparativa({ filas, eje, nombrePlural, alElegir }: TablaComparativaProps) {
   const [orden, setOrden] = useState<Orden>({ clave: 'cumplimiento', asc: true });
-  const ordenadas = ordenar(filas, orden);
+  const { pagina, meta, alCambiarPagina, alCambiarLimite } = usePaginacionLocal(ordenar(filas, orden), LIMITES_DASHBOARD[0]);
 
   function encabezado(clave: string, titulo: string, numero: boolean) {
     const activa = orden.clave === clave;
     const Flecha = orden.asc ? ArrowUp : ArrowDown;
     return (
       <th key={clave} scope="col" className={numero ? clasesTabla.numero : undefined} aria-sort={activa ? (orden.asc ? 'ascending' : 'descending') : 'none'}>
-        <button type="button" className={styles.ordenar} onClick={() => setOrden({ clave, asc: activa ? !orden.asc : true })}>
+        <button type="button" className={styles.ordenar} onClick={() => {
+            setOrden({ clave, asc: activa ? !orden.asc : true });
+            alCambiarPagina(1);
+          }}>
           {titulo}
           {activa && <Flecha size={14} strokeWidth={2} aria-hidden="true" />}
         </button>
@@ -84,34 +93,39 @@ export function TablaComparativa({ filas, eje, alElegir }: TablaComparativaProps
   }
 
   return (
-    <Tabla titulo={`Comparativo por ${eje.toLowerCase()}`}>
-      <thead>
-        <tr>
-          {encabezado('nombre', eje, false)}
-          {COLUMNAS.map((c) => encabezado(c.clave, c.titulo, true))}
-        </tr>
-      </thead>
-      <tbody>
-        {ordenadas.map((g) => (
-          <tr key={g.id}>
-            <td data-etiqueta={eje}>
-              {alElegir ? (
-                <button type="button" className={styles.bajar} onClick={() => alElegir(g)} aria-label={`Ver el detalle de ${g.nombre}`}>
-                  {g.nombre}
-                </button>
-              ) : (
-                <strong>{g.nombre}</strong>
-              )}
-            </td>
-            {COLUMNAS.map((c) => (
-              <td key={c.clave} data-etiqueta={c.titulo} className={`${clasesTabla.numero} cifras-tabulares`}>
-                {c.texto(g)}
-                {c.detalle && <span className={clasesTabla.secundario}>{c.detalle(g)}</span>}
-              </td>
-            ))}
+    <div>
+      <Tabla titulo={`Comparativo por ${eje.toLowerCase()}`}>
+        <thead>
+          <tr>
+            {encabezado('nombre', eje, false)}
+            {COLUMNAS.map((c) => encabezado(c.clave, c.titulo, true))}
           </tr>
-        ))}
-      </tbody>
-    </Tabla>
+        </thead>
+        <tbody>
+          {pagina.map((g) => (
+            <tr key={g.id}>
+              <td data-etiqueta={eje}>
+                {alElegir ? (
+                  <button type="button" className={styles.bajar} onClick={() => alElegir(g)} aria-label={`Ver el detalle de ${g.nombre}`}>
+                    {g.nombre}
+                  </button>
+                ) : (
+                  <strong>{g.nombre}</strong>
+                )}
+              </td>
+              {COLUMNAS.map((c) => (
+                <td key={c.clave} data-etiqueta={c.titulo} className={`${clasesTabla.numero} cifras-tabulares`}>
+                  {c.texto(g)}
+                  {c.detalle && <span className={clasesTabla.secundario}>{c.detalle(g)}</span>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </Tabla>
+      {meta.total > LIMITES_DASHBOARD[0] && (
+        <Paginacion meta={meta} nombre={nombrePlural} limites={LIMITES_DASHBOARD} alCambiarPagina={alCambiarPagina} alCambiarLimite={alCambiarLimite} />
+      )}
+    </div>
   );
 }
