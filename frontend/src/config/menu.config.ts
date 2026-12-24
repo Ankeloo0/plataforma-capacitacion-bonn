@@ -1,8 +1,8 @@
-import { Award, BookOpen, Bot, Building2, ChartNoAxesColumn, FileText, House, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Award, BadgeCheck, BookOpen, Bot, Building2, ChartNoAxesColumn, FileText, GraduationCap, House, Tag, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { Perfil, Permiso, Rol } from '../features/auth/types/auth.types';
 import { puede } from '../utils/permisos';
 
-export type GrupoMenu = 'General' | 'Organización' | 'Formación' | 'Cuenta';
+export type GrupoMenu = 'General' | 'Organización' | 'Formación' | 'Mi aprendizaje' | 'Cuenta';
 
 export interface OpcionMenu {
   etiqueta: string;
@@ -36,6 +36,8 @@ const OPCIONES: OpcionMenu[] = [
   },
   { etiqueta: 'Certificados', grupo: 'Formación', ruta: '/certificados', icono: Award, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'], permisos: ['CERTIFICADOS_VER'] },
   { etiqueta: 'Asistente', grupo: 'Formación', ruta: '/asistente', icono: Bot, roles: ['ADMIN', 'INSTRUCTOR'], permisos: ['ASISTENTE_USAR'], requiereAsistente: true },
+  { etiqueta: 'Mis cursos', grupo: 'Mi aprendizaje', ruta: '/mis-cursos', icono: GraduationCap, roles: ['ADMIN', 'INSTRUCTOR'] },
+  { etiqueta: 'Mis certificados', grupo: 'Mi aprendizaje', ruta: '/mis-certificados', icono: BadgeCheck, roles: ['ADMIN', 'INSTRUCTOR'] },
   { etiqueta: 'Asistente', grupo: 'Cuenta', ruta: '/configuracion/asistente', icono: Bot, roles: ['SUPERUSUARIO'] },
   { etiqueta: 'Mi perfil', grupo: 'Cuenta', ruta: '/perfil', icono: UserRound, roles: ['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR'] },
 ];

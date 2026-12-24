@@ -13,6 +13,7 @@ import { CargandoVisor, PantallaCurso } from '../../cursos/components/PantallaCu
 import { VisorCurso } from '../../cursos/components/VisorCurso';
 import type { ProgresoVisor } from '../../cursos/types/visor.types';
 import { useAuthStore } from '../../auth/stores/auth.store';
+import { rutaMisCursos } from '../../../utils/rutas';
 import { aprendizajeService } from '../services/aprendizaje.service';
 import type { MiCursoDetalle } from '../types/aprendizaje.types';
 import styles from './MiCursoPage.module.css';
@@ -26,6 +27,7 @@ export function MiCursoPage() {
   const datos = curso.datos;
   const recargar = curso.recargar;
   const soloLectura = useAuthStore((s) => s.usuario?.entradoPor != null);
+  const misCursos = rutaMisCursos(useAuthStore((s) => s.usuario?.rol ?? 'EMPLEADO'));
 
   //si no se registra una consulta no se interrumpe al empleado: solo es el historial.
   //quien entra como el empleado no suma consultas a su historial
@@ -84,7 +86,7 @@ export function MiCursoPage() {
 
   return (
     <PantallaCurso
-      volverA="/"
+      volverA={misCursos}
       textoVolver="Mis cursos"
       titulo={datos?.titulo ?? (curso.estado === 'error' ? '' : undefined)}
       avance={datos?.avance}
@@ -94,7 +96,7 @@ export function MiCursoPage() {
           icono={BookX}
           titulo="Este curso no existe o ya no lo tienes asignado"
           accion={
-            <Link to="/" className={styles.enlace}>
+            <Link to={misCursos} className={styles.enlace}>
               Ver mis cursos
             </Link>
           }

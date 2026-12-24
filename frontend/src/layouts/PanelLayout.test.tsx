@@ -43,7 +43,7 @@ describe('PanelLayout', () => {
     conSesion({ rol: 'INSTRUCTOR', permisos: ['EMPLEADOS_VER', 'REPORTES_VER', 'CERTIFICADOS_VER', 'CURSOS_GESTIONAR', 'MARCAS_GESTIONAR'] });
     abrir('/panel');
 
-    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Dashboard', 'Reportes', 'Empleados', 'Cursos', 'Certificados', 'Mi perfil']);
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Dashboard', 'Reportes', 'Empleados', 'Cursos', 'Certificados', 'Mis cursos', 'Mis certificados', 'Mi perfil']);
     expect(screen.getAllByText('Instructor')[0]).toBeInTheDocument();
     expect(screen.getAllByText('Sucursal Centro')[0]).toBeInTheDocument();
   });
@@ -52,7 +52,7 @@ describe('PanelLayout', () => {
     conSesion({ rol: 'ADMIN' });
     abrir('/panel');
 
-    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Mi perfil']);
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Mis cursos', 'Mis certificados', 'Mi perfil']);
     expect(screen.getAllByText('Administrador')[0]).toBeInTheDocument();
     expect(screen.getAllByText('Sucursal Centro')[0]).toBeInTheDocument();
   });
@@ -60,7 +60,7 @@ describe('PanelLayout', () => {
   it('con "Ver reportes" el inicio del administrador es el Dashboard', () => {
     conSesion({ rol: 'ADMIN', permisos: ['REPORTES_VER'] });
     abrir('/panel');
-    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Dashboard', 'Reportes', 'Mi perfil']);
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Dashboard', 'Reportes', 'Mis cursos', 'Mis certificados', 'Mi perfil']);
   });
 
   it('con "Usar el asistente" la opción solo aparece mientras está encendido', async () => {
@@ -77,13 +77,13 @@ describe('PanelLayout', () => {
   it('con "Gestionar marcas" el administrador ve la opción Marcas', () => {
     conSesion({ rol: 'ADMIN', permisos: ['MARCAS_GESTIONAR'] });
     abrir('/panel');
-    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Marcas', 'Mi perfil']);
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Marcas', 'Mis cursos', 'Mis certificados', 'Mi perfil']);
   });
 
   it('con "Ver empleados" ve Empleados; áreas y puestos ya no tienen pantalla, vienen de SAB', () => {
     conSesion({ rol: 'ADMIN', permisos: ['EMPLEADOS_VER'] });
     abrir('/panel');
-    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Empleados', 'Mi perfil']);
+    expect(menuLateral().getAllByRole('link').map((o) => o.textContent)).toEqual(['Inicio', 'Empleados', 'Mis cursos', 'Mis certificados', 'Mi perfil']);
   });
 
   it('el menú de usuario se abre, se cierra con Escape y devuelve el foco al botón', () => {

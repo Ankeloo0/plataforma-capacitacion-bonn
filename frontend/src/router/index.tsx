@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AsistentePage } from '../features/asistente/pages/AsistentePage';
 import { ConfiguracionAsistentePage } from '../features/asistente/pages/ConfiguracionAsistentePage';
 import { MiCursoPage } from '../features/aprendizaje/pages/MiCursoPage';
+import { MisCursosPage } from '../features/aprendizaje/pages/MisCursosPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { EmpresaDetallePage } from '../features/empresas/pages/EmpresaDetallePage';
 import { EmpresasPage } from '../features/empresas/pages/EmpresasPage';
@@ -35,6 +36,16 @@ const rutas: RouteObject[] = [
     element: <ProtectedRoute />,
     children: [
       { element: <LayoutSegunRol />, children: [{ path: '/perfil', element: <PerfilPage /> }] },
+      {
+        //todos toman cursos menos el superusuario
+        element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
+        children: [
+          { element: <LayoutSegunRol />, children: [{ path: '/mis-certificados', element: <MisCertificadosPage /> }] },
+          //fuera del layout: el curso ocupa toda la pantalla
+          { path: '/mis-cursos/:id', element: <MiCursoPage /> },
+          { path: '/evaluaciones/:id', element: <PresentarEvaluacionPage /> },
+        ],
+      },
       {
         //el superusuario lo configura, no lo usa; el permiso del administrador lo revisa la pagina
         element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR', 'EMPLEADO']} />,
@@ -88,6 +99,10 @@ const rutas: RouteObject[] = [
                 children: [{ path: '/reportes', element: <ReportesPage /> }],
               },
               {
+                element: <RoleRoute roles={['ADMIN', 'INSTRUCTOR']} />,
+                children: [{ path: '/mis-cursos', element: <MisCursosPage /> }],
+              },
+              {
                 element: <RoleRoute roles={['SUPERUSUARIO', 'ADMIN', 'INSTRUCTOR']} />,
                 //el dashboard, o el inicio del administrador sin "Ver reportes"
                 children: [{ path: '/panel', element: <InicioPanel /> }],
@@ -106,14 +121,8 @@ const rutas: RouteObject[] = [
         children: [
           {
             element: <EmpleadoLayout />,
-            children: [
-              { path: '/', element: <InicioEmpleadoPage /> },
-              { path: '/mis-certificados', element: <MisCertificadosPage /> },
-            ],
+            children: [{ path: '/', element: <InicioEmpleadoPage /> }],
           },
-          //fuera del layout: el curso ocupa toda la pantalla
-          { path: '/mis-cursos/:id', element: <MiCursoPage /> },
-          { path: '/evaluaciones/:id', element: <PresentarEvaluacionPage /> },
         ],
       },
     ],

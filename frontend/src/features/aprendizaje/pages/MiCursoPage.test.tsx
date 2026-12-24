@@ -108,6 +108,13 @@ describe('Curso del empleado', () => {
     expect(screen.getByRole('link', { name: 'Abrir enlace (se abre en otra pestaña)' })).toHaveAttribute('href', 'https://www.vw.com.mx/manual');
   });
 
+  it('el administrador que toma el curso vuelve a su página de mis cursos en el panel', async () => {
+    conSesion({ rol: 'ADMIN' });
+    vi.spyOn(aprendizajeService, 'obtener').mockResolvedValue(detalle());
+    abrir();
+    expect(await screen.findByRole('link', { name: 'Mis cursos' })).toHaveAttribute('href', '/mis-cursos');
+  });
+
   it('continúa donde se quedó, registra la consulta y muestra el avance en la barra', async () => {
     vi.spyOn(aprendizajeService, 'obtener').mockResolvedValue(enProceso());
     const consulta = vi.mocked(aprendizajeService.registrarConsulta);
