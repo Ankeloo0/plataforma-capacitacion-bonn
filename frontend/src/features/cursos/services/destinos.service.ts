@@ -18,6 +18,11 @@ export const destinosService = {
     return data;
   },
 
+  async editar(id: string, datos: DatosDestino): Promise<Destino> {
+    const { data } = await apiClient.put<Destino>(`/destinos/${id}`, datos);
+    return data;
+  },
+
   async retirar(id: string): Promise<void> {
     await apiClient.delete(`/destinos/${id}`);
   },

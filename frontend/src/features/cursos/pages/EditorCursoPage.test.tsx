@@ -574,6 +574,7 @@ describe('Editor de contenido del curso', () => {
       expect(within(filas[2]).getByText('Área: Ventas')).toBeInTheDocument();
       expect(within(filas[2]).getByText('Sin plazo')).toBeInTheDocument();
       expect(within(filas[2]).queryByRole('button', { name: 'Retirar' })).not.toBeInTheDocument();
+      expect(within(filas[2]).queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument();
       expect(screen.getByText(/Llegará a estos empleados al publicarlo/)).toBeInTheDocument();
     });
 
@@ -654,6 +655,64 @@ describe('Editor de contenido del curso', () => {
 
       expect(await screen.findByRole('button', { name: 'Publicar' })).toBeInTheDocument();
       expect(obtener).toHaveBeenCalledTimes(2);
+    });
+
+    function prepararEdicion(estado: 'BORRADOR' | 'PUBLICADO' = 'BORRADOR') {
+      conSesion({ rol: 'SUPERUSUARIO', sucursales: [] });
+      vi.spyOn(cursosService, 'obtener').mockResolvedValue(curso({ estado }));
+      vi.spyOn(contenidoService, 'listarTemas').mockResolvedValue(temas());
+      vi.spyOn(destinosService, 'listar').mockResolvedValue([destino({})]);
+      vi.spyOn(destinosService, 'repetidos').mockResolvedValue({ total: 0, empleados: [] });
+      vi.spyOn(empresasService, 'listar').mockResolvedValue([]);
+      vi.spyOn(marcasService, 'listar').mockResolvedValue([
+        { id: 21, nombre: 'Volkswagen', activo: true, sucursales: 4, empresas: 2, logoUrl: null, instruccionesAsistente: null, actualizadoEn: null, actualizadoPor: null },
+      ]);
+      vi.spyOn(alcanceService, 'listarSucursales').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarAreas').mockResolvedValue([]);
+      vi.spyOn(catalogoSabService, 'listarPuestos').mockResolvedValue([{ id: 41, nombre: 'Asesor de servicio', activo: true }]);
+    }
+
+    it('edita un destino: el formulario trae sus datos y guarda el destino completo', async () => {
+      prepararEdicion();
+      const editar = vi.spyOn(destinosService, 'editar').mockResolvedValue({ ...destino({ diasParaCompletar: 15 }), empleadosNuevos: 0 });
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Destinos' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Editar Marca Volkswagen' }));
+      const panel = await screen.findByRole('dialog', { name: 'Editar destino' });
+      expect(within(panel).getByLabelText(/Dirigido a/)).toHaveValue('MARCA');
+      await waitFor(() => expect(within(panel).getByLabelText(/^Marca/)).toHaveValue('21'));
+      expect(within(panel).getByLabelText('Hasta')).toHaveValue('puesto');
+      expect(within(panel).getByLabelText('Días para completarlo')).toHaveValue('30');
+      fireEvent.change(within(panel).getByLabelText('Días para completarlo'), { target: { value: '15' } });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Guardar cambios' }));
+
+      await waitFor(() => expect(editar).toHaveBeenCalledWith('d1', { tipo: 'MARCA', marcaId: 21, puestoId: 41, diasParaCompletar: 15 }));
+      await waitFor(() => expect(useToastStore.getState().toasts.map((t) => t.texto)).toContain('Destino actualizado'));
+    });
+
+    it('si con el cambio alguien deja de recibir el curso, pide confirmarlo y vuelve a guardar con la confirmación', async () => {
+      prepararEdicion('PUBLICADO');
+      const editar = vi
+        .spyOn(destinosService, 'editar')
+        .mockRejectedValueOnce({ statusCode: 409, code: 'DESTINO_QUITA_EMPLEADOS', message: 'x', detalle: { salen: 3, entran: 1 } })
+        .mockResolvedValue({ ...destino({}), empleadosNuevos: 1 });
+      abrir();
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Destinos' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Editar Marca Volkswagen' }));
+      const panel = await screen.findByRole('dialog', { name: 'Editar destino' });
+      await waitFor(() => expect(within(panel).getByLabelText(/^Marca/)).toHaveValue('21'));
+      fireEvent.change(within(panel).getByLabelText('Hasta'), { target: { value: 'ninguno' } });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Guardar cambios' }));
+
+      const confirmacion = await screen.findByRole('dialog', { name: '3 empleados dejan de recibir el curso' });
+      expect(within(confirmacion).getByText(/Conservan su avance y sus certificados/)).toBeInTheDocument();
+      expect(within(confirmacion).getByText(/A 1 empleado nuevo le llega el curso/)).toBeInTheDocument();
+      fireEvent.click(within(confirmacion).getByRole('button', { name: 'Guardar cambios' }));
+
+      await waitFor(() => expect(editar).toHaveBeenLastCalledWith('d1', { tipo: 'MARCA', marcaId: 21, diasParaCompletar: 30, confirmarSalida: true }));
+      await waitFor(() => expect(useToastStore.getState().toasts.map((t) => t.texto)).toContain('Destino actualizado: llegó a 1 empleado nuevo'));
     });
 
     it('a quién llega: fecha en que lo recibió, fecha límite, vencidos y por qué destino', async () => {

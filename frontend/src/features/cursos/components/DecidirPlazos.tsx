@@ -66,6 +66,9 @@ export function DecidirPlazos({
             </strong>
           </p>
           <ul className={styles.lista}>
+            {Boolean(cambio.soloPorEste) && (
+              <li>{cambio.soloPorEste === 1 ? '1 lo recibe' : `${cambio.soloPorEste} lo reciben`} solo por este destino, con el plazo anterior</li>
+            )}
             {cambio.porDestino.map(({ destinoId, empleados }) => {
               const destino = destinos.find((d) => d.id === destinoId);
               if (!destino) return null;

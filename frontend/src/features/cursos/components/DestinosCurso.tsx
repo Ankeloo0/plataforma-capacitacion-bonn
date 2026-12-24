@@ -1,4 +1,4 @@
-import { Plus, RotateCw, Target, Trash2 } from 'lucide-react';
+import { Pencil, Plus, RotateCw, Target, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
@@ -14,7 +14,7 @@ import type { ApiError } from '../../../services/api/client';
 import { fechaDia } from '../../../utils/formato';
 import { destinosService } from '../services/destinos.service';
 import type { Curso } from '../types/cursos.types';
-import type { CambioDePlazos, DatosDestino, Destino, PlazoExistente } from '../types/destinos.types';
+import type { CambioDePlazos, DatosDestino, Destino, PlazoExistente, SalidaDeEmpleados } from '../types/destinos.types';
 import { conEmpleadosNuevos } from '../utils/curso';
 import { describirDestino, plazo } from '../utils/destino';
 import { AvisoRepetidos } from './AvisoRepetidos';
@@ -35,47 +35,71 @@ export function DestinosCurso({
   esSuperusuario: boolean;
   alCambiar: () => void;
 }) {
-  const [agregando, setAgregando] = useState(false);
+  //el panel del formulario: agregar uno nuevo o editar uno que ya existe
+  const [formulario, setFormulario] = useState<{ destino?: Destino } | null>(null);
   const [retirar, setRetirar] = useState<Destino | null>(null);
   const [retirando, setRetirando] = useState(false);
   const [errorRetiro, setErrorRetiro] = useState<string | null>(null);
   const [pendiente, setPendiente] = useState<{ datos: DatosDestino; cambio: CambioDePlazos } | null>(null);
+  const [salida, setSalida] = useState<{ datos: DatosDestino; detalle: SalidaDeEmpleados } | null>(null);
   const [decidiendo, setDecidiendo] = useState(false);
   const [errorDecision, setErrorDecision] = useState<string | null>(null);
-  //se pide al abrir la pestana y despues de agregar o retirar un destino
+  //se pide al abrir la pestana y despues de agregar, editar o retirar un destino
   const repetidos = useConsulta(useCallback(() => destinosService.repetidos(curso.id), [curso.id]));
+  const editando = formulario?.destino;
 
-  async function agregar(datos: DatosDestino) {
+  //los dos 409 piden una decision en un dialogo; el formulario sigue abierto detras
+  function pedirDecision(datos: DatosDestino, error: unknown): boolean {
+    const { code, detalle } = error as ApiError;
+    if (code === 'DESTINO_CAMBIA_PLAZOS') setPendiente({ datos, cambio: detalle as CambioDePlazos });
+    else if (code === 'DESTINO_QUITA_EMPLEADOS') setSalida({ datos, detalle: detalle as SalidaDeEmpleados });
+    else return false;
+    return true;
+  }
+
+  async function enviar(datos: DatosDestino) {
     try {
       await guardar(datos);
     } catch (error) {
-      const { code, detalle } = error as ApiError;
-      //el formulario sigue abierto detras del dialogo
-      if (code === 'DESTINO_CAMBIA_PLAZOS') setPendiente({ datos, cambio: detalle as CambioDePlazos });
-      else throw error;
+      if (!pedirDecision(datos, error)) throw error;
     }
   }
 
-  async function decidirPlazos(plazoExistente: PlazoExistente) {
-    if (!pendiente) return;
+  //reintenta con lo que se decidio en el dialogo; si falta otra decision, se abre su dialogo
+  async function reintentar(datos: DatosDestino, cerrar: () => void) {
     setDecidiendo(true);
     setErrorDecision(null);
     try {
-      await guardar({ ...pendiente.datos, plazoExistente });
-      setPendiente(null);
+      await guardar(datos);
+      cerrar();
     } catch (error) {
-      setErrorDecision((error as ApiError).message);
+      if (pedirDecision(datos, error)) cerrar();
+      else setErrorDecision((error as ApiError).message);
     } finally {
       setDecidiendo(false);
     }
   }
 
+  function decidirPlazos(plazoExistente: PlazoExistente) {
+    if (pendiente) void reintentar({ ...pendiente.datos, plazoExistente }, () => setPendiente(null));
+  }
+
+  function confirmarSalida() {
+    if (salida) void reintentar({ ...salida.datos, confirmarSalida: true }, () => setSalida(null));
+  }
+
+  function cancelarDecision() {
+    setPendiente(null);
+    setSalida(null);
+    setErrorDecision(null);
+  }
+
   async function guardar(datos: DatosDestino) {
-    const { empleadosNuevos } = await destinosService.agregar(curso.id, datos);
-    setAgregando(false);
+    const { empleadosNuevos } = editando ? await destinosService.editar(editando.id, datos) : await destinosService.agregar(curso.id, datos);
+    setFormulario(null);
     alCambiar();
     repetidos.recargar();
-    mostrarToast(conEmpleadosNuevos('Destino agregado', empleadosNuevos));
+    mostrarToast(conEmpleadosNuevos(editando ? 'Destino actualizado' : 'Destino agregado', empleadosNuevos));
   }
 
   async function confirmarRetiro() {
@@ -97,7 +121,7 @@ export function DestinosCurso({
 
   const lista = destinos.datos;
   const botonAgregar = (
-    <Button icono={Plus} onClick={() => setAgregando(true)}>
+    <Button icono={Plus} onClick={() => setFormulario({})}>
       Agregar destino
     </Button>
   );
@@ -171,9 +195,20 @@ export function DestinosCurso({
                     </td>
                     <td className={clasesTabla.acciones}>
                       {destino.puedeRetirar ? (
-                        <Button variante="secundario" tamano="compacto" icono={Trash2} onClick={() => setRetirar(destino)}>
-                          Retirar
-                        </Button>
+                        <div className={styles.acciones}>
+                          <Button
+                            variante="secundario"
+                            tamano="compacto"
+                            icono={Pencil}
+                            aria-label={`Editar ${describirDestino(destino).titulo}`}
+                            onClick={() => setFormulario({ destino })}
+                          >
+                            Editar
+                          </Button>
+                          <Button variante="secundario" tamano="compacto" icono={Trash2} onClick={() => setRetirar(destino)}>
+                            Retirar
+                          </Button>
+                        </div>
                       ) : (
                         <span className={clasesTabla.secundario}>Lo puso {destino.creadoPor}</span>
                       )}
@@ -188,13 +223,20 @@ export function DestinosCurso({
       )}
 
       <PanelLateral
-        abierto={agregando}
-        titulo="Agregar destino"
+        abierto={formulario !== null}
+        titulo={editando ? 'Editar destino' : 'Agregar destino'}
         descripcion="A quién va dirigido el curso y en cuántos días debe completarlo."
-        alCerrar={() => setAgregando(false)}
+        alCerrar={() => setFormulario(null)}
       >
-        {agregando && (
-          <FormularioDestino curso={curso} esSuperusuario={esSuperusuario} alGuardar={agregar} alCancelar={() => setAgregando(false)} />
+        {formulario && (
+          <FormularioDestino
+            key={editando?.id ?? 'nuevo'}
+            curso={curso}
+            esSuperusuario={esSuperusuario}
+            destino={editando}
+            alGuardar={enviar}
+            alCancelar={() => setFormulario(null)}
+          />
         )}
       </PanelLateral>
 
@@ -205,11 +247,25 @@ export function DestinosCurso({
         cargando={decidiendo}
         error={errorDecision}
         alConfirmar={decidirPlazos}
-        alCancelar={() => {
-          setPendiente(null);
-          setErrorDecision(null);
-        }}
+        alCancelar={cancelarDecision}
       />
+
+      <Dialogo
+        abierto={salida !== null}
+        titulo={salida?.detalle.salen === 1 ? '1 empleado deja de recibir el curso' : `${salida?.detalle.salen ?? 0} empleados dejan de recibir el curso`}
+        textoConfirmar="Guardar cambios"
+        textoCargando="Guardando…"
+        cargando={decidiendo}
+        error={errorDecision}
+        alConfirmar={confirmarSalida}
+        alCancelar={cancelarDecision}
+      >
+        <p>
+          Con el cambio ya no coinciden con el destino. Conservan su avance y sus certificados, y si lo reciben por otro destino lo siguen teniendo.
+          {salida && salida.detalle.entran > 0 &&
+            ` A ${salida.detalle.entran} ${salida.detalle.entran === 1 ? 'empleado nuevo le llega' : 'empleados nuevos les llega'} el curso.`}
+        </p>
+      </Dialogo>
 
       <Dialogo
         abierto={retirar !== null}

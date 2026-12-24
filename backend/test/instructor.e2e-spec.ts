@@ -102,6 +102,7 @@ const RUTAS_DEL_INSTRUCTOR = [
   'POST temas/:temaId/materiales',
   'PUT cursos/:cursoId/temas/orden',
   'PUT cursos/:id/portada',
+  'PUT destinos/:id',
   'PUT perfil/foto',
   'PUT temas/:temaId/materiales/orden',
 ];

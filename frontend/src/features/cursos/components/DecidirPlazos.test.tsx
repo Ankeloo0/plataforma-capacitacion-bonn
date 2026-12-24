@@ -70,6 +70,13 @@ describe('DecidirPlazos', () => {
     expect(screen.getByText('No puedes cambiar alguno de estos destinos.')).toBeInTheDocument();
   });
 
+  it('al editar, cuenta a quienes solo lo reciben por ese destino', () => {
+    render(
+      <DecidirPlazos cambio={{ ...cambio, soloPorEste: 4 }} dias={10} destinos={[empresa, sucursal]} cargando={false} error={null} alConfirmar={vi.fn()} alCancelar={vi.fn()} />,
+    );
+    expect(screen.getByText('4 lo reciben solo por este destino, con el plazo anterior')).toBeInTheDocument();
+  });
+
   it('si ningún destino tiene otros días, no ofrece igualar', () => {
     const sinDestinos = { ...cambio, igualar: { destinos: 0, otrosEmpleados: 0, permitido: true } };
     render(<DecidirPlazos cambio={sinDestinos} dias={10} destinos={[empresa, sucursal]} cargando={false} error={null} alConfirmar={vi.fn()} alCancelar={vi.fn()} />);

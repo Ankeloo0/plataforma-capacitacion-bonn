@@ -70,6 +70,10 @@ export class AsignacionesService {
     return this.asignacionesRepository.cambiarPlazo(cursoId, empleadoIds, dias, this.zonaHoraria, manager);
   }
 
+  contar(cursoId: string, manager: EntityManager): Promise<number> {
+    return this.asignacionesRepository.contar(cursoId, manager);
+  }
+
   hoyMas(dias: number): Promise<string> {
     return this.asignacionesRepository.hoyMas(dias, this.zonaHoraria);
   }

@@ -21,6 +21,7 @@ import { QueryCursosDto } from './dto/curso.dto.js';
 import {
   type AsignarCursosDto,
   type CrearDestinoDto,
+  type EditarDestinoDto,
   PLAZOS_EXISTENTES,
   type PlazoExistente,
   type QueryAsignadosDto,
@@ -68,17 +69,7 @@ export class DestinosService {
 
   async agregar(cursoId: string, datos: CrearDestinoDto, actor: UsuarioSesion): Promise<DestinoResponseDto> {
     const curso = await this.cursosService.buscarVisible(cursoId, actor);
-    exigirForma(datos);
-    await this.exigirReferencias(datos, actor);
-    const empleadoId = datos.sabUsuarioId === undefined ? null : (await this.exigirEmpleado(datos.sabUsuarioId, actor)).usuarioId;
-
-    const dias = datos.diasParaCompletar ?? null;
-    if (dias !== null && curso.fechaLimite) {
-      throw new UnprocessableEntityException({
-        message: 'El curso tiene fecha límite fija. Quítala en los datos del curso para dar días por destino.',
-        code: 'DESTINO_DIAS_CON_FECHA_FIJA',
-      });
-    }
+    const { campos, dias } = await this.validar(datos, curso.fechaLimite, actor);
 
     const personas = await this.asignacionesService.personasVigentes();
     const enAlcance = personas.filter((p) => alcanceIncluye(actor.alcance, p.idSucursal));
@@ -86,35 +77,91 @@ export class DestinosService {
 
     //un destino repetido lo rechaza el UNIQUE de la base con 409
     const { destino, nuevos } = await this.dataSource.transaction(async (manager) => {
-      const nuevo = await this.destinosRepository.crear(
-        {
-          cursoId,
-          tipo: datos.tipo,
-          sabEmpresaId: datos.empresaId ?? null,
-          sabMarcaId: datos.marcaId ?? null,
-          sabSucursalId: datos.sucursalId ?? null,
-          empleadoId,
-          sabDepartamentoId: datos.areaId ?? null,
-          sabPuestoId: datos.puestoId ?? null,
-          diasParaCompletar: dias,
-          creadoPor: actor.id,
-        },
-        manager,
-      );
+      const nuevo = await this.destinosRepository.crear({ cursoId, ...campos, creadoPor: actor.id }, manager);
       if (dias !== null) await this.resolverPlazos(nuevo, dias, datos.plazoExistente, anteriores, personas, actor, manager);
       const recibieron = await this.asignacionesService.sincronizar(personas, cursoId, manager);
       return { destino: nuevo, nuevos: recibieron.length };
     });
-    const detalle = await this.destinosRepository.buscarDetalle(destino.id, enAlcance);
+    return this.respuesta(destino.id, nuevos, enAlcance, actor);
+  }
+
+  //cambia todo el destino de una vez: pasa por las mismas revisiones que uno nuevo y solo lo edita quien puede retirarlo.
+  //quien deja de coincidir pierde la fecha, como al retirarlo, pero conserva avance y certificados; eso se confirma antes
+  async editar(id: string, datos: EditarDestinoDto, actor: UsuarioSesion): Promise<DestinoResponseDto> {
+    const actual = await this.destinosRepository.buscarDetalle(id, []);
+    if (!actual) throw new NotFoundException(DESTINO_NO_ENCONTRADO);
+    const curso = await this.cursosService.buscarVisible(actual.cursoId, actor);
+    if (!puedeRetirar(actual, actor)) {
+      throw new ForbiddenException({
+        message: 'No puedes editar este destino: solo editas los de tus sucursales que puso un administrador.',
+        code: 'DESTINO_NO_EDITABLE',
+      });
+    }
+    const { campos, dias } = await this.validar(datos, curso.fechaLimite, actor);
+
+    const personas = await this.asignacionesService.personasVigentes();
+    const enAlcance = personas.filter((p) => alcanceIncluye(actor.alcance, p.idSucursal));
+    const anteriores = dias === null ? [] : (await this.destinosRepository.listarPorCurso(curso.id, enAlcance)).filter((d) => d.id !== id);
+
+    //igual que al agregar, el UNIQUE rechaza dejarlo igual a otro destino del curso
+    const nuevos = await this.dataSource.transaction(async (manager) => {
+      const antes = await this.asignacionesService.contar(curso.id, manager);
+      await this.destinosRepository.actualizar(id, campos, manager);
+      if (dias !== null) await this.resolverPlazos({ id, cursoId: curso.id }, dias, datos.plazoExistente, anteriores, personas, actor, manager);
+      const recibieron = await this.asignacionesService.sincronizar(personas, curso.id, manager);
+      const salen = antes + recibieron.length - (await this.asignacionesService.contar(curso.id, manager));
+      if (salen > 0 && !datos.confirmarSalida) {
+        throw new ConflictException({
+          message:
+            salen === 1
+              ? 'Con este cambio 1 empleado deja de recibir el curso. Confírmalo para guardar.'
+              : `Con este cambio ${salen} empleados dejan de recibir el curso. Confírmalo para guardar.`,
+          code: 'DESTINO_QUITA_EMPLEADOS',
+          detalle: { salen, entran: recibieron.length },
+        });
+      }
+      return recibieron.length;
+    });
+    return this.respuesta(id, nuevos, enAlcance, actor);
+  }
+
+  //la forma, que lo elegido exista y este en el alcance de quien asigna, y que los dias no choquen con la fecha fija
+  private async validar(datos: CrearDestinoDto, fechaLimite: string | null, actor: UsuarioSesion) {
+    exigirForma(datos);
+    await this.exigirReferencias(datos, actor);
+    const empleadoId = datos.sabUsuarioId === undefined ? null : (await this.exigirEmpleado(datos.sabUsuarioId, actor)).usuarioId;
+
+    const dias = datos.diasParaCompletar ?? null;
+    if (dias !== null && fechaLimite) {
+      throw new UnprocessableEntityException({
+        message: 'El curso tiene fecha límite fija. Quítala en los datos del curso para dar días por destino.',
+        code: 'DESTINO_DIAS_CON_FECHA_FIJA',
+      });
+    }
+    const campos = {
+      tipo: datos.tipo,
+      sabEmpresaId: datos.empresaId ?? null,
+      sabMarcaId: datos.marcaId ?? null,
+      sabSucursalId: datos.sucursalId ?? null,
+      empleadoId,
+      sabDepartamentoId: datos.areaId ?? null,
+      sabPuestoId: datos.puestoId ?? null,
+      diasParaCompletar: dias,
+    };
+    return { campos, dias };
+  }
+
+  private async respuesta(id: string, empleadosNuevos: number, enAlcance: PersonaSab[], actor: UsuarioSesion): Promise<DestinoResponseDto> {
+    const detalle = await this.destinosRepository.buscarDetalle(id, enAlcance);
     const respuesta = DestinoResponseDto.desde(detalle!, puedeRetirar(detalle!, actor));
-    respuesta.empleadosNuevos = nuevos;
+    respuesta.empleadosNuevos = empleadosNuevos;
     return respuesta;
   }
 
   //quien ya tiene el curso conserva su fecha salvo que se pida otra cosa. Si el destino nuevo le daria otro plazo,
   //quien asigna decide; sin decision responde 409 con a quienes afecta, por que destino y que pasaria al igualar
   private async resolverPlazos(
-    nuevo: CursoDestino,
+    nuevo: Pick<CursoDestino, 'id' | 'cursoId'>,
     dias: number,
     decision: PlazoExistente | undefined,
     anteriores: DestinoDetalle[],
@@ -150,6 +197,8 @@ export class DestinosService {
         detalle: {
           total: afectados.length,
           porDestino: [...conteo].map(([id, empleados]) => ({ destinoId: id, empleados })),
+          //al editar: quienes solo lo reciben por este destino y tenian su plazo anterior
+          soloPorEste: afectados.filter((a) => a.destinoIds.length === 0).length,
           nuevaFecha: await this.asignacionesService.hoyMas(dias),
           igualar: { destinos: destinos.length, otrosEmpleados: empleados.size - afectados.length, permitido },
         },
