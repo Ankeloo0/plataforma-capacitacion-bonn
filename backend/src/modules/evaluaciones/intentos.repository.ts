@@ -70,7 +70,10 @@ export class IntentosRepository {
       `SELECT i.id, i.evaluacion_id AS "evaluacionId", i.empleado_id AS "empleadoId", i.numero,
               i.finalizado_en IS NOT NULL AS finalizado, i.calificacion::float AS calificacion, i.aprobado,
               coalesce(i.expira_en <= now(), false) AS vencido,
-              greatest(0, ceil(extract(epoch FROM i.expira_en - now())))::int AS "segundosRestantes",
+              --greatest ignora el null: sin el CASE una evaluacion sin limite llegaria con 0 segundos
+              CASE WHEN i.expira_en IS NULL THEN NULL
+                   ELSE greatest(0, ceil(extract(epoch FROM i.expira_en - now())))::int
+              END AS "segundosRestantes",
               e.titulo, e.tema_id AS "temaId", c.id AS "cursoId", c.calificacion_minima::float AS "calificacionMinima"
        FROM intentos i
        JOIN evaluaciones e ON e.id = i.evaluacion_id
