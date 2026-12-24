@@ -8,6 +8,7 @@ import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import { Chip } from '../../../components/ui/Chip';
 import { ChipsFiltro } from '../../../components/ui/ChipsFiltro';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
+import { Paginacion } from '../../../components/ui/Paginacion';
 import { MenuAcciones } from '../../../components/ui/MenuAcciones';
 import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Skeleton } from '../../../components/ui/Skeleton';
@@ -15,6 +16,7 @@ import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
+import { usePaginacionLocal } from '../../../hooks/usePaginacionLocal';
 import styles from '../../../components/ui/Pagina.module.css';
 import { FormularioMarca } from '../components/FormularioMarca';
 import { marcasService } from '../services/marcas.service';
@@ -41,6 +43,7 @@ export function MarcasPage() {
     () => consulta.datos?.filter((m) => (estado === 'todas' || String(m.activo) === estado) && coincide(m.nombre, search)) ?? null,
     [consulta.datos, estado, search],
   );
+  const { pagina, paginacion } = usePaginacionLocal(lista ?? []);
 
   async function configurar(marca: Marca, datos: ConfiguracionMarca) {
     await marcasService.configurar(marca.id, datos);
@@ -113,7 +116,7 @@ export function MarcasPage() {
               </tr>
             </thead>
             <tbody>
-              {lista.map((marca) => (
+              {pagina.map((marca) => (
                 <tr key={marca.id}>
                   <td>
                     <strong>{marca.nombre}</strong>
@@ -144,6 +147,7 @@ export function MarcasPage() {
               ))}
             </tbody>
           </Tabla>
+          <Paginacion {...paginacion} nombre="marcas" />
         </div>
       )}
 

@@ -76,6 +76,10 @@ Las pruebas e2e usan su propia base, `capacitacion_bonn_test`, que se borra y se
 
 En GitHub Actions corren las tres en cada PR y en cada cambio a `main` (`.github/workflows/ci.yml`), con bases temporales que solo existen durante la corrida.
 
+## Agregar módulos
+
+Los pasos para agregar un módulo nuevo (API, permisos, menú y paginación) están en la sección "Agregar un módulo" de `CLAUDE.md`.
+
 ## Instalar en el servidor
 
 Los pasos para producción, la conexión con SAB, los respaldos y las actualizaciones están en [docs/INSTALACION.md](docs/INSTALACION.md).

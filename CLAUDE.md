@@ -70,6 +70,27 @@ Permite al superusuario, o a un administrador con el permiso `EMPLEADOS_ENTRAR_C
 
 Opcional; lo configura el superusuario (proveedor, modelo y clave). La clave se guarda cifrada con `ENCRYPTION_KEY`. Con Groq u OpenAI, las preguntas y el contenido de los cursos se envían a ese proveedor; con Ollama se quedan en un servidor propio.
 
+## Agregar un módulo
+
+Un módulo nuevo sigue los mismos pasos que los que ya existen. `marcas` es el más corto para copiar.
+
+Backend:
+
+1. Carpeta `backend/src/modules/<modulo>/` con `controller -> service -> repository`, `dto/` y `entities/`. Se registra en `app.module.ts`.
+2. Sus tablas, con una migración nueva. Si guarda algo de SAB, solo el ID; los datos se leen en vivo con `sab.repository.ts`.
+3. Cada ruta lleva `@Roles(...)`. Si la usa un administrador o instructor, también `@RequierePermiso(...)`; sin esto se rechaza.
+4. Un permiso nuevo va en `PERMISOS` y en `CATALOGO_PERMISOS` (`common/constants/permisos.ts`), con su descripción y alcance. También en una migración que amplíe el `CHECK` de `usuarios_permisos` y en el tipo `Permiso` de `frontend/src/features/auth/types/auth.types.ts`. Si el instructor lo puede tener, también en `PERMISOS_INSTRUCTOR`.
+5. Lo que toque datos de personas o sucursales se filtra por el alcance de quien pide, con `AlcanceService` (`modules/usuarios/alcance.service.ts`).
+6. Un listado que puede crecer se pagina: la consulta extiende `PaginationQueryDto` y responde `PaginatedResponseDto.crear(filas, total, consulta)`.
+7. Pruebas e2e en `backend/test/`. Si una ruta admite al instructor, se agrega a `RUTAS_DEL_INSTRUCTOR` en `instructor.e2e-spec.ts`; esa prueba falla a propósito para que no pase sin revisar.
+
+Frontend:
+
+1. Carpeta `frontend/src/features/<modulo>/` con `pages/`, `components/`, `services/` y `types/`.
+2. La ruta en `src/router/index.tsx`, dentro de un `RoleRoute` con los mismos roles y permisos que la API, y la opción en `src/config/menu.config.ts`.
+3. Listas largas con `components/ui/Paginacion.tsx`. Si la API ya pagina, se le pasan su `meta` y los cambios de página. Si la lista llega completa, `hooks/usePaginacionLocal.ts` la corta: `<Paginacion {...paginacion} nombre="..." />`.
+4. Componentes compartidos de `components/ui/` (Tabla, Button, EstadoVacio, PanelLateral, Dialogo…) en lugar de hacer otros.
+
 ## Reglas para cambiar el código
 
 - Nunca escribir en SAB ni pedirle al usuario de lectura más permisos de los de `docs/INSTALACION.md`.

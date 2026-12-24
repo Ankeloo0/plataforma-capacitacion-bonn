@@ -74,7 +74,7 @@ interface TablaComparativaProps {
 //con muchos grupos se pagina despues de ordenar
 export function TablaComparativa({ filas, eje, nombrePlural, alElegir }: TablaComparativaProps) {
   const [orden, setOrden] = useState<Orden>({ clave: 'cumplimiento', asc: true });
-  const { pagina, meta, alCambiarPagina, alCambiarLimite } = usePaginacionLocal(ordenar(filas, orden), LIMITES_DASHBOARD[0]);
+  const { pagina, paginacion } = usePaginacionLocal(ordenar(filas, orden), LIMITES_DASHBOARD[0]);
 
   function encabezado(clave: string, titulo: string, numero: boolean) {
     const activa = orden.clave === clave;
@@ -83,7 +83,7 @@ export function TablaComparativa({ filas, eje, nombrePlural, alElegir }: TablaCo
       <th key={clave} scope="col" className={numero ? clasesTabla.numero : undefined} aria-sort={activa ? (orden.asc ? 'ascending' : 'descending') : 'none'}>
         <button type="button" className={styles.ordenar} onClick={() => {
             setOrden({ clave, asc: activa ? !orden.asc : true });
-            alCambiarPagina(1);
+            paginacion.alCambiarPagina(1);
           }}>
           {titulo}
           {activa && <Flecha size={14} strokeWidth={2} aria-hidden="true" />}
@@ -123,9 +123,7 @@ export function TablaComparativa({ filas, eje, nombrePlural, alElegir }: TablaCo
           ))}
         </tbody>
       </Tabla>
-      {meta.total > LIMITES_DASHBOARD[0] && (
-        <Paginacion meta={meta} nombre={nombrePlural} limites={LIMITES_DASHBOARD} alCambiarPagina={alCambiarPagina} alCambiarLimite={alCambiarLimite} />
-      )}
+      {paginacion.meta.total > LIMITES_DASHBOARD[0] && <Paginacion {...paginacion} nombre={nombrePlural} limites={LIMITES_DASHBOARD} />}
     </div>
   );
 }

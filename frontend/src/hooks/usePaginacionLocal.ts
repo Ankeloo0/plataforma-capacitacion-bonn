@@ -2,8 +2,8 @@ import { useState } from 'react';
 import type { MetaPaginacion } from '../components/ui/Paginacion';
 
 //pagina en el navegador una lista que ya llego completa. Si la lista cambia de tamano vuelve a la primera pagina;
-//si la pagina actual se queda sin filas, muestra la ultima
-export function usePaginacionLocal<T>(items: T[], limiteInicial: number) {
+//si la pagina actual se queda sin filas, muestra la ultima. `paginacion` va tal cual a <Paginacion {...paginacion} />
+export function usePaginacionLocal<T>(items: T[], limiteInicial = 10) {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(limiteInicial);
   const [total, setTotal] = useState(items.length);
@@ -18,11 +18,13 @@ export function usePaginacionLocal<T>(items: T[], limiteInicial: number) {
 
   return {
     pagina: items.slice((actual - 1) * limit, actual * limit),
-    meta,
-    alCambiarPagina: setPage,
-    alCambiarLimite: (nuevo: number) => {
-      setLimit(nuevo);
-      setPage(1);
+    paginacion: {
+      meta,
+      alCambiarPagina: setPage,
+      alCambiarLimite: (nuevo: number) => {
+        setLimit(nuevo);
+        setPage(1);
+      },
     },
   };
 }

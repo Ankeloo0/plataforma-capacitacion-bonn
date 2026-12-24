@@ -4,12 +4,14 @@ import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
 import { Dialogo } from '../../../components/ui/Dialogo';
 import { EstadoVacio } from '../../../components/ui/EstadoVacio';
+import { Paginacion } from '../../../components/ui/Paginacion';
 import { PanelLateral } from '../../../components/ui/PanelLateral';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { type Consulta, useConsulta } from '../../../hooks/useConsulta';
+import { usePaginacionLocal } from '../../../hooks/usePaginacionLocal';
 import type { ApiError } from '../../../services/api/client';
 import { fechaDia } from '../../../utils/formato';
 import { destinosService } from '../services/destinos.service';
@@ -120,6 +122,7 @@ export function DestinosCurso({
   }
 
   const lista = destinos.datos;
+  const { pagina, paginacion } = usePaginacionLocal(lista ?? []);
   const botonAgregar = (
     <Button icono={Plus} onClick={() => setFormulario({})}>
       Agregar destino
@@ -175,7 +178,7 @@ export function DestinosCurso({
               </tr>
             </thead>
             <tbody>
-              {lista.map((destino) => {
+              {pagina.map((destino) => {
                 const { titulo, filtro } = describirDestino(destino);
                 return (
                   <tr key={destino.id}>
@@ -218,6 +221,7 @@ export function DestinosCurso({
               })}
             </tbody>
           </Tabla>
+          {lista.length > 10 && <Paginacion {...paginacion} nombre="destinos" />}
           {!esSuperusuario && <p className={styles.nota}>Solo se cuentan los empleados de tus sucursales.</p>}
         </>
       )}
