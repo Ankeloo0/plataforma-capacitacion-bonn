@@ -232,6 +232,22 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
     expect(leido.resultado).toMatchObject({ calificacion: 50, aprobado: false });
   });
 
+  it('sin tiempo límite no hay reloj: se puede contestar con calma y el intento sigue abierto', async () => {
+    const { m1, evaluacionTema, pregunta1, cookie } = await escenario();
+    await completar(cookie, m1);
+    const intento = (await iniciar(cookie, evaluacionTema).expect(201)).body;
+    expect(intento.segundosRestantes).toBeNull();
+
+    const primera = intento.preguntas.find((p: PreguntaIntento) => p.id === pregunta1);
+    await responder(cookie, intento.id, pregunta1, await correctasDe(primera)).expect(204);
+    const leido = (await http().get(`/api/v1/intentos/${intento.id}`).set('Cookie', cookie).expect(200)).body;
+    expect(leido).toMatchObject({ segundosRestantes: null, resultado: null });
+
+    await e2e.app.get(IntentosService).cerrarVencidos();
+    const [abierto] = await ds().query(`SELECT finalizado_en FROM intentos WHERE id = $1`, [intento.id]);
+    expect(abierto.finalizado_en).toBeNull();
+  });
+
   it('la tarea programada cierra los vencidos y no toca los que tienen tiempo', async () => {
     const { m1, evaluacionTema, cookie } = await escenario({ tiempo: 10 });
     await completar(cookie, m1);
