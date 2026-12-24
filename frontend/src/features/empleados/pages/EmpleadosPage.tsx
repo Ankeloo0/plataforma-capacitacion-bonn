@@ -96,7 +96,7 @@ export function EmpleadosPage() {
     <>
       <EncabezadoPagina
         titulo="Empleados"
-        descripcion="Las personas de cada sucursal según SAB, con su puesto y los cursos que les llegan. Las altas, bajas y cambios se hacen en SAB."
+        descripcion="Lista de empleados de SAB."
       />
 
       <BarraFiltros

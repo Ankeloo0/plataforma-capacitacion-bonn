@@ -5,13 +5,19 @@ import type { CambioDePlazos, Destino, PlazoExistente } from '../types/destinos.
 import { destinoEnLinea, plazo } from '../utils/destino';
 import styles from './DecidirPlazos.module.css';
 
-function notaIgualar({ destinos, otrosEmpleados, permitido }: CambioDePlazos['igualar'], dias: number, nuevaFecha: string): string {
+function textoIgualar(destinos: number, dias: number): string {
+  return destinos === 1
+    ? `Cambiar también el destino anterior a ${plazo(dias)}`
+    : `Cambiar también los ${destinos} destinos anteriores a ${plazo(dias)}`;
+}
+
+function notaIgualar({ destinos, otrosEmpleados, permitido }: CambioDePlazos['igualar'], nuevaFecha: string): string {
   if (!permitido) return 'No puedes cambiar alguno de estos destinos.';
-  const cambian = destinos === 1 ? `1 destino pasa a ${plazo(dias)}` : `${destinos} destinos pasan a ${plazo(dias)}`;
-  const otros = otrosEmpleados === 1 ? '1 empleado más también cambia' : `${otrosEmpleados} empleados más también cambian`;
-  return otrosEmpleados === 0
-    ? `${cambian} y la fecha de ellos pasa al ${fechaDia(nuevaFecha)}.`
-    : `${cambian}. Además de ellos, ${otros} al ${fechaDia(nuevaFecha)}, aunque no tenían este choque.`;
+  const fecha = fechaDia(nuevaFecha);
+  if (otrosEmpleados === 0) return `Su fecha pasa al ${fecha} y el destino queda con ese plazo.`;
+  const deEse = destinos === 1 ? 'de ese destino' : 'de esos destinos';
+  const otros = otrosEmpleados === 1 ? `1 empleado más ${deEse}` : `${otrosEmpleados} empleados más ${deEse}`;
+  return `Su fecha pasa al ${fecha}, y también la de ${otros}, aunque no recibían el curso por el destino nuevo.`;
 }
 
 // Un destino nuevo le daria otro plazo a quien ya tiene el curso: quien asigna decide
@@ -91,8 +97,8 @@ export function DecidirPlazos({
                   onChange={() => setDecision('IGUALAR')}
                 />
                 <span>
-                  Igualar los destinos a {plazo(dias)}
-                  <small className={styles.nota}>{notaIgualar(cambio.igualar, dias, cambio.nuevaFecha)}</small>
+                  {textoIgualar(cambio.igualar.destinos, dias)}
+                  <small className={styles.nota}>{notaIgualar(cambio.igualar, cambio.nuevaFecha)}</small>
                 </span>
               </label>
             )}

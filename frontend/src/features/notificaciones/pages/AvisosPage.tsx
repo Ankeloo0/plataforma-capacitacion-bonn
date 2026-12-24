@@ -1,4 +1,4 @@
-import { Bell, CheckCheck, RotateCw } from 'lucide-react';
+import { Bell, CheckCheck, RotateCw, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
@@ -15,6 +15,7 @@ import { useAuthStore } from '../../auth/stores/auth.store';
 import { notificacionesService } from '../services/notificaciones.service';
 import { useNotificacionesStore } from '../stores/notificaciones.store';
 import { FilaAviso } from '../components/FilaAviso';
+import { useSalirDeAvisos } from '../hooks/useSalirDeAvisos';
 import type { Notificacion } from '../types/notificaciones.types';
 import styles from './AvisosPage.module.css';
 
@@ -36,6 +37,7 @@ export function AvisosPage() {
   const soloLectura = useAuthStore((s) => s.usuario?.entradoPor != null);
   const navigate = useNavigate();
   const [marcandoTodos, setMarcandoTodos] = useState(false);
+  const salir = useSalirDeAvisos();
 
   //tambien cuenta los de otras paginas
   const hayNoLeidos = noLeidas > 0 || (datos?.data.some((a) => !a.leida) ?? false);
@@ -91,12 +93,16 @@ export function AvisosPage() {
         titulo="Avisos"
         descripcion="Cursos que recibes, los que están por vencer y los certificados que obtienes."
         acciones={
-          hayNoLeidos &&
-          !soloLectura && (
-            <Button variante="secundario" icono={CheckCheck} cargando={marcandoTodos} textoCargando="Marcando…" onClick={marcarTodos}>
-              Marcar todos como leídos
-            </Button>
-          )
+          <>
+            {hayNoLeidos && !soloLectura && (
+              <Button variante="secundario" icono={CheckCheck} cargando={marcandoTodos} textoCargando="Marcando…" onClick={marcarTodos}>
+                Marcar todos como leídos
+              </Button>
+            )}
+            <button type="button" className={styles.cerrar} aria-label="Cerrar avisos" onClick={salir}>
+              <X size={20} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </>
         }
       />
 

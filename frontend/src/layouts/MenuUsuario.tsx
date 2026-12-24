@@ -20,6 +20,7 @@ export function MenuUsuario() {
   useCierreExterno(abierto, { contenedor, boton, cerrar });
 
   if (!usuario) return null;
+  const nombreCompleto = [usuario.nombres, usuario.apellidoPaterno, usuario.apellidoMaterno].filter(Boolean).join(' ');
 
   async function salir() {
     await cerrarSesion();
@@ -38,10 +39,8 @@ export function MenuUsuario() {
       >
         <Avatar id={usuario.id} nombres={usuario.nombres} apellidoPaterno={usuario.apellidoPaterno} src={usuario.fotoUrl} tamano={40} anillo decorativo />
         <span className={styles.usuarioTextos}>
-          <span className={styles.usuarioNombre}>
-            {usuario.nombres} {usuario.apellidoPaterno}
-          </span>
-          <span className={styles.usuarioRol}>{NOMBRE_ROL[usuario.rol]}</span>
+          <span className={styles.usuarioNombre}>{nombreCompleto}</span>
+          <span className={styles.usuarioRol}>{usuario.puesto?.nombre ?? NOMBRE_ROL[usuario.rol]}</span>
         </span>
         <span className="solo-lector">Opciones de tu cuenta</span>
         <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className={styles.chevron} />

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
 import { CampanaAvisos } from '../components/CampanaAvisos';
 import { notificacionesService } from '../services/notificaciones.service';
@@ -33,7 +33,7 @@ function abrir(elemento: React.ReactNode) {
 describe('Avisos', () => {
   beforeEach(() => {
     conSesion({ rol: 'EMPLEADO' });
-    useNotificacionesStore.setState({ noLeidas: 0 });
+    useNotificacionesStore.setState({ noLeidas: 0, desde: null });
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -108,5 +108,54 @@ describe('Avisos', () => {
     vi.spyOn(notificacionesService, 'listar').mockResolvedValue(pagina([]));
     abrir(<AvisosPage />);
     expect(await screen.findByText('No tienes avisos')).toBeInTheDocument();
+  });
+  describe('salir de los avisos', () => {
+    function abrirConCampana(ruta: string) {
+      const router = createMemoryRouter(
+        [
+          {
+            element: (
+              <>
+                <CampanaAvisos />
+                <Outlet />
+              </>
+            ),
+            children: [
+              { path: '/', element: <p>Inicio del empleado</p> },
+              { path: '/mis-certificados', element: <p>Mis certificados</p> },
+              { path: '/avisos', element: <AvisosPage /> },
+            ],
+          },
+        ],
+        { initialEntries: [ruta] },
+      );
+      render(<RouterProvider router={router} />);
+    }
+
+    beforeEach(() => {
+      vi.spyOn(notificacionesService, 'noLeidas').mockResolvedValue(0);
+      vi.spyOn(notificacionesService, 'listar').mockResolvedValue(pagina([]));
+    });
+
+    it('la X regresa a la pantalla desde la que se abrieron', async () => {
+      abrirConCampana('/mis-certificados');
+      fireEvent.click(screen.getByRole('link', { name: 'Avisos' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Cerrar avisos' }));
+      expect(await screen.findByText('Mis certificados')).toBeInTheDocument();
+    });
+
+    it('otro clic en la campana también los cierra', async () => {
+      abrirConCampana('/mis-certificados');
+      fireEvent.click(screen.getByRole('link', { name: 'Avisos' }));
+      await screen.findByText('No tienes avisos');
+      fireEvent.click(screen.getByRole('link', { name: 'Avisos. Cerrar avisos' }));
+      expect(await screen.findByText('Mis certificados')).toBeInTheDocument();
+    });
+
+    it('si se entró directo a los avisos, la X lleva al inicio', async () => {
+      abrirConCampana('/avisos');
+      fireEvent.click(await screen.findByRole('button', { name: 'Cerrar avisos' }));
+      expect(await screen.findByText('Inicio del empleado')).toBeInTheDocument();
+    });
   });
 });

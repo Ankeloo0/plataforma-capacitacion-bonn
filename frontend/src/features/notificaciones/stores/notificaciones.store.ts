@@ -5,6 +5,9 @@ interface NotificacionesState {
   noLeidas: number;
   actualizar: () => Promise<void>;
   fijar: (noLeidas: number) => void;
+  //la pantalla desde la que se abrieron los avisos, para volver al cerrarlos
+  desde: string | null;
+  recordarDesde: (ruta: string | null) => void;
 }
 
 //el contador lo comparten la campana y la pagina de avisos
@@ -22,5 +25,11 @@ export const useNotificacionesStore = create<NotificacionesState>((set) => ({
 
   fijar(noLeidas) {
     set({ noLeidas });
+  },
+
+  desde: null,
+
+  recordarDesde(ruta) {
+    set({ desde: ruta });
   },
 }));
