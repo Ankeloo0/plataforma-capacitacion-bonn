@@ -29,10 +29,10 @@ const IMAGEN_TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 //archivos de materiales: el limite de Multer es el mayor; el de cada tipo se revisa con su tipo real
 const MB = 1024 * 1024;
 export const MATERIAL_TAMANO_MAXIMO_BYTES = 500 * MB;
-const DOCUMENTO = { tipo: 'DOCUMENTO', maximo: 50 * MB } as const;
+const DOCUMENTO = { tipo: 'DOCUMENTO', maximo: 30 * MB } as const;
 const TIPOS_DE_MATERIAL: Record<string, { tipo: TipoArchivoMaterial; maximo: number }> = {
   'video/mp4': { tipo: 'VIDEO', maximo: MATERIAL_TAMANO_MAXIMO_BYTES },
-  'application/pdf': { tipo: 'PDF', maximo: 50 * MB },
+  'application/pdf': { tipo: 'PDF', maximo: 30 * MB },
   'image/jpeg': { tipo: 'IMAGEN', maximo: 10 * MB },
   'image/png': { tipo: 'IMAGEN', maximo: 10 * MB },
   'image/webp': { tipo: 'IMAGEN', maximo: 10 * MB },

@@ -19,7 +19,7 @@ export class ArchivosController {
   @ApiOperation({
     summary: 'Subir el archivo de un material',
     description:
-      'Primer paso de un material: MP4 hasta 500 MB; PDF, DOCX, XLSX o PPTX hasta 50 MB; JPG, PNG o WebP hasta 10 MB. ' +
+      'Primer paso de un material: MP4 hasta 500 MB; PDF, DOCX, XLSX o PPTX hasta 30 MB; JPG, PNG o WebP hasta 10 MB. ' +
       'Se valida el tipo real; las imágenes se guardan en WebP de 1280 px. Devuelve el id que usa POST /temas/:id/materiales.',
   })
   @ApiConsumes('multipart/form-data')

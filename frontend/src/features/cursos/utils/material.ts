@@ -28,7 +28,7 @@ export const PAGINA_MAXIMO_IMAGENES = 30;
 // Mismos tipos y limites que valida la API; aqui solo evitan subir un archivo que se rechazara
 export const ARCHIVO_POR_TIPO: Record<TipoArchivo, { accept: string; maximo: number; ayuda: string }> = {
   VIDEO: { accept: 'video/mp4', maximo: 500 * MB, ayuda: 'MP4 de hasta 500 MB. Al guardarlo se comprime a 720p.' },
-  PDF: { accept: 'application/pdf', maximo: 50 * MB, ayuda: 'PDF de hasta 50 MB.' },
+  PDF: { accept: 'application/pdf', maximo: 30 * MB, ayuda: 'PDF de hasta 30 MB.' },
   IMAGEN: {
     accept: 'image/jpeg,image/png,image/webp',
     maximo: 10 * MB,
@@ -36,8 +36,8 @@ export const ARCHIVO_POR_TIPO: Record<TipoArchivo, { accept: string; maximo: num
   },
   DOCUMENTO: {
     accept: '.docx,.xlsx,.pptx',
-    maximo: 50 * MB,
-    ayuda: 'Word, Excel o PowerPoint (.docx, .xlsx, .pptx) de hasta 50 MB.',
+    maximo: 30 * MB,
+    ayuda: 'Word, Excel o PowerPoint (.docx, .xlsx, .pptx) de hasta 30 MB.',
   },
 };
 
