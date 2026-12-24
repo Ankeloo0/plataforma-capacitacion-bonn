@@ -26,6 +26,8 @@ export interface Enlaces {
 
 interface DefinicionLista<T extends TipoLista> {
   titulo: string;
+  //para la paginacion: "de 12 empleados"
+  plural: string;
   //el lugar de cada fila solo se numera cuando la lista es un reconocimiento
   ranking?: boolean;
   nota: string;
@@ -38,6 +40,7 @@ const pct = (parte: number, total: number) => cifra(porcentaje({ parte, total })
 export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   'por-vencer': {
     titulo: 'Cursos por vencer',
+    plural: 'cursos',
     nota: 'A la fecha de hoy · próximos días',
     vacio: 'Ningún curso vence en los próximos días.',
     filas: (datos, enlaces) =>
@@ -53,6 +56,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   },
   rezagados: {
     titulo: 'Empleados rezagados',
+    plural: 'empleados',
     nota: 'A la fecha de hoy · obligatorios',
     vacio: 'Nadie tiene obligatorios vencidos ni sin iniciar.',
     filas: (datos, enlaces) =>
@@ -68,6 +72,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   },
   'mayor-avance': {
     titulo: 'Empleados con mayor avance',
+    plural: 'empleados',
     ranking: true,
     nota: 'A la fecha de hoy · para reconocer',
     vacio: 'Todavía nadie tiene avance en sus cursos.',
@@ -85,6 +90,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   },
   'menor-finalizacion': {
     titulo: 'Cursos con menor finalización',
+    plural: 'cursos',
     nota: 'A la fecha de hoy · 5 asignaciones o más',
     vacio: 'Ningún curso tiene todavía 5 asignaciones.',
     filas: (datos, enlaces) =>
@@ -101,6 +107,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   },
   abandono: {
     titulo: 'Cursos con mayor abandono',
+    plural: 'cursos',
     nota: 'A la fecha de hoy · 30 días sin actividad',
     vacio: 'Nadie ha dejado un curso a medias por más de 30 días.',
     filas: (datos, enlaces) =>
@@ -117,6 +124,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   },
   reprobacion: {
     titulo: 'Evaluaciones con más reprobación',
+    plural: 'evaluaciones',
     nota: 'En el periodo · 5 intentos o más',
     vacio: 'Ninguna evaluación tiene reprobados con 5 intentos o más en el periodo.',
     filas: (datos) =>
@@ -133,6 +141,7 @@ export const LISTAS: { [T in TipoLista]: DefinicionLista<T> } = {
   },
   consultados: {
     titulo: 'Contenidos más consultados',
+    plural: 'contenidos',
     nota: 'Acumulado',
     vacio: 'Todavía nadie ha consultado materiales.',
     filas: (datos) =>

@@ -1,25 +1,36 @@
 import { BookOpen, ClipboardCheck, FileText, RotateCw, type LucideIcon } from 'lucide-react';
-import { useCallback, useId } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
+import { Paginacion } from '../../../components/ui/Paginacion';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { useConsulta } from '../../../hooks/useConsulta';
 import { dashboardService, type ConsultaDashboard } from '../services/dashboard.service';
 import type { TipoLista } from '../types/dashboard.types';
+import { LIMITES_DASHBOARD } from '../utils/desglose';
 import { LISTAS, type Enlaces, type FilaLista, type TipoFila } from '../utils/listas';
 import styles from './ListaAccion.module.css';
 
 const ICONO: Record<Exclude<TipoFila, 'persona'>, LucideIcon> = { curso: BookOpen, evaluacion: ClipboardCheck, material: FileText };
 
-// Una lista para actuar: top 5 a todo el ancho, con las iniciales o el icono de cada fila,
+// Una lista para actuar, de 5 en 5 por paginas, a todo el ancho, con las iniciales o el icono de cada fila,
 // su contexto, una barra si la cifra es un porcentaje y la cifra a la derecha; cada fila lleva a su ficha si se puede
 export function ListaAccion({ tipo, consulta, enlaces }: { tipo: TipoLista; consulta: ConsultaDashboard; enlaces: Enlaces }) {
   const idTitulo = useId();
   const definicion = LISTAS[tipo];
-  const datos = useConsulta(useCallback(() => dashboardService.lista(tipo, consulta), [tipo, consulta]));
+  const [pagina, setPagina] = useState({ page: 1, limit: LIMITES_DASHBOARD[0] });
+  //otros filtros: vuelve a la primera pagina
+  const [consultaAnterior, setConsultaAnterior] = useState(consulta);
+  if (consulta !== consultaAnterior) {
+    setConsultaAnterior(consulta);
+    setPagina((p) => ({ ...p, page: 1 }));
+  }
+  const datos = useConsulta(useCallback(() => dashboardService.lista(tipo, consulta, pagina), [tipo, consulta, pagina]));
   //cada definicion convierte las filas de su propio tipo
-  const filas = datos.datos ? (definicion.filas as (d: unknown, e: Enlaces) => FilaLista[])(datos.datos, enlaces) : null;
+  const filas = datos.datos ? (definicion.filas as (d: unknown, e: Enlaces) => FilaLista[])(datos.datos.data, enlaces) : null;
+  //el lugar sigue contando en las paginas siguientes
+  const desde = (pagina.page - 1) * pagina.limit;
 
   return (
     <section className={styles.lista} aria-labelledby={idTitulo} aria-busy={datos.estado === 'cargando'}>
@@ -55,10 +66,10 @@ export function ListaAccion({ tipo, consulta, enlaces }: { tipo: TipoLista; cons
             <li key={fila.id} className={styles.fila}>
               {definicion.ranking && (
                 <span className={`${styles.posicion} cifras-tabulares`} aria-hidden="true">
-                  {i + 1}
+                  {desde + i + 1}
                 </span>
               )}
-              <Inicio fila={fila} lugar={definicion.ranking ? i : null} />
+              <Inicio fila={fila} lugar={definicion.ranking ? desde + i : null} />
               <span className={styles.textos}>
                 {fila.enlace ? (
                   <Link to={fila.enlace} className={styles.principal}>
@@ -81,6 +92,16 @@ export function ListaAccion({ tipo, consulta, enlaces }: { tipo: TipoLista; cons
             </li>
           ))}
         </ol>
+      )}
+
+      {datos.datos && datos.datos.meta.total > LIMITES_DASHBOARD[0] && (
+        <Paginacion
+          meta={datos.datos.meta}
+          nombre={definicion.plural}
+          limites={LIMITES_DASHBOARD}
+          alCambiarPagina={(page) => setPagina((p) => ({ ...p, page }))}
+          alCambiarLimite={(limit) => setPagina({ page: 1, limit })}
+        />
       )}
     </section>
   );

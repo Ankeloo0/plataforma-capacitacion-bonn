@@ -10,6 +10,18 @@ export const NOMBRE_NIVEL: Record<NivelDesglose, string> = {
   puesto: 'puesto',
 };
 
+//en plural, para la paginacion: "de 12 sucursales"
+export const PLURAL_NIVEL: Record<NivelDesglose, string> = {
+  empresa: 'empresas',
+  marca: 'marcas',
+  sucursal: 'sucursales',
+  area: 'áreas',
+  puesto: 'puestos',
+};
+
+//el dashboard pagina sus listas de 5 en 5 por omision
+export const LIMITES_DASHBOARD = [5, 10, 20, 50];
+
 //encabezado de la columna del eje en tablas y graficas
 export const EJE_NIVEL: Record<NivelDesglose, string> = {
   empresa: 'Empresa',

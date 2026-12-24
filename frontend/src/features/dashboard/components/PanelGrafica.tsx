@@ -13,10 +13,12 @@ interface PanelGraficaProps {
   vacio?: string | null;
   //para llegar con un enlace, como "Ver por area" del hero
   id?: string;
+  //debajo de la grafica o la tabla, como la paginacion
+  pie?: ReactNode;
 }
 
 // Cada grafica tiene "Ver como tabla"
-export function PanelGrafica({ titulo, nota, grafica, tabla, vacio, id }: PanelGraficaProps) {
+export function PanelGrafica({ titulo, nota, grafica, tabla, vacio, id, pie }: PanelGraficaProps) {
   const [comoTabla, setComoTabla] = useState(false);
 
   return (
@@ -39,6 +41,7 @@ export function PanelGrafica({ titulo, nota, grafica, tabla, vacio, id }: PanelG
         )}
       </header>
       {vacio ? <p className={styles.vacio}>{vacio}</p> : comoTabla ? tabla : grafica}
+      {!vacio && pie}
     </section>
   );
 }

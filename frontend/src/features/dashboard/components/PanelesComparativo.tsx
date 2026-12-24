@@ -1,5 +1,5 @@
 import { cifra, plural, porcentaje } from '../utils/cifras';
-import { EJE_NIVEL } from '../utils/desglose';
+import { EJE_NIVEL, PLURAL_NIVEL } from '../utils/desglose';
 import { PanelGrafica } from './PanelGrafica';
 import { ConDesglose, PorNivelDesglose, type VistaDesglose } from './PorNivel';
 import { TablaComparativa } from './TablaComparativa';
@@ -40,7 +40,15 @@ function Comparativo({ desglose }: { desglose: VistaDesglose }) {
         unidad=" %"
         maximo={100}
       />
-      {desglose.filas.length > 0 && <TablaComparativa filas={desglose.filas} eje={EJE_NIVEL[desglose.nivel]} alElegir={desglose.alElegir} />}
+      {desglose.filas.length > 0 && (
+        <TablaComparativa
+          key={desglose.nivel}
+          filas={desglose.filas}
+          eje={EJE_NIVEL[desglose.nivel]}
+          nombrePlural={PLURAL_NIVEL[desglose.nivel]}
+          alElegir={desglose.alElegir}
+        />
+      )}
     </div>
   );
 }
