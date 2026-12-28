@@ -98,7 +98,7 @@ export class AprendizajeRepository {
   }
 
   //el resumen del empleado en una consulta; los estados siguen los filtros de sus cursos (en proceso = algun material completado)
-  async resumen(empleadoId: string, persona: PersonaSab, zonaHoraria: string): Promise<ResumenEmpleadoDto> {
+  async resumen(empleadoId: string, persona: PersonaSab, zonaHoraria: string, diasAntesDeVencer: number): Promise<ResumenEmpleadoDto> {
     const [fila] = await this.dataSource.query(
       `WITH ${ASIGNADOS},
        hoy AS (SELECT (now() AT TIME ZONE $2)::date AS dia),
@@ -122,14 +122,14 @@ export class AprendizajeRepository {
               count(*) FILTER (WHERE NOT m.completado AND m.fecha_limite < hoy.dia)::int AS vencidos,
               count(*) FILTER (WHERE NOT m.completado AND coalesce(m.fecha_limite >= hoy.dia, true) AND m.con_avance)::int AS "enProceso",
               count(*) FILTER (WHERE NOT m.completado AND coalesce(m.fecha_limite >= hoy.dia, true) AND NOT m.con_avance)::int AS "sinIniciar",
-              count(*) FILTER (WHERE NOT m.completado AND m.fecha_limite >= hoy.dia)::int AS "porVencer",
+              count(*) FILTER (WHERE NOT m.completado AND m.fecha_limite BETWEEN hoy.dia AND hoy.dia + $4::int)::int AS "porVencer",
               (SELECT to_char(fecha_limite, 'YYYY-MM-DD') FROM pendiente) AS "proximaFecha",
               (SELECT vencido FROM pendiente) AS "proximoVencido",
               (SELECT count(*)::int FROM certificados ce WHERE ce.empleado_id = $3) AS certificados,
               (SELECT coalesce(sum(ce.duracion_horas), 0)::float FROM certificados ce WHERE ce.empleado_id = $3) AS horas
        FROM hoy LEFT JOIN mis m ON true
        GROUP BY hoy.dia`,
-      [personasComoJson([persona]), zonaHoraria, empleadoId],
+      [personasComoJson([persona]), zonaHoraria, empleadoId, diasAntesDeVencer],
     );
     const { proximaFecha, proximoVencido, ...conteos } = fila;
     return { ...conteos, proximoVencimiento: proximaFecha ? { fecha: proximaFecha, vencido: proximoVencido } : null };
