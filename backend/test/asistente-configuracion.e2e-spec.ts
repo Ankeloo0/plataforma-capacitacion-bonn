@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
@@ -161,7 +160,7 @@ describe('Configuración del asistente', () => {
 
   it('solo el superusuario configura; todos pueden consultar el estado', async () => {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.ASISTENTE_USAR] });
+    const admin = await crearAdministrador(e2e.dataSource);
     const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
     for (const usuario of [admin, empleado]) {
       const otra = await iniciarSesion(e2e.app, usuario);

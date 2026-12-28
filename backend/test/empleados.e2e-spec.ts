@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { ROLES } from '../src/common/constants/roles.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
@@ -52,7 +51,7 @@ describe('Empleados', () => {
     });
 
     it('sin sucursales la lista está vacía', async () => {
-      const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.EMPLEADOS_VER] });
+      const admin = await crearAdministrador(e2e.dataSource);
       expect(await listar('', await iniciarSesion(e2e.app, admin))).toMatchObject({ data: [], meta: { total: 0 } });
     });
 
@@ -165,15 +164,12 @@ describe('Empleados', () => {
     });
   });
 
-  it('hace falta "Ver empleados", y un empleado no entra; altas y ediciones ya no existen', async () => {
+  it('un empleado no entra; altas y ediciones ya no existen', async () => {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const sinPermiso = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
     const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
-    for (const persona of [sinPermiso, empleado]) {
-      const cookie = await iniciarSesion(e2e.app, persona);
-      await http().get('/api/v1/empleados').set('Cookie', cookie).expect(403);
-      await ver(empleado.sabUsuarioId, cookie).expect(403);
-    }
+    const cookie = await iniciarSesion(e2e.app, empleado);
+    await http().get('/api/v1/empleados').set('Cookie', cookie).expect(403);
+    await ver(empleado.sabUsuarioId, cookie).expect(403);
     await http().post('/api/v1/empleados').set('Cookie', superCookie).send({}).expect(404);
     await http().patch(`/api/v1/empleados/${empleado.sabUsuarioId}`).set('Cookie', superCookie).send({}).expect(404);
   });

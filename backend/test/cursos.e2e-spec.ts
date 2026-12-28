@@ -1,6 +1,5 @@
 import sharp from 'sharp';
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, crearEvaluacionFinal, obtenerSuperusuario } from './e2e/fabricas.js';
@@ -40,7 +39,7 @@ describe('Cursos', () => {
   // Administrador con "Gestionar cursos" en la sucursal A
   async function creador() {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR], sucursalIds: [sucursalA.id] });
+    const admin = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
     return { admin, cookie: await iniciarSesion(e2e.app, admin), sucursalA };
   }
 
@@ -115,26 +114,6 @@ describe('Cursos', () => {
       await http().get('/api/v1/cursos?estado=OTRO').set('Cookie', superCookie).expect(400);
     });
 
-    it('sin un permiso de cursos responde 403; con solo "Asignar cursos" ve sus cursos pero no los edita', async () => {
-      const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-      const sinPermiso = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.EMPLEADOS_VER], sucursalIds: [sucursalA.id] });
-      const asignador = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_ASIGNAR], sucursalIds: [sucursalA.id] });
-      const curso = await crearCurso(e2e.dataSource, { creadoPor: asignador.id });
-
-      const cookieSin = await iniciarSesion(e2e.app, sinPermiso);
-      await http().get('/api/v1/cursos').set('Cookie', cookieSin).expect(403);
-      await http().post('/api/v1/cursos').set('Cookie', cookieSin).send(datosCurso()).expect(403);
-
-      const cookieAsignador = await iniciarSesion(e2e.app, asignador);
-      const visto = await http().get(`/api/v1/cursos/${curso.id}`).set('Cookie', cookieAsignador).expect(200);
-      expect(visto.body.puedeEditar).toBe(false);
-      await http()
-        .patch(`/api/v1/cursos/${curso.id}`)
-        .set('Cookie', cookieAsignador)
-        .send({ titulo: 'X', actualizadoEn: visto.body.actualizadoEn })
-        .expect(403);
-    });
-
     it('el empleado no entra a cursos de administración', async () => {
       const { sucursalA } = await crearDosSucursales(e2e.dataSource);
       const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
@@ -204,7 +183,7 @@ describe('Cursos', () => {
       expect(descarga.headers['content-type']).toBe('image/webp');
       expect(await sharp(descarga.body as Buffer).metadata()).toMatchObject({ width: 1280, height: 853 });
 
-      const otro = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR], sucursalIds: [sucursalA.id] });
+      const otro = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const cookieOtro = await iniciarSesion(e2e.app, otro);
       await http().get(portadaUrl).set('Cookie', cookieOtro).expect(404);
       await http().get(portadaUrl).set('Cookie', superCookie).expect(200);
@@ -290,7 +269,6 @@ describe('Cursos', () => {
     it('un administrador no publica sin un destino de sus sucursales, aunque sea el creador y tenga el permiso', async () => {
       const { sucursalA } = await crearDosSucursales(e2e.dataSource);
       const admin = await crearAdministrador(e2e.dataSource, {
-        permisos: [PERMISOS.CURSOS_GESTIONAR, PERMISOS.CURSOS_PUBLICAR],
         sucursalIds: [sucursalA.id],
       });
       const cookie = await iniciarSesion(e2e.app, admin);
@@ -301,14 +279,10 @@ describe('Cursos', () => {
       expect(respuesta.body.code).toBe('CURSO_SIN_DESTINO');
     });
 
-    it('sin "Publicar cursos" responde 403; en un curso ajeno, 404', async () => {
-      const { cookie } = await creador();
-      const propio = await http().post('/api/v1/cursos').set('Cookie', cookie).send(datosCurso()).expect(201);
-      await http().post(ruta(propio.body.id, 'publicar')).set('Cookie', cookie).expect(403);
-
+    it('en un curso ajeno responde 404', async () => {
       const ajeno = await crearCurso(e2e.dataSource, { estado: 'PUBLICADO' });
       const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-      const publicador = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_PUBLICAR], sucursalIds: [sucursalA.id] });
+      const publicador = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const cookiePublicador = await iniciarSesion(e2e.app, publicador);
       await http().post(ruta(ajeno.id, 'archivar')).set('Cookie', cookiePublicador).expect(404);
     });

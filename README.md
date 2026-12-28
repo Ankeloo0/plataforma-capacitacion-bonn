@@ -12,8 +12,8 @@ Las personas, las empresas, las marcas, las sucursales, las áreas y los puestos
 - Certificados en PDF y avisos de cursos por vencer.
 - Dashboard con indicadores y reportes en PDF y Excel.
 - Asistente conversacional que responde sobre los cursos de cada empleado (opcional; lo activa el superusuario). Con Groq u OpenAI, las preguntas y el contenido de los cursos se envían a ese proveedor; con Ollama todo se queda en un servidor propio.
-- "Entrar como empleado", para que el superusuario o un administrador vea la plataforma tal como la ve una persona y pueda ayudarle. Necesita su propio permiso, un administrador solo puede usarlo con empleados de sus sucursales, no permite hacer cambios mientras se está dentro y cada entrada queda registrada.
-- Roles: superusuario, administrador, instructor y empleado. El rol de administrador o instructor y sus sucursales se asignan en SAB; los permisos de cada persona se marcan en la plataforma.
+- "Entrar como empleado", para que el superusuario o un administrador vea la plataforma tal como la ve una persona y pueda ayudarle. El instructor no lo tiene, un administrador solo puede usarlo con empleados de sus sucursales, no permite hacer cambios mientras se está dentro y cada entrada queda registrada.
+- Roles: superusuario, administrador, instructor y empleado. El rol de administrador o instructor y sus sucursales se asignan en SAB, y lo que puede hacer cada rol ya viene definido en la plataforma.
 
 ## Tecnologías
 

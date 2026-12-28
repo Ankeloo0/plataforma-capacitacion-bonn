@@ -1,6 +1,5 @@
 import ExcelJS from 'exceljs';
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { ROLES } from '../src/common/constants/roles.js';
 import type { UsuarioSesion } from '../src/common/interfaces/usuario-sesion.interface.js';
 import type { ReporteQueryDto, SeccionDatos, SeccionTabla, TipoReporte } from '../src/modules/reportes/dto/reporte.dto.js';
@@ -9,7 +8,6 @@ import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { PERSONAS } from './e2e/personas-sab.js';
 import {
-  crearAdministrador,
   crearContenidoMinimo,
   crearCurso,
   crearDosSucursales,
@@ -316,10 +314,8 @@ describe('Reportes en PDF y Excel', () => {
     await buscar({ buscar: 'a' }).expect(400);
   });
 
-  it('sin "Ver reportes" no hay reportes; un tipo o un formato que no existen son 400', async () => {
-    const { sucursalA, e1 } = await escenario();
-    const sinPermiso = await crearAdministrador(ds(), { permisos: [PERMISOS.EMPLEADOS_VER], sucursalIds: [sucursalA.id] });
-    await descargar('ejecutivo', await iniciarSesion(e2e.app, sinPermiso)).expect(403);
+  it('el empleado no ve reportes; un tipo o un formato que no existen son 400', async () => {
+    const { e1 } = await escenario();
     await descargar('ejecutivo', await iniciarSesion(e2e.app, e1)).expect(403);
     await descargar('inventado', superCookie).expect(400);
     await http().get('/api/v1/reportes/ejecutivo').query({ formato: 'docx' }).set('Cookie', superCookie).expect(400);

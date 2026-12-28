@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
@@ -58,20 +57,20 @@ describe('Entrar como un empleado', () => {
     expect(await accesos()).toEqual([{ usuario_id: superId, empleado_id: respuesta.body.id, fin: expect.any(Date) }]);
   });
 
-  it('un administrador necesita el permiso y solo entra a empleados sin rol de sus sucursales', async () => {
-    await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.EMPLEADOS_ENTRAR_COMO]);
+  it('el administrador solo entra a empleados sin rol de sus sucursales, y el instructor no entra', async () => {
+    await crearUsuario(e2e.dataSource, PERSONAS.admin);
     const cookie = await iniciarSesion(e2e.app, PERSONAS.admin);
     await entrar(PERSONAS.empleadoDeOtraEmpresa, cookie).expect(404);
     await entrar(PERSONAS.instructor, cookie).expect(404);
     await entrar(PERSONAS.superusuario, cookie).expect(404);
     await entrar(PERSONAS.empleado, cookie).expect(200);
 
-    const sinPermiso = await iniciarSesion(e2e.app, PERSONAS.dosRoles);
+    const sinPermiso = await iniciarSesion(e2e.app, PERSONAS.instructor);
     expect((await entrar(PERSONAS.empleado, sinPermiso).expect(403)).body.code).toBe('SIN_PERMISO');
   });
 
-  it('quitarle el permiso aquí o la sucursal en SAB corta el acceso al momento', async () => {
-    await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.EMPLEADOS_ENTRAR_COMO]);
+  it('quitarle la sucursal en SAB, o cambiarlo a instructor, corta el acceso al momento', async () => {
+    await crearUsuario(e2e.dataSource, PERSONAS.admin);
     const cookie = cookieDe((await entrar(PERSONAS.empleado, await iniciarSesion(e2e.app, PERSONAS.admin)).expect(200)).headers['set-cookie']);
     await me(cookie).expect(200);
 
@@ -82,7 +81,10 @@ describe('Entrar como un empleado', () => {
     sinSucursal.mockRestore();
     await me(cookie).expect(200);
 
-    await e2e.dataSource.query(`DELETE FROM usuarios_permisos`);
+    vi.spyOn(sab, 'leerAcceso').mockImplementation(async (id) => {
+      const acceso = await leerAcceso(id);
+      return id === PERSONAS.admin.sabUsuarioId ? { ...acceso, roles: ['INSTRUCTOR'] } : acceso;
+    });
     await me(cookie).expect(401);
   });
 

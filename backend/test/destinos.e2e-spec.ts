@@ -1,6 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { type PersonaSab, SabRepository } from '../src/modules/sab/sab.repository.js';
 import { AsignacionesService } from '../src/modules/asignaciones/asignaciones.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
@@ -395,7 +394,6 @@ describe('Destinos y plazos', () => {
       it('un administrador no iguala si choca con un destino del superusuario: permitido false y 403 sin guardar nada', async () => {
         const { sucursalA, puesto, curso, juan } = await choque(30);
         const admin = await crearAdministrador(e2e.dataSource, {
-          permisos: [PERMISOS.CURSOS_GESTIONAR, PERMISOS.CURSOS_ASIGNAR],
           sucursalIds: [sucursalA.id],
         });
         const cookie = await iniciarSesion(e2e.app, admin);
@@ -418,7 +416,6 @@ describe('Destinos y plazos', () => {
         const puesto = PUESTOS.jefe;
         const juan = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id, puestoId: puesto.id });
         const admin = await crearAdministrador(e2e.dataSource, {
-          permisos: [PERMISOS.CURSOS_GESTIONAR, PERMISOS.CURSOS_ASIGNAR],
           sucursalIds: [sucursalA.id],
         });
         const cookie = await iniciarSesion(e2e.app, admin);
@@ -645,7 +642,7 @@ describe('Destinos y plazos', () => {
 
     it('un administrador edita los suyos dentro de sus sucursales, pero no los del superusuario', async () => {
       const { sucursalA, sucursalB } = await crearDosSucursales(e2e.dataSource);
-      const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR, PERMISOS.CURSOS_ASIGNAR], sucursalIds: [sucursalA.id] });
+      const admin = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const cookie = await iniciarSesion(e2e.app, admin);
       const curso = await crearCurso(e2e.dataSource, { creadoPor: admin.id });
       const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
@@ -665,22 +662,11 @@ describe('Destinos y plazos', () => {
     async function asignador() {
       const escenario = await crearDosSucursales(e2e.dataSource);
       const admin = await crearAdministrador(e2e.dataSource, {
-        permisos: [PERMISOS.CURSOS_GESTIONAR, PERMISOS.CURSOS_ASIGNAR],
         sucursalIds: [escenario.sucursalA.id],
       });
       const curso = await crearCurso(e2e.dataSource, { creadoPor: admin.id });
       return { ...escenario, admin, curso, cookie: await iniciarSesion(e2e.app, admin) };
     }
-
-    it('sin "Asignar cursos" no ve ni agrega destinos (403)', async () => {
-      const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-      const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR], sucursalIds: [sucursalA.id] });
-      const curso = await crearCurso(e2e.dataSource, { creadoPor: admin.id });
-      const cookie = await iniciarSesion(e2e.app, admin);
-      await http().get(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', cookie).expect(403);
-      await agregar(curso.id, { tipo: 'SUCURSAL', sucursalId: sucursalA.id }, cookie).expect(403);
-      await http().get(`/api/v1/cursos/${curso.id}/asignados`).set('Cookie', cookie).expect(403);
-    });
 
     it('solo crea destinos de sus sucursales y de sus empleados; nunca todos, empresa ni marca', async () => {
       const { cookie, curso, empresaA, marca, sucursalA, sucursalB } = await asignador();
@@ -810,9 +796,9 @@ describe('Destinos y plazos', () => {
       expect((await asignar(PERSONAS.deBaja.sabUsuarioId, { cursoIds: [curso.id] }).expect(422)).body.code).toBe('EMPLEADO_INACTIVO');
     });
 
-    it('el administrador asigna a sus empleados los cursos que ve; un empleado ajeno o un curso que no ve responden 404, y sin permiso 403', async () => {
+    it('el administrador asigna a sus empleados los cursos que ve; un empleado ajeno o un curso que no ve responden 404', async () => {
       const { sucursalA, sucursalB } = await crearDosSucursales(e2e.dataSource);
-      const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_ASIGNAR], sucursalIds: [sucursalA.id] });
+      const admin = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const cookie = await iniciarSesion(e2e.app, admin);
       const propio = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
       const ajeno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
@@ -829,11 +815,6 @@ describe('Destinos y plazos', () => {
       await asignar(propio.sabUsuarioId, { cursoIds: [noVisible.id] }, cookie).expect(404);
       await asignar(propio.sabUsuarioId, { cursoIds: [otroVisible.id] }, cookie).expect(204);
       expect(Object.keys(await asignaciones(otroVisible.id))).toEqual([propio.id]);
-
-      const sinPermiso = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.EMPLEADOS_VER], sucursalIds: [sucursalA.id] });
-      const cookieSinPermiso = await iniciarSesion(e2e.app, sinPermiso);
-      await asignables(propio.sabUsuarioId, cookieSinPermiso).expect(403);
-      await asignar(propio.sabUsuarioId, { cursoIds: [visible.id] }, cookieSinPermiso).expect(403);
     });
   });
 });

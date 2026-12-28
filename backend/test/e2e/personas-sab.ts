@@ -1,5 +1,4 @@
 import type { DataSource } from 'typeorm';
-import type { Permiso } from '../../src/common/constants/permisos.js';
 
 //personas de la SAB simulada (infra/dev/sab/02-datos.sql). Su numero de empleado es su mismo id
 export const PASSWORD_SAB = 'Prueba2026';
@@ -38,16 +37,13 @@ export const PERSONAS = {
   bloqueoEnCeros: persona(9029, 1),
 };
 
-//su fila en usuarios, con los permisos que se le marcan
-export async function crearUsuario(ds: DataSource, { sabUsuarioId }: PersonaPrueba, permisos: Permiso[] = []): Promise<string> {
+//su fila en usuarios; los permisos salen de su rol
+export async function crearUsuario(ds: DataSource, { sabUsuarioId }: PersonaPrueba): Promise<string> {
   const [{ id }]: { id: string }[] = await ds.query(
     `INSERT INTO usuarios (sab_usuario_id) VALUES ($1)
      ON CONFLICT (sab_usuario_id) DO UPDATE SET sab_usuario_id = excluded.sab_usuario_id RETURNING id`,
     [sabUsuarioId],
   );
-  for (const permiso of permisos) {
-    await ds.query(`INSERT INTO usuarios_permisos (usuario_id, permiso, creado_por) VALUES ($1, $2, $1)`, [id, permiso]);
-  }
   return id;
 }
 

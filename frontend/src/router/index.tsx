@@ -19,7 +19,6 @@ import { InicioEmpleadoPage } from '../features/inicio/pages/InicioEmpleadoPage'
 import { MarcasPage } from '../features/marcas/pages/MarcasPage';
 import { AvisosPage } from '../features/notificaciones/pages/AvisosPage';
 import { PerfilPage } from '../features/perfil/pages/PerfilPage';
-import { PermisosPage } from '../features/permisos/pages/PermisosPage';
 import { ReportesPage } from '../features/reportes/pages/ReportesPage';
 import { EmpleadoLayout } from '../layouts/EmpleadoLayout';
 import { PanelLayout } from '../layouts/PanelLayout';
@@ -66,7 +65,6 @@ const rutas: RouteObject[] = [
                 children: [
                   { path: '/empresas', element: <EmpresasPage /> },
                   { path: '/empresas/:id', element: <EmpresaDetallePage /> },
-                  { path: '/empleados/:sabUsuarioId/permisos', element: <PermisosPage /> },
                   { path: '/configuracion/asistente', element: <ConfiguracionAsistentePage /> },
                 ],
               },

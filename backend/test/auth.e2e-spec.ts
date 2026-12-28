@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
+import { PERMISOS_ADMIN } from '../src/common/constants/permisos.js';
 import { ROLES } from '../src/common/constants/roles.js';
 import { SabRepository } from '../src/modules/sab/sab.repository.js';
 import { SabService } from '../src/modules/sab/sab.service.js';
@@ -39,7 +39,7 @@ describe('Autenticación y sesión con SAB', () => {
 
   describe('POST /auth/login', () => {
     it('entrega la sesión en una cookie httpOnly y SameSite=Strict, y el perfil con los datos de SAB', async () => {
-      const id = await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.REPORTES_VER]);
+      const id = await crearUsuario(e2e.dataSource, PERSONAS.admin);
 
       const respuesta = await login(PERSONAS.admin).expect(200);
 
@@ -58,7 +58,7 @@ describe('Autenticación y sesión con SAB', () => {
         apellidoMaterno: null,
         fotoUrl: null,
         ultimoAccesoEn: expect.any(String),
-        permisos: [PERMISOS.REPORTES_VER],
+        permisos: PERMISOS_ADMIN,
         sucursales: [
           { id: 1, nombre: 'Volkswagen Bonn Oaxaca', empresa: { id: 1, nombre: 'Automotriz Bonn' }, marca: { id: 1, nombre: 'Volkswagen' } },
           { id: 2, nombre: 'Volkswagen Plaza Bonn', empresa: { id: 1, nombre: 'Automotriz Bonn' }, marca: { id: 1, nombre: 'Volkswagen' } },
@@ -81,10 +81,10 @@ describe('Autenticación y sesión con SAB', () => {
       expect(await rolDe(PERSONAS.empleado)).toBe(ROLES.EMPLEADO);
     });
 
-    it('la primera vez crea su fila, sin permisos ni superusuario, y las siguientes usa la misma', async () => {
+    it('la primera vez crea su fila con los permisos de su rol, y las siguientes usa la misma', async () => {
       const primera = await login(PERSONAS.admin).expect(200);
       const segunda = await login(PERSONAS.admin).expect(200);
-      expect(primera.body.permisos).toEqual([]);
+      expect(primera.body.permisos).toEqual(PERMISOS_ADMIN);
       expect(segunda.body.id).toBe(primera.body.id);
       expect(await filas()).toEqual([
         { sab_usuario_id: 9016, intentos_fallidos: 0, ultimo_acceso_en: expect.any(Date) },
@@ -229,7 +229,7 @@ describe('Autenticación y sesión con SAB', () => {
     });
 
     it('quitar el rol en SAB quita los permisos en la siguiente petición', async () => {
-      await crearUsuario(e2e.dataSource, PERSONAS.admin, [PERMISOS.REPORTES_VER]);
+      await crearUsuario(e2e.dataSource, PERSONAS.admin);
       const cookie = await iniciarSesion(e2e.app, PERSONAS.admin);
       vi.spyOn(sab, 'leerAcceso').mockResolvedValue({ roles: [], idsSucursales: [] });
       expect((await me(cookie).expect(200)).body).toMatchObject({ rol: ROLES.EMPLEADO, permisos: [], sucursales: [] });

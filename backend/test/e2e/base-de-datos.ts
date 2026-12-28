@@ -67,7 +67,6 @@ const TABLAS_DE_DATOS = [
   'materiales',
   'temas',
   'cursos',
-  'usuarios_permisos',
   'archivos',
   'usuarios',
   'marcas',

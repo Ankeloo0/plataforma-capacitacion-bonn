@@ -28,10 +28,15 @@ describe('Migración 18: integración con SAB', () => {
     await ds.destroy();
   });
 
-  //la 19 va despues: se deshace primero y regresa la columna es_superusuario que la 18 sabe quitar
-  const deshacer18 = async () => {
+  //la 20 y la 19 van despues: se deshacen primero. la 20 regresa la tabla de permisos y la 19 la columna
+  //es_superusuario, que la 18 sabe quitar
+  const deshacerHasta18 = async () => {
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     expect((await ds.query(ESTRUCTURA)).map((f: { nombre: string }) => f.nombre)).toContain('usuarios.es_superusuario');
+  };
+  const deshacer18 = async () => {
+    await deshacerHasta18();
     await ds.undoLastMigration();
   };
 
@@ -41,8 +46,9 @@ describe('Migración 18: integración con SAB', () => {
     );
 
   it('quita las seis tablas cuyos datos viven en SAB, y revertirla deja la misma estructura', async () => {
+    await deshacerHasta18();
     const despues = await tablas();
-    await deshacer18();
+    await ds.undoLastMigration();
     const antes = await tablas();
     const estructura = await ds.query(ESTRUCTURA);
     expect(antes.filter((t: string) => !despues.includes(t)).sort()).toEqual([
@@ -63,6 +69,7 @@ describe('Migración 18: integración con SAB', () => {
 
   it('si hay usuarios se detiene sin cambiar nada', async () => {
     await ds.query(`INSERT INTO usuarios (sab_usuario_id) VALUES (9001)`);
+    await ds.undoLastMigration();
     await ds.undoLastMigration();
     await expect(ds.undoLastMigration()).rejects.toThrow(/base sin usuarios/);
     expect(await tablas()).not.toContain('roles');

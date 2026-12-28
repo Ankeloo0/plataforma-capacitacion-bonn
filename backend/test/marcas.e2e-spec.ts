@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
+import { ROLES } from '../src/common/constants/roles.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, obtenerSuperusuario } from './e2e/fabricas.js';
@@ -64,15 +64,15 @@ describe('Marcas de SAB y su configuración', () => {
     await http().get('/api/v1/marcas/x').set('Cookie', superCookie).expect(400);
   });
 
-  it('un administrador con "Gestionar marcas" las configura; sin el permiso solo las lista', async () => {
-    const conPermiso = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.MARCAS_GESTIONAR] });
+  it('un administrador las configura; el instructor no entra', async () => {
+    const conPermiso = await crearAdministrador(e2e.dataSource);
     const cookieCon = await iniciarSesion(e2e.app, conPermiso);
-    const cookieSin = await iniciarSesion(e2e.app, await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.REPORTES_VER] }));
+    const cookieSin = await iniciarSesion(e2e.app, await crearAdministrador(e2e.dataSource, { rol: ROLES.INSTRUCTOR }));
 
     const editada = await http().patch('/api/v1/marcas/2').set('Cookie', cookieCon).send({ instruccionesAsistente: 'Kia' }).expect(200);
     expect(editada.body.actualizadoPor).toBe(conPermiso.nombre);
 
-    await http().get('/api/v1/marcas').set('Cookie', cookieSin).expect(200);
+    await http().get('/api/v1/marcas').set('Cookie', cookieSin).expect(403);
     await http().get('/api/v1/marcas/2').set('Cookie', cookieSin).expect(403);
     await http().patch('/api/v1/marcas/2').set('Cookie', cookieSin).send({ instruccionesAsistente: 'x' }).expect(403);
   });

@@ -228,7 +228,6 @@ export function EmpleadosPage() {
                       etiqueta={`Acciones de ${nombreEmpleado(empleado)}`}
                       acciones={accionesDeEmpleado(empleado, usuario, setAccion, consulta.recargar, {
                         verFicha: () => navigate(`/empleados/${empleado.sabUsuarioId}`),
-                        verPermisos: () => navigate(`/empleados/${empleado.sabUsuarioId}/permisos`),
                       })}
                     />
                   </td>

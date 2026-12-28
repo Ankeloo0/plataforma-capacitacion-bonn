@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { PERMISOS_INSTRUCTOR, TODOS_LOS_PERMISOS, type Permiso } from '../../common/constants/permisos.js';
+import { PERMISOS_ADMIN, PERMISOS_INSTRUCTOR, TODOS_LOS_PERMISOS, type Permiso } from '../../common/constants/permisos.js';
 import { ROLES, type Rol } from '../../common/constants/roles.js';
 import type { Alcance } from '../../common/interfaces/usuario-sesion.interface.js';
 import { type PersonaSab, SabRepository } from '../sab/sab.repository.js';
 import type { Usuario } from './entities/usuario.entity.js';
-import { PermisosRepository } from './permisos.repository.js';
 
 export interface Acceso {
   rol: Rol;
@@ -14,12 +13,10 @@ export interface Acceso {
 
 @Injectable()
 export class AlcanceService {
-  constructor(
-    private readonly sab: SabRepository,
-    private readonly permisosRepository: PermisosRepository,
-  ) {}
+  constructor(private readonly sab: SabRepository) {}
 
-  //se llama en cada peticion: quitar un rol o una sucursal en SAB, o un permiso aqui, tiene efecto inmediato.
+  //se llama en cada peticion: quitar un rol o una sucursal en SAB tiene efecto inmediato.
+  //los permisos salen del rol, no se marcan por persona.
   //el superusuario de SAB manda aunque tambien tenga rol de administrador o instructor
   async cargar(usuario: Pick<Usuario, 'id' | 'sabUsuarioId'>, persona: Pick<PersonaSab, 'esSuperusuario'>): Promise<Acceso> {
     if (persona.esSuperusuario) {
@@ -32,9 +29,7 @@ export class AlcanceService {
 
     //con los dos roles manda el de administrador
     const rol = roles.includes(ROLES.ADMIN) ? ROLES.ADMIN : ROLES.INSTRUCTOR;
-    const marcados = await this.permisosRepository.permisosDe(usuario.id);
-    //si antes fue administrador puede tener marcados otros: el instructor no pasa de los suyos
-    const permisos = rol === ROLES.INSTRUCTOR ? marcados.filter((p) => PERMISOS_INSTRUCTOR.includes(p)) : marcados;
+    const permisos = rol === ROLES.ADMIN ? PERMISOS_ADMIN : PERMISOS_INSTRUCTOR;
     return { rol, permisos, alcance: { sinLimite: false, sucursalIds: idsSucursales } };
   }
 }

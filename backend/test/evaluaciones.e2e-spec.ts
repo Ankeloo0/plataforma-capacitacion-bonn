@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario } from './e2e/fabricas.js';
@@ -263,19 +262,14 @@ describe('Evaluaciones', () => {
   });
 
   describe('permisos', () => {
-    it('un administrador edita las evaluaciones de su curso; sin "Gestionar cursos" solo las consulta', async () => {
+    it('un administrador edita las evaluaciones de su curso', async () => {
       const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-      const gestor = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR], sucursalIds: [sucursalA.id] });
+      const gestor = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const cookieGestor = await iniciarSesion(e2e.app, gestor);
       const { cursoId } = await cursoConTema(cookieGestor);
       const final = await crearFinal(cursoId, {}, cookieGestor).expect(201);
       await agregarPregunta(final.body.id, unica, cookieGestor).expect(201);
-
-      const publicador = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_PUBLICAR], sucursalIds: [sucursalA.id] });
-      await e2e.dataSource.query(`UPDATE cursos SET creado_por = $1 WHERE id = $2`, [publicador.id, cursoId]);
-      const cookiePublicador = await iniciarSesion(e2e.app, publicador);
-      await http().get(`/api/v1/evaluaciones/${final.body.id}`).set('Cookie', cookiePublicador).expect(200);
-      await agregarPregunta(final.body.id, multiple, cookiePublicador).expect(403);
+      await http().get(`/api/v1/evaluaciones/${final.body.id}`).set('Cookie', cookieGestor).expect(200);
     });
 
     it('en un curso que no puede editar responde 403, y en uno que no ve, 404', async () => {

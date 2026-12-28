@@ -1,9 +1,7 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import {
-  crearAdministrador,
   crearContenidoMinimo,
   crearCurso,
   crearDosSucursales,
@@ -248,10 +246,8 @@ describe('Dashboard: KPIs y gráficas', () => {
     await pedir('resumen', superCookie, { desde: '2026-02-30', hasta: '2026-03-01' }).expect(400);
   });
 
-  it('sin "Ver reportes" no hay dashboard; el empleado tampoco lo ve', async () => {
-    const { sucursalA, e1 } = await escenario();
-    const sinPermiso = await crearAdministrador(ds(), { permisos: [PERMISOS.EMPLEADOS_VER], sucursalIds: [sucursalA.id] });
-    await pedir('resumen', await iniciarSesion(e2e.app, sinPermiso)).expect(403);
+  it('el empleado no ve el dashboard', async () => {
+    const { e1 } = await escenario();
     await pedir('resumen', await iniciarSesion(e2e.app, e1)).expect(403);
   });
 

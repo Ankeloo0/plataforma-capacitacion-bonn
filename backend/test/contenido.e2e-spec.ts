@@ -2,7 +2,6 @@ import { access, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import request from 'supertest';
-import { PERMISOS, type Permiso } from '../src/common/constants/permisos.js';
 import { ArchivosService } from '../src/modules/archivos/archivos.service.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
@@ -33,10 +32,10 @@ describe('Temas y materiales', () => {
     await e2e.app.close();
   });
 
-  // Administrador con "Gestionar cursos" en la sucursal A, con un curso suyo
-  async function creadorConCurso(permisos: Permiso[] = [PERMISOS.CURSOS_GESTIONAR]) {
+  // Administrador de la sucursal A, con un curso suyo
+  async function creadorConCurso() {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
-    const admin = await crearAdministrador(e2e.dataSource, { permisos, sucursalIds: [sucursalA.id] });
+    const admin = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
     const cookie = await iniciarSesion(e2e.app, admin);
     const curso = await http()
       .post('/api/v1/cursos')
@@ -143,7 +142,7 @@ describe('Temas y materiales', () => {
 
       expect((await crear({ tipo: 'VIDEO', titulo: 'Video', archivoId: pdf.body.id }).expect(422)).body.code).toBe('ARCHIVO_TIPO_NO_COINCIDE');
 
-      const otro = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR], sucursalIds: [sucursalA.id] });
+      const otro = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const ajeno = await subir(await iniciarSesion(e2e.app, otro), pdfConTexto('Ajeno'), 'b.pdf').expect(201);
       expect((await crear({ tipo: 'PDF', titulo: 'Ajeno', archivoId: ajeno.body.id }).expect(422)).body.code).toBe('ARCHIVO_NO_DISPONIBLE');
 
@@ -184,11 +183,6 @@ describe('Temas y materiales', () => {
       const ids: { id: string }[] = await e2e.dataSource.query(`SELECT id FROM archivos`);
       expect(ids.map((a) => a.id)).toHaveLength(2);
       expect(ids.map((a) => a.id)).toEqual(expect.arrayContaining([usado.archivo.id, reciente.body.id]));
-    });
-
-    it('sin "Gestionar cursos" no se sube nada', async () => {
-      const { cookie } = await creadorConCurso([PERMISOS.CURSOS_ASIGNAR]);
-      await subir(cookie, pdfConTexto('No'), 'no.pdf').expect(403);
     });
   });
 
@@ -340,7 +334,7 @@ describe('Temas y materiales', () => {
       //la ve quien ve el curso, y nadie mas
       const vista = await http().get(`/api/v1/archivos/${primera.id}/contenido`).set('Cookie', cookie).buffer(true).expect(200);
       expect(await sharp(vista.body as Buffer).metadata()).toMatchObject({ width: 1280, format: 'webp' });
-      const otro = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR], sucursalIds: [sucursalA.id] });
+      const otro = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const cookieOtro = await iniciarSesion(e2e.app, otro);
       await http().get(`/api/v1/archivos/${primera.id}/contenido`).set('Cookie', cookieOtro).expect(404);
 
@@ -441,27 +435,18 @@ describe('Temas y materiales', () => {
   });
 
   describe('Acceso', () => {
-    it('otro administrador no ve el contenido ni los archivos; con solo "Asignar cursos" se consulta pero no se edita', async () => {
+    it('otro administrador no ve el contenido ni los archivos', async () => {
       const { cookie, cursoId, sucursalA } = await creadorConCurso();
       const tema = await crearTema(cookie, cursoId);
       const material = await crearMaterialPdf(cookie, tema.id);
 
-      const otro = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.CURSOS_GESTIONAR], sucursalIds: [sucursalA.id] });
+      const otro = await crearAdministrador(e2e.dataSource, { sucursalIds: [sucursalA.id] });
       const cookieOtro = await iniciarSesion(e2e.app, otro);
       await http().get(`/api/v1/cursos/${cursoId}/temas`).set('Cookie', cookieOtro).expect(404);
       await http().post(`/api/v1/cursos/${cursoId}/temas`).set('Cookie', cookieOtro).send({ titulo: 'Intruso' }).expect(404);
       await http().delete(`/api/v1/materiales/${material.id}`).set('Cookie', cookieOtro).expect(404);
       await http().get(material.archivo.url).set('Cookie', cookieOtro).expect(404);
       await http().get(material.archivo.url).set('Cookie', superCookie).expect(200);
-
-      // Quien lo creo pierde "Gestionar cursos" y conserva "Asignar cursos"
-      await e2e.dataSource.query(`UPDATE usuarios_permisos SET permiso = $1 WHERE permiso = $2 AND usuario_id = (SELECT creado_por FROM cursos WHERE id = $3)`, [
-        PERMISOS.CURSOS_ASIGNAR,
-        PERMISOS.CURSOS_GESTIONAR,
-        cursoId,
-      ]);
-      await http().get(`/api/v1/cursos/${cursoId}/temas`).set('Cookie', cookie).expect(200);
-      await http().post(`/api/v1/cursos/${cursoId}/temas`).set('Cookie', cookie).send({ titulo: 'No' }).expect(403);
     });
   });
 });

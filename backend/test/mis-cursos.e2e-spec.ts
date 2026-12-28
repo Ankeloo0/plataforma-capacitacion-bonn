@@ -146,7 +146,7 @@ describe('Mis cursos del empleado', () => {
     expect((await misCursos(cookie)).data.map((c: { id: string }) => c.id)).toEqual([curso.id]);
     await http().get(`/api/v1/mis-cursos/${curso.id}`).set('Cookie', cookie).expect(200);
     //tomarlo no le da acceso a administrarlo
-    await http().get(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', cookie).expect(403);
+    await http().get(`/api/v1/cursos/${curso.id}/destinos`).set('Cookie', cookie).expect(404);
     expect((await misCursos(superCookie)).data).toEqual([]);
   });
 });
