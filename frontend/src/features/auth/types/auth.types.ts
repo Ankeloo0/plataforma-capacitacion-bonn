@@ -41,7 +41,7 @@ export interface Perfil {
   apellidoMaterno: string | null;
   fotoUrl: string | null;
   ultimoAccesoEn: string | null;
-  //superusuario todos, administrador e instructor sus casillas, empleado ninguno
+  //superusuario todos, administrador e instructor los fijos de su rol, empleado ninguno
   permisos: Permiso[];
   //administrador e instructor: donde operan
   sucursales: SucursalResumen[];

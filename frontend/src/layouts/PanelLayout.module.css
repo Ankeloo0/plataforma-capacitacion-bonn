@@ -547,6 +547,14 @@
   }
 }
 
+/* barras angostas: un nombre o puesto largo se corta antes, para que quepa el menu */
+@media (max-width: 1279px) {
+  .usuarioNombre,
+  .usuarioRol {
+    max-width: 130px;
+  }
+}
+
 @media (max-width: 767px) {
   .usuarioTextos,
   .divisor {

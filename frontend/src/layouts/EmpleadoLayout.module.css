@@ -54,9 +54,15 @@
   outline-offset: 4px;
 }
 
+/* lo unico que cede si no cabe la barra: el menu se desliza dentro de su riel y la pagina no se desborda */
+.navegacion {
+  min-width: 0;
+}
+
 .menu {
   display: flex;
   gap: var(--esp-1);
+  overflow-x: auto;
   margin: 0;
   padding: var(--esp-1);
   border: 1px solid var(--borde-suave);
@@ -102,6 +108,7 @@
 
 .cuenta {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--esp-4);
 }
@@ -119,24 +126,42 @@
   outline: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .barra {
     gap: var(--esp-6);
-    padding: 0 var(--esp-6);
+    padding: 0 var(--esp-8);
   }
 
-  .contenido {
-    padding: var(--esp-8) var(--esp-6) var(--esp-12);
+  .opcion {
+    padding: 0 var(--esp-4);
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
+  .barra {
+    gap: var(--esp-4);
+    padding: 0 var(--esp-6);
+  }
+
+  .cuenta {
+    gap: var(--esp-2);
+  }
+
   .divisor {
     display: none;
   }
 
+  /* entre 640 y 1023 no caben logo, menu y nombre completo: el logo se va, como ya pasaba abajo de 768 */
   .logo {
     display: none;
+  }
+
+  .opcion {
+    padding: 0 var(--esp-3);
+  }
+
+  .contenido {
+    padding: var(--esp-8) var(--esp-6) var(--esp-12);
   }
 }
 
@@ -149,8 +174,6 @@
 
   .menu {
     gap: 0;
-    min-width: 0;
-    overflow-x: auto;
   }
 
   .opcion {
