@@ -23,7 +23,7 @@ export class AprendizajeController {
     summary: 'Mis cursos',
     description:
       'Los cursos publicados que el empleado recibe por algún destino, una sola vez aunque lleguen por varios. ' +
-      'Obligatorios y próximos a vencer primero. Filtros: título, obligatorio, porVencer (con fecha límite que todavía no pasa), enProceso (con avance y sin vencer) y completados (con certificado). ' +
+      'Obligatorios y próximos a vencer primero. Filtros: título, obligatorio, porVencer (vencen en los próximos NOTIF_DIAS_ANTES_VENCER días, 7 por defecto), enProceso (con avance y sin vencer) y completados (con certificado). ' +
       'Cada curso trae su avance de 0 a 100, sus temas completados y su estado: NO_INICIADO, EN_PROCESO, VENCIDO o COMPLETADO.',
   })
   @Get()

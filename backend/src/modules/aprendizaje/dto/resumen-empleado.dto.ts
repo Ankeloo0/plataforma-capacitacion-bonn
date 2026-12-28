@@ -12,7 +12,7 @@ export class ResumenEmpleadoDto {
   enProceso: number;
   vencidos: number;
   completados: number;
-  //con fecha limite que todavia no pasa (el filtro "Por vencer" de sus cursos)
+  //sin completar y con fecha limite en los proximos NOTIF_DIAS_ANTES_VENCER dias (el filtro "Por vencer" de sus cursos)
   porVencer: number;
   //todos sus certificados, tambien de cursos que ya no recibe
   certificados: number;

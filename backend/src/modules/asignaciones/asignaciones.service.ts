@@ -22,6 +22,7 @@ import type { Cobertura } from './personas.sql.js';
 export class AsignacionesService {
   private readonly logger = new Logger(AsignacionesService.name);
   private readonly zonaHoraria: string;
+  private readonly diasAntesDeVencer: number;
 
   constructor(
     private readonly asignacionesRepository: AsignacionesRepository,
@@ -31,6 +32,8 @@ export class AsignacionesService {
     config: ConfigService,
   ) {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
+    //la misma ventana que el aviso de curso por vencer
+    this.diasAntesDeVencer = config.get<number>('notificaciones.diasAntesDeVencer', 7);
   }
 
   //todas las vigentes. Se leen antes de abrir la transaccion, para no dejarla esperando a SAB
@@ -87,7 +90,7 @@ export class AsignacionesService {
   }
 
   cursosDeEmpleado(persona: PersonaSab, filtros: FiltroCursosDelEmpleado): Promise<{ cursos: CursoDelEmpleado[]; total: number }> {
-    return this.asignacionesRepository.cursosDeEmpleado(persona, filtros, this.zonaHoraria);
+    return this.asignacionesRepository.cursosDeEmpleado(persona, filtros, this.zonaHoraria, this.diasAntesDeVencer);
   }
 
   async recibeCurso(persona: PersonaSab, cursoId: string): Promise<boolean> {

@@ -95,7 +95,9 @@ describe('Mis cursos del empleado', () => {
     const todos = { tipo: 'TODOS' };
     const obligatorio = await cursoPublicado(todos, { obligatorio: true, titulo: 'Obligatorio sin fecha' });
     const vencido = await cursoPublicado(todos, { obligatorio: true, fechaLimite: await hoyMas(-3), titulo: 'Obligatorio vencido' });
-    const porVencer = await cursoPublicado(todos, { fechaLimite: await hoyMas(10), titulo: 'Opcional con fecha' });
+    const porVencer = await cursoPublicado(todos, { fechaLimite: await hoyMas(5), titulo: 'Opcional con fecha' });
+    //vence mucho despues de NOTIF_DIAS_ANTES_VENCER (7 por defecto): no esta por vencer
+    const lejano = await cursoPublicado(todos, { fechaLimite: await hoyMas(400), titulo: 'Lejano' });
     await http()
       .post(`/api/v1/cursos/${porVencer.id}/destinos`)
       .set('Cookie', superCookie)
@@ -105,11 +107,12 @@ describe('Mis cursos del empleado', () => {
     const cookie = await iniciarSesion(e2e.app, empleado);
 
     const lista = await misCursos(cookie);
-    expect(lista.data.map((c: { id: string }) => c.id)).toEqual([vencido.id, obligatorio.id, porVencer.id]);
+    expect(lista.data.map((c: { id: string }) => c.id)).toEqual([vencido.id, obligatorio.id, porVencer.id, lejano.id]);
     expect(lista.data[0].estado).toBe('VENCIDO');
 
     expect((await misCursos(cookie, { obligatorio: 'true' })).data.map((c: { id: string }) => c.id)).toEqual([vencido.id, obligatorio.id]);
     expect((await misCursos(cookie, { porVencer: 'true' })).data.map((c: { id: string }) => c.id)).toEqual([porVencer.id]);
+    expect((await http().get('/api/v1/mis-cursos/resumen').set('Cookie', cookie).expect(200)).body.porVencer).toBe(1);
     expect((await misCursos(cookie, { search: 'opcional' })).data.map((c: { id: string }) => c.id)).toEqual([porVencer.id]);
   });
 

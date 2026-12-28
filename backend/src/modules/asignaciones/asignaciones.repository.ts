@@ -181,6 +181,7 @@ export class AsignacionesRepository {
     persona: PersonaSab,
     filtros: FiltroCursosDelEmpleado,
     zonaHoraria: string,
+    diasAntesDeVencer: number,
   ): Promise<{ cursos: CursoDelEmpleado[]; total: number }> {
     const params: unknown[] = [personasComoJson([persona]), zonaHoraria];
     let donde = 'true';
@@ -193,7 +194,10 @@ export class AsignacionesRepository {
       donde += ` AND c.titulo ILIKE $${params.length}`;
     }
     if (filtros.obligatorio) donde += ' AND c.es_obligatorio';
-    if (filtros.porVencer) donde += ` AND v.fecha_limite >= hoy.dia AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)`;
+    if (filtros.porVencer) {
+      params.push(diasAntesDeVencer);
+      donde += ` AND v.fecha_limite BETWEEN hoy.dia AND hoy.dia + $${params.length}::int AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)`;
+    }
     if (filtros.completados) donde += ` AND EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)`;
     if (filtros.pendientes) donde += ` AND NOT EXISTS (SELECT 1 FROM certificados ce WHERE ce.empleado_id = v.usuario_id AND ce.curso_id = v.curso_id)`;
     if (filtros.enProceso) {

@@ -31,6 +31,7 @@ const SIN_AVANCE: ConteoAvance = { materiales: 0, completados: 0, evaluaciones: 
 @Injectable()
 export class AprendizajeService {
   private readonly zonaHoraria: string;
+  private readonly diasAntesDeVencer: number;
 
   constructor(
     private readonly aprendizajeRepository: AprendizajeRepository,
@@ -39,6 +40,8 @@ export class AprendizajeService {
     config: ConfigService,
   ) {
     this.zonaHoraria = config.get<string>('zonaHoraria', ZONA_HORARIA_PREDETERMINADA);
+    //la misma ventana que el aviso de curso por vencer
+    this.diasAntesDeVencer = config.get<number>('notificaciones.diasAntesDeVencer', 7);
   }
 
   miResumen(actor: UsuarioSesion): Promise<ResumenEmpleadoDto> {
@@ -47,7 +50,7 @@ export class AprendizajeService {
 
   //quien lo pide ya comprobo que la persona esta en su alcance
   resumenDe(empleadoId: string, persona: PersonaSab): Promise<ResumenEmpleadoDto> {
-    return this.aprendizajeRepository.resumen(empleadoId, persona, this.zonaHoraria);
+    return this.aprendizajeRepository.resumen(empleadoId, persona, this.zonaHoraria, this.diasAntesDeVencer);
   }
 
   async misCursos(filtros: QueryMisCursosDto, actor: UsuarioSesion): Promise<PaginatedResponseDto<MiCursoResponseDto>> {
