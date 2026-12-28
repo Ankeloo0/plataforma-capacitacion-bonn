@@ -14,6 +14,7 @@ import { MenuAcciones } from '../../../components/ui/MenuAcciones';
 import styles from '../../../components/ui/Pagina.module.css';
 import { Paginacion } from '../../../components/ui/Paginacion';
 import { Select } from '../../../components/ui/Select';
+import { SelectorBusqueda } from '../../../components/ui/SelectorBusqueda';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Tabla } from '../../../components/ui/Tabla';
 import { clasesTabla } from '../../../components/ui/tabla.clases';
@@ -105,21 +106,21 @@ export function EmpleadosPage() {
         total={pagina?.meta.total}
       >
         <CampoBusqueda etiqueta="Buscar empleados" placeholder="Buscar por nombre o número" valor={filtros.search} alBuscar={buscar} />
-        <Select
+        <SelectorBusqueda
           etiqueta="Área"
           className={styles.filtroLista}
           textoVacio="Todas las áreas"
           opciones={(areas.datos ?? []).filter((a) => a.activo).map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
           value={filtros.areaId}
-          onChange={(e) => cambiarFiltros({ areaId: e.target.value })}
+          onChange={(valor) => cambiarFiltros({ areaId: valor })}
         />
-        <Select
+        <SelectorBusqueda
           etiqueta="Puesto"
           className={styles.filtroLista}
           textoVacio="Todos los puestos"
           opciones={(puestos.datos ?? []).filter((p) => p.activo).map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
           value={filtros.puestoId}
-          onChange={(e) => cambiarFiltros({ puestoId: e.target.value })}
+          onChange={(valor) => cambiarFiltros({ puestoId: valor })}
         />
         <Select
           etiqueta="Rol"

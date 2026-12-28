@@ -1,5 +1,5 @@
 import pagina from '../../../components/ui/Pagina.module.css';
-import { Select } from '../../../components/ui/Select';
+import { SelectorBusqueda } from '../../../components/ui/SelectorBusqueda';
 import type { FiltrosDashboard as Filtros, OpcionesDashboard } from '../types/dashboard.types';
 import styles from './FiltrosDashboard.module.css';
 
@@ -16,29 +16,29 @@ export function FiltrosDashboard({ filtros, opciones, alCambiar }: FiltrosDashbo
 
   return (
     <div className={styles.filtros}>
-      <Select
+      <SelectorBusqueda
         etiqueta="Área"
         className={`${pagina.filtroLista} ${styles.campo}`}
         textoVacio="Todas las áreas"
         opciones={(opciones?.areas ?? []).map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
         value={filtros.areaId}
-        onChange={(e) => alCambiar({ areaId: e.target.value, puestoId: '' })}
+        onChange={(valor) => alCambiar({ areaId: valor, puestoId: '' })}
       />
-      <Select
+      <SelectorBusqueda
         etiqueta="Puesto"
         className={`${pagina.filtroLista} ${styles.campo}`}
         textoVacio="Todos los puestos"
         opciones={puestos.map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
         value={filtros.puestoId}
-        onChange={(e) => alCambiar({ puestoId: e.target.value })}
+        onChange={(valor) => alCambiar({ puestoId: valor })}
       />
-      <Select
+      <SelectorBusqueda
         etiqueta="Curso"
         className={`${pagina.filtroLista} ${styles.campoAncho}`}
         textoVacio="Todos los cursos"
         opciones={(opciones?.cursos ?? []).map((c) => ({ valor: c.id, etiqueta: c.titulo }))}
         value={filtros.cursoId}
-        onChange={(e) => alCambiar({ cursoId: e.target.value })}
+        onChange={(valor) => alCambiar({ cursoId: valor })}
       />
     </div>
   );

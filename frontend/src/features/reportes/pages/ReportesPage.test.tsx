@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
+import { elegirOpcion } from '../../../test/selector';
 import { dashboardService } from '../../dashboard/services/dashboard.service';
 import { useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
 import { reportesService } from '../services/reportes.service';
@@ -34,8 +35,7 @@ describe('Reportes', () => {
     abrir();
     expect(await screen.findAllByRole('radio')).toHaveLength(9);
     expect(screen.getByText('Grupo Centro')).toBeInTheDocument();
-    await screen.findByRole('option', { name: 'Servicio' });
-    fireEvent.change(screen.getByLabelText('Área'), { target: { value: '31' } });
+    await elegirOpcion(screen.getByLabelText('Área'), 'Servicio');
     fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF' }));
     await waitFor(() =>
       expect(descargar).toHaveBeenCalledWith(

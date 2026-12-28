@@ -1,0 +1,48 @@
+.selector input {
+  text-overflow: ellipsis;
+}
+
+/* la lista se abre debajo del campo, encima del contenido */
+.opciones {
+  position: absolute;
+  top: calc(100% + var(--esp-1));
+  right: 0;
+  left: 0;
+  z-index: 30;
+  max-height: 280px;
+  margin: 0;
+  padding: var(--esp-1);
+  overflow-y: auto;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-md);
+  background: var(--fondo);
+  box-shadow: 0 8px 24px rgb(15 31 61 / 0.12), 0 2px 6px rgb(15 31 61 / 0.08);
+  list-style: none;
+}
+
+.opcion {
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--radio-sm);
+  color: var(--texto);
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.activa {
+  background: var(--gris-100);
+}
+
+.opcion[aria-selected='true'] {
+  color: var(--color-marca);
+  font-weight: 600;
+}
+
+/* "Todos los puestos": se distingue de los puestos de verdad */
+.vacia {
+  color: var(--texto-secundario);
+}
+
+.sinResultados {
+  padding: var(--esp-2) var(--esp-3);
+  color: var(--texto-secundario);
+}

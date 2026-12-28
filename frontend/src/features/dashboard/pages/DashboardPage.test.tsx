@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { conSesion } from '../../../test/sesion';
+import { elegirOpcion } from '../../../test/selector';
 import { TODAS, useSeleccionStore } from '../../selector-sucursales/stores/seleccion.store';
 import { dashboardService } from '../services/dashboard.service';
 import type { FilaDesglose, ResumenDashboard } from '../types/dashboard.types';
@@ -182,7 +183,7 @@ describe('Dashboard', () => {
     );
     expect(await screen.findByLabelText('Desde')).toHaveValue('2026-03-01');
 
-    fireEvent.change(screen.getByLabelText('Curso'), { target: { value: 'c1' } });
+    await elegirOpcion(screen.getByLabelText('Curso'), 'Seguridad');
     await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ cursoId: 'c1', areaId: '31' })));
   });
   it('los cursos siguen al área y al puesto, y un curso que ya no corresponde se quita del filtro', async () => {
@@ -195,10 +196,10 @@ describe('Dashboard', () => {
     abrir('/?cursoId=c1');
     await waitFor(() => expect(dashboardService.resumen).toHaveBeenCalledWith(expect.objectContaining({ cursoId: 'c1' })));
 
-    fireEvent.change(await screen.findByLabelText('Área'), { target: { value: '31' } });
+    await elegirOpcion(await screen.findByLabelText('Área'), 'Servicio');
     await waitFor(() => expect(opciones).toHaveBeenLastCalledWith(expect.anything(), { areaId: '31', puestoId: '' }));
     await waitFor(() => expect(dashboardService.resumen).toHaveBeenLastCalledWith(expect.objectContaining({ areaId: '31', cursoId: '' })));
-    expect(screen.getByLabelText('Curso')).toHaveValue('');
+    expect(screen.getByLabelText('Curso')).toHaveValue('Todos los cursos');
   });
 
   it('desglose: bajar un nivel cambia el selector de arriba y las migas permiten subir', async () => {
