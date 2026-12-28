@@ -2,7 +2,7 @@
 
 Plataforma web de cursos para el personal de las agencias del grupo. Las personas, empresas, marcas, sucursales, áreas y puestos se leen en vivo de SAB, el sistema de la empresa (MySQL). Los cursos, el avance, las evaluaciones, los certificados y los permisos viven en PostgreSQL.
 
-- Qué incluye y cómo correrla en desarrollo: `README.md`.
+- Qué incluye y cómo correrla en desarrollo, con Docker o sin él: `README.md`.
 - Cómo instalarla en el servidor de la empresa, paso a paso: `docs/INSTALACION.md`. Empieza por su lista de pasos de integración.
 
 ## Estructura
@@ -28,7 +28,7 @@ docs/                    guía de instalación
 
 ```bash
 cd backend && npm test && npm run lint     # unitarias y lint
-cd backend && npm run test:e2e             # e2e: necesita los servicios db y sab de infra/dev encendidos
+cd backend && npm run test:e2e             # e2e: necesita PostgreSQL y la SAB simulada (con Docker, los servicios db y sab de infra/dev)
 cd frontend && npm test && npm run lint && npm run build
 docker compose -f infra/dev/docker-compose.yml exec api npm run migration:run
 ```
