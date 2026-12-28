@@ -113,11 +113,13 @@ describe('Lecturas de SAB', () => {
     });
   });
 
-  //las dos formas de comprobarla dan lo mismo: con la columna y con la funcion de 04-funcion-password.sh
+  //las dos formas de comprobarla dan lo mismo: con la columna y con la funcion de 04-funcion-password.sh,
+  //que va dentro de la base de SAB, se llame como se llame
+  const funcionPassword = `${process.env.SAB_DB_NAME}.validar_password`;
   const conFuncion = () =>
     new SabRepository(
       e2e.app.get(SabService),
-      new ConfigService({ sab: { aplicacion: 'PlataformaCapacitacion', columnaPassword: 'passUsuario', funcionPassword: 'sab.validar_password' } }),
+      new ConfigService({ sab: { aplicacion: 'PlataformaCapacitacion', columnaPassword: 'passUsuario', funcionPassword } }),
     );
   describe.each([
     ['con la columna', () => sab],
