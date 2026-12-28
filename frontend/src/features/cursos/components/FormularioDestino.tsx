@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Button } from '../../../components/ui/Button';
@@ -8,6 +8,7 @@ import { CampoBusqueda } from '../../../components/ui/CampoBusqueda';
 import formulario from '../../../components/ui/Formulario.module.css';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
+import { SelectorBusqueda } from '../../../components/ui/SelectorBusqueda';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { useConsulta } from '../../../hooks/useConsulta';
 import type { ApiError } from '../../../services/api/client';
@@ -204,13 +205,19 @@ export function FormularioDestino({
         />
       )}
       {tipo === 'SUCURSAL' && (
-        <Select
-          etiqueta="Sucursal"
-          required
-          textoVacio={sucursales.datos ? 'Elige una sucursal' : 'Cargando sucursales…'}
-          opciones={(sucursales.datos ?? []).map((s) => ({ valor: String(s.id), etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
-          error={errors.sucursalId?.message}
-          {...register('sucursalId')}
+        <Controller
+          control={control}
+          name="sucursalId"
+          render={({ field }) => (
+            <SelectorBusqueda
+              {...field}
+              etiqueta="Sucursal"
+              required
+              placeholder={sucursales.datos ? 'Elige una sucursal' : 'Cargando sucursales…'}
+              opciones={(sucursales.datos ?? []).map((s) => ({ valor: String(s.id), etiqueta: `${s.nombre} · ${s.empresa.nombre}` }))}
+              error={errors.sucursalId?.message}
+            />
+          )}
         />
       )}
       {tipo === 'EMPLEADO' && (
@@ -231,23 +238,35 @@ export function FormularioDestino({
         <div className={formulario.grupo}>
           <Select etiqueta="Hasta" opciones={OPCIONES_FILTRO} {...register('filtro')} />
           {filtro === 'area' && (
-            <Select
-              etiqueta="Área"
-              required
-              textoVacio="Elige un área"
-              opciones={(areas.datos ?? []).map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
-              error={errors.areaId?.message}
-              {...register('areaId')}
+            <Controller
+              control={control}
+              name="areaId"
+              render={({ field }) => (
+                <SelectorBusqueda
+                  {...field}
+                  etiqueta="Área"
+                  required
+                  placeholder="Elige un área"
+                  opciones={(areas.datos ?? []).map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
+                  error={errors.areaId?.message}
+                />
+              )}
             />
           )}
           {filtro === 'puesto' && (
-            <Select
-              etiqueta="Puesto"
-              required
-              textoVacio="Elige un puesto"
-              opciones={(puestos.datos ?? []).map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
-              error={errors.puestoId?.message}
-              {...register('puestoId')}
+            <Controller
+              control={control}
+              name="puestoId"
+              render={({ field }) => (
+                <SelectorBusqueda
+                  {...field}
+                  etiqueta="Puesto"
+                  required
+                  placeholder="Elige un puesto"
+                  opciones={(puestos.datos ?? []).map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
+                  error={errors.puestoId?.message}
+                />
+              )}
             />
           )}
         </div>

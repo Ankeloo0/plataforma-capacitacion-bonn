@@ -6,6 +6,7 @@ import { EncabezadoPagina } from '../../../components/ui/EncabezadoPagina';
 import { Input } from '../../../components/ui/Input';
 import { Paginacion } from '../../../components/ui/Paginacion';
 import { Select } from '../../../components/ui/Select';
+import { SelectorBusqueda } from '../../../components/ui/SelectorBusqueda';
 import { Tarjeta } from '../../../components/ui/Tarjeta';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import { useConsulta } from '../../../hooks/useConsulta';
@@ -187,30 +188,30 @@ export function ReportesPage() {
             )}
 
             {usa('area') && (
-              <Select
+              <SelectorBusqueda
                 etiqueta="Área"
                 textoVacio="Todas las áreas"
                 opciones={areas.map((a) => ({ valor: String(a.id), etiqueta: a.nombre }))}
                 value={filtros.areaId}
-                onChange={(e) => cambiar({ areaId: e.target.value, puestoId: '', cursoId: '' })}
+                onChange={(valor) => cambiar({ areaId: valor, puestoId: '', cursoId: '' })}
               />
             )}
             {usa('puesto') && (
-              <Select
+              <SelectorBusqueda
                 etiqueta="Puesto"
                 textoVacio="Todos los puestos"
                 opciones={puestos.map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))}
                 value={filtros.puestoId}
-                onChange={(e) => cambiar({ puestoId: e.target.value, cursoId: '' })}
+                onChange={(valor) => cambiar({ puestoId: valor, cursoId: '' })}
               />
             )}
             {usa('curso') && (
-              <Select
+              <SelectorBusqueda
                 etiqueta="Curso"
                 textoVacio="Todos los cursos"
                 opciones={cursos.map((c) => ({ valor: c.id, etiqueta: c.titulo }))}
                 value={cursoId}
-                onChange={(e) => cambiar({ cursoId: e.target.value })}
+                onChange={(valor) => cambiar({ cursoId: valor })}
               />
             )}
 

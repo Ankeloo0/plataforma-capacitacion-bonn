@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { useToastStore } from '../../../components/ui/toast.store';
 import { conSesion } from '../../../test/sesion';
+import { elegirOpcion, opcionesDe } from '../../../test/selector';
 import { contenidoService } from '../services/contenido.service';
 import { catalogoSabService } from '../../catalogo/services/catalogo-sab.service';
 import { alcanceService } from '../../selector-sucursales/services/alcance.service';
@@ -624,8 +625,9 @@ describe('Editor de contenido del curso', () => {
       fireEvent.change(marca, { target: { value: '21' } });
       fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: 'puesto' } });
       const puesto = await screen.findByLabelText(/^Puesto/);
-      expect(within(puesto).getAllByRole('option').map((o) => o.textContent)).toEqual(['Elige un puesto', 'Asesor de servicio']);
-      fireEvent.change(puesto, { target: { value: '41' } });
+      expect(puesto).toHaveAttribute('placeholder', 'Elige un puesto');
+      expect(opcionesDe(puesto)).toEqual(['Asesor de servicio']);
+      await elegirOpcion(puesto, 'Asesor de servicio');
       fireEvent.change(screen.getByLabelText('Días para completarlo'), { target: { value: '30' } });
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar destino' }));
 
