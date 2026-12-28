@@ -32,8 +32,8 @@ class PruebaController {
     await this.dataSource.query(insertar);
   }
 
-  @Roles(ROLES.ADMIN)
-  @RequierePermiso(PERMISOS.REPORTES_VER)
+  @Roles(ROLES.ADMIN, ROLES.INSTRUCTOR)
+  @RequierePermiso(PERMISOS.MARCAS_GESTIONAR)
   @Get('solo-admin')
   soloAdmin() {
     return 'nunca llega sin sesión';
@@ -92,15 +92,16 @@ describe('Piezas comunes a través de HTTP', () => {
   it('no deja abierta una ruta que olvidó declarar @Roles', async () => {
     await http().get('/api/v1/prueba/sin-roles').expect(401);
 
-    const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.REPORTES_VER] });
+    const admin = await crearAdministrador(e2e.dataSource);
     const cookie = await iniciarSesion(e2e.app, admin);
     await http().get('/api/v1/prueba/sin-roles').set('Cookie', cookie).expect(403);
     await http().get('/api/v1/prueba/solo-admin').set('Cookie', cookie).expect(200);
   });
 
   it('exige el permiso declarado y no deja abierta una ruta de administrador sin permisos declarados (PermisosGuard)', async () => {
-    const sinPermisos = await crearAdministrador(e2e.dataSource);
-    const conTodo = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.REPORTES_VER, PERMISOS.MARCAS_GESTIONAR] });
+    //el instructor no tiene "Gestionar marcas"
+    const sinPermisos = await crearAdministrador(e2e.dataSource, { rol: ROLES.INSTRUCTOR });
+    const conTodo = await crearAdministrador(e2e.dataSource);
     const cookieSin = await iniciarSesion(e2e.app, sinPermisos);
     const cookieCon = await iniciarSesion(e2e.app, conTodo);
 

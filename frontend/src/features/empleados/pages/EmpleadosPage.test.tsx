@@ -34,7 +34,6 @@ function abrir(ruta: string) {
     [
       { path: '/empleados', element: <EmpleadosPage /> },
       { path: '/empleados/:id', element: <EmpleadoPage /> },
-      { path: '/empleados/:id/permisos', element: <p>Pantalla de permisos</p> },
     ],
     { initialEntries: [ruta] },
   );
@@ -232,7 +231,7 @@ describe('Empleados', () => {
     expect(within(fila).getByText('Sin puesto en SAB')).toBeInTheDocument();
   });
 
-  it('el superusuario abre los permisos de un administrador desde el listado y desde la ficha', async () => {
+  it('los permisos salen del rol: el listado no ofrece marcarlos', async () => {
     conSesion({ rol: 'SUPERUSUARIO' });
     catalogos();
     vi.spyOn(empleadosService, 'listar').mockResolvedValue(pagina([empleado({ rol: 'ADMIN' })]));
@@ -241,13 +240,12 @@ describe('Empleados', () => {
     const fila = (await screen.findByRole('link', { name: 'Ana Ruiz' })).closest('tr')!;
     expect(within(fila).getByText(/Administrador/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Acciones de Ana Ruiz' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Permisos' }));
-    expect(await screen.findByText('Pantalla de permisos')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Permisos' })).not.toBeInTheDocument();
   });
 
-  it('no ofrece permisos a un empleado sin rol ni a quien no es superusuario', async () => {
+  it('la ficha de un administrador tampoco ofrece marcar permisos', async () => {
     conSesion({ rol: 'SUPERUSUARIO' });
-    vi.spyOn(empleadosService, 'obtener').mockResolvedValue(empleado());
+    vi.spyOn(empleadosService, 'obtener').mockResolvedValue(empleado({ rol: 'ADMIN' }));
     abrir('/empleados/501');
     expect(await screen.findByRole('heading', { name: 'Ana Ruiz' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Permisos' })).not.toBeInTheDocument();

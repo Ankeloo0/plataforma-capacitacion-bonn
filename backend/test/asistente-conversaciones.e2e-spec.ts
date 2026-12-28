@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, crearCurso, crearDosSucursales, crearEmpleado, obtenerSuperusuario, SUCURSALES, type UsuarioCreado } from './e2e/fabricas.js';
@@ -117,8 +116,8 @@ describe('Conversaciones con el asistente', () => {
     }
   });
 
-  it('el administrador consulta lo que llega a sus sucursales y lo que creó, con su permiso', async () => {
-    const admin = await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.ASISTENTE_USAR], sucursalIds: [escenario.sucursalA.id] });
+  it('el administrador consulta lo que llega a sus sucursales y lo que creó; el superusuario no usa el asistente', async () => {
+    const admin = await crearAdministrador(e2e.dataSource, { sucursalIds: [escenario.sucursalA.id] });
     const adminCookie = await iniciarSesion(e2e.app, admin);
     await crearCursoCon({ titulo: 'Llega', sucursalId: escenario.sucursalA.id });
     await crearCursoCon({ titulo: 'Creado', creadoPor: admin.id, estado: 'BORRADOR' });
@@ -128,8 +127,6 @@ describe('Conversaciones con el asistente', () => {
     expect(enviado()).toContain('Clave Creado');
     expect(enviado()).not.toContain('Ajeno');
 
-    const sinPermiso = await iniciarSesion(e2e.app, await crearAdministrador(e2e.dataSource));
-    await preguntar('hola', sinPermiso).expect(403);
     await preguntar('hola', superCookie).expect(403);
   });
 
@@ -161,7 +158,7 @@ describe('Conversaciones con el asistente', () => {
     const deOtraMarca = await iniciarSesion(e2e.app, await crearEmpleado(e2e.dataSource, { sucursalId: SUCURSALES.byd.id }));
     const admin = await iniciarSesion(
       e2e.app,
-      await crearAdministrador(e2e.dataSource, { permisos: [PERMISOS.ASISTENTE_USAR], sucursalIds: [escenario.sucursalA.id] }),
+      await crearAdministrador(e2e.dataSource, { sucursalIds: [escenario.sucursalA.id] }),
     );
     const { id: superId } = await obtenerSuperusuario(e2e.dataSource);
     const guardarInstrucciones = (instrucciones: string) =>

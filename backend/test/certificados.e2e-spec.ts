@@ -274,7 +274,7 @@ describe('Certificados', () => {
   });
 
   it('alcance: fuera de sus sucursales no lo ve ni lo descarga; responde 404 y no revela que existe', async () => {
-    const { finalId, cookie, adminA, adminB, sucursalB, sucursalA } = await escenario();
+    const { finalId, cookie, adminA, adminB, sucursalA } = await escenario();
     const { certificado } = await aprobar(cookie, finalId);
     const pdf = (c: string) => http().get(`/api/v1/certificados/${certificado.id}/pdf`).set('Cookie', c);
 
@@ -288,9 +288,6 @@ describe('Certificados', () => {
     await pdf(otroEmpleado).expect(404);
     await buscar(otroEmpleado).expect(403);
 
-    const sinPermiso = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos: [], sucursalIds: [sucursalA.id, sucursalB.id] }));
-    await buscar(sinPermiso).expect(403);
-    await pdf(sinPermiso).expect(404);
     await http().get(`/api/v1/certificados/${certificado.id}/pdf`).expect(401);
   });
 
@@ -311,7 +308,7 @@ describe('Certificados', () => {
   it('tras un traslado lo ve quien administra la sucursal nueva', async () => {
     const { finalId, cookie, adminA, empleado } = await escenario();
     const { certificado } = await aprobar(cookie, finalId);
-    const adminNueva = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos: ['CERTIFICADOS_VER'], sucursalIds: [2] }));
+    const adminNueva = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { sucursalIds: [2] }));
     const cookieA = await iniciarSesion(e2e.app, adminA);
     cambiarEnSab(empleado, { idSucursal: 2, sucursal: 'Volkswagen Plaza Bonn' });
     expect((await buscar(cookieA).expect(200)).body.meta.total).toBe(0);

@@ -431,14 +431,11 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
       expect(segunda.data.map((i: { id: string }) => i.id)).toEqual([data[2].id]);
     });
 
-    it('con "Ver empleados" y en su alcance; si no, 403 o 404', async () => {
+    it('en su alcance; si no, 404, y un empleado 403', async () => {
       const { cookie, empleado, adminB } = await escenario();
-      const sucursalId = 1;
-      const con = async (permisos: ('EMPLEADOS_VER' | 'INTENTOS_OTORGAR')[]) =>
-        iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos, sucursalIds: [sucursalId] }));
+      const admin = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { sucursalIds: [1] }));
 
-      await historial(await con(['EMPLEADOS_VER']), empleado.sabUsuarioId).expect(200);
-      await historial(await con(['INTENTOS_OTORGAR']), empleado.sabUsuarioId).expect(403);
+      await historial(admin, empleado.sabUsuarioId).expect(200);
       await historial(await iniciarSesion(e2e.app, adminB), empleado.sabUsuarioId).expect(404);
       await historial(cookie, empleado.sabUsuarioId).expect(403);
     });
@@ -454,16 +451,14 @@ describe('Presentar evaluaciones e intentos adicionales', () => {
     const otorgar = (cookie: string, evaluacionId: string, sabUsuarioId: number, cantidad = 1) =>
       http().post(`/api/v1/evaluaciones/${evaluacionId}/intentos-adicionales`).set('Cookie', cookie).send({ sabUsuarioId, cantidad });
 
-    it('un empleado fuera del alcance responde 404, y sin el permiso 403', async () => {
-      const { evaluacionTema, empleado, adminB } = await agotada();
+    it('un empleado fuera del alcance responde 404, y para un empleado 403', async () => {
+      const { evaluacionTema, empleado, adminB, cookie } = await agotada();
       const fuera = await iniciarSesion(e2e.app, adminB);
       expect((await otorgar(fuera, evaluacionTema, empleado.sabUsuarioId).expect(404)).body.code).toBe('EMPLEADO_NO_ENCONTRADO');
       await http().get(`/api/v1/empleados/${empleado.sabUsuarioId}/evaluaciones-agotadas`).set('Cookie', fuera).expect(404);
 
-      const sucursalId = 1;
-      const sinPermiso = await iniciarSesion(e2e.app, await crearAdministrador(ds(), { permisos: ['EMPLEADOS_VER'], sucursalIds: [sucursalId] }));
-      await otorgar(sinPermiso, evaluacionTema, empleado.sabUsuarioId).expect(403);
-      await http().get(`/api/v1/empleados/${empleado.sabUsuarioId}/evaluaciones-agotadas`).set('Cookie', sinPermiso).expect(403);
+      await otorgar(cookie, evaluacionTema, empleado.sabUsuarioId).expect(403);
+      await http().get(`/api/v1/empleados/${empleado.sabUsuarioId}/evaluaciones-agotadas`).set('Cookie', cookie).expect(403);
     });
 
     it('el superusuario otorga en cualquier sucursal', async () => {

@@ -12,7 +12,7 @@ export const TODOS_LOS_ROLES: Rol[] = [ROLES.SUPERUSUARIO, ROLES.ADMIN, ROLES.IN
 
 export type RolConPermisos = typeof ROLES.ADMIN | typeof ROLES.INSTRUCTOR;
 
-//operan con los permisos que les marca el superusuario y las sucursales que tienen en SAB
+//operan con los permisos fijos de su rol y las sucursales que tienen en SAB
 export const ROLES_CON_PERMISOS: RolConPermisos[] = [ROLES.ADMIN, ROLES.INSTRUCTOR];
 
 export function usaPermisos(rol: Rol): rol is RolConPermisos {

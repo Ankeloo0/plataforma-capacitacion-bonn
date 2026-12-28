@@ -1,6 +1,6 @@
 # Plataforma de capacitación de Grupo Bonn
 
-Plataforma web de cursos para el personal de las agencias del grupo. Las personas, empresas, marcas, sucursales, áreas y puestos se leen en vivo de SAB, el sistema de la empresa (MySQL). Los cursos, el avance, las evaluaciones, los certificados y los permisos viven en PostgreSQL.
+Plataforma web de cursos para el personal de las agencias del grupo. Las personas, empresas, marcas, sucursales, áreas y puestos se leen en vivo de SAB, el sistema de la empresa (MySQL). Los cursos, el avance, las evaluaciones y los certificados viven en PostgreSQL.
 
 - Qué incluye y cómo correrla en desarrollo, con Docker o sin él: `README.md`.
 - Cómo instalarla en el servidor de la empresa, paso a paso: `docs/INSTALACION.md`. Empieza por su lista de pasos de integración.
@@ -48,7 +48,7 @@ Las e2e usan su propia base, `<DB_NAME>_test`, que se borra en cada corrida; no 
 - Roles: `SUPERUSUARIO`, `ADMIN`, `INSTRUCTOR` y `EMPLEADO`. Todos toman los cursos que les llegan.
 - Superusuario es quien tiene `tb_user.superusuario = 1` en SAB; puede haber varios. Se lee junto con la persona en cada petición y manda aunque también tenga rol de administrador o instructor.
 - El rol de administrador o instructor y sus sucursales salen de SAB (`tbl_permisos_especiales` y `tbl_permisos_sucursal`, aplicación `SAB_APLICACION`). Sin rol, la persona es empleado. Sin sucursales marcadas, no ve a nadie.
-- Lo que puede hacer cada administrador o instructor lo marca el superusuario en la plataforma (tabla de permisos por persona). El catálogo está en `backend/src/common/constants/permisos.ts`.
+- Lo que puede hacer cada rol es fijo y no se marca por persona: `PERMISOS_ADMIN` (todos) y `PERMISOS_INSTRUCTOR` en `backend/src/common/constants/permisos.ts`. `AlcanceService` los da según el rol que lee de SAB en cada petición.
 - Los guards son globales (`app.module.ts`): `JwtAuthGuard`, `SoloLecturaEntrandoComoGuard`, `RolesGuard` y `PermisosGuard`. Una ruta sin `@Roles`, o de administrador sin `@RequierePermiso` (o `@PermisoNoRequerido`), se rechaza. Las rutas públicas llevan `@Public()`.
 - Toda ruta que recibe el ID de una persona revisa que esté dentro de las sucursales de quien la pide, y responde 404 si no.
 
@@ -79,7 +79,7 @@ Backend:
 1. Carpeta `backend/src/modules/<modulo>/` con `controller -> service -> repository`, `dto/` y `entities/`. Se registra en `app.module.ts`.
 2. Sus tablas, con una migración nueva. Si guarda algo de SAB, solo el ID; los datos se leen en vivo con `sab.repository.ts`.
 3. Cada ruta lleva `@Roles(...)`. Si la usa un administrador o instructor, también `@RequierePermiso(...)`; sin esto se rechaza.
-4. Un permiso nuevo va en `PERMISOS` y en `CATALOGO_PERMISOS` (`common/constants/permisos.ts`), con su descripción y alcance. También en una migración que amplíe el `CHECK` de `usuarios_permisos` y en el tipo `Permiso` de `frontend/src/features/auth/types/auth.types.ts`. Si el instructor lo puede tener, también en `PERMISOS_INSTRUCTOR`.
+4. Un permiso nuevo va en `PERMISOS` (`common/constants/permisos.ts`) y en el tipo `Permiso` de `frontend/src/features/auth/types/auth.types.ts`. El administrador lo recibe solo; si el instructor también debe tenerlo, se agrega a `PERMISOS_INSTRUCTOR`. No necesita migración.
 5. Lo que toque datos de personas o sucursales se filtra por el alcance de quien pide, con `AlcanceService` (`modules/usuarios/alcance.service.ts`).
 6. Un listado que puede crecer se pagina: la consulta extiende `PaginationQueryDto` y responde `PaginatedResponseDto.crear(filas, total, consulta)`.
 7. Pruebas e2e en `backend/test/`. Si una ruta admite al instructor, se agrega a `RUTAS_DEL_INSTRUCTOR` en `instructor.e2e-spec.ts`; esa prueba falla a propósito para que no pase sin revisar.

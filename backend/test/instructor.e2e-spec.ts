@@ -2,7 +2,7 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { ModulesContainer } from '@nestjs/core';
 import request from 'supertest';
-import { PERMISOS_INSTRUCTOR, TODOS_LOS_PERMISOS } from '../src/common/constants/permisos.js';
+import { PERMISOS_INSTRUCTOR } from '../src/common/constants/permisos.js';
 import { ROLES } from '../src/common/constants/roles.js';
 import { ROLES_KEY } from '../src/common/decorators/roles.decorator.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
@@ -134,7 +134,6 @@ describe('Rol instructor', () => {
     const ajeno = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalB.id });
     const instructor = await crearAdministrador(e2e.dataSource, {
       rol: ROLES.INSTRUCTOR,
-      permisos: PERMISOS_INSTRUCTOR,
       sucursalIds: [sucursalA.id],
     });
     const cookie = await iniciarSesion(e2e.app, instructor);
@@ -155,7 +154,6 @@ describe('Rol instructor', () => {
     const ajeno = await crearCurso(e2e.dataSource);
     const instructor = await crearAdministrador(e2e.dataSource, {
       rol: ROLES.INSTRUCTOR,
-      permisos: PERMISOS_INSTRUCTOR,
       sucursalIds: [sucursalA.id],
     });
     const cookie = await iniciarSesion(e2e.app, instructor);
@@ -180,7 +178,6 @@ describe('Rol instructor', () => {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
     const instructor = await crearAdministrador(e2e.dataSource, {
       rol: ROLES.INSTRUCTOR,
-      permisos: PERMISOS_INSTRUCTOR,
       sucursalIds: [sucursalA.id],
     });
     const curso = await crearCurso(e2e.dataSource, { creadoPor: instructor.id });
@@ -194,23 +191,21 @@ describe('Rol instructor', () => {
     await http().post(`/api/v1/cursos/${curso.id}/publicar`).set('Cookie', cookie).expect(200);
   });
 
-  it('aunque la base tenga todos los permisos, no administra nada ni entra como empleado', async () => {
+  it('no administra nada ni entra como empleado', async () => {
     const { sucursalA } = await crearDosSucursales(e2e.dataSource);
     const empleado = await crearEmpleado(e2e.dataSource, { sucursalId: sucursalA.id });
     const instructor = await crearAdministrador(e2e.dataSource, {
       rol: ROLES.INSTRUCTOR,
-      permisos: TODOS_LOS_PERMISOS,
       sucursalIds: [sucursalA.id],
     });
     const cookie = await iniciarSesion(e2e.app, instructor);
 
     const me = await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
     expect(me.body.permisos.sort()).toEqual([...PERMISOS_INSTRUCTOR].sort());
-    for (const ruta of ['marcas', 'empresas', 'permisos/catalogo', 'configuracion/asistente']) {
+    for (const ruta of ['marcas', 'empresas', 'configuracion/asistente']) {
       await http().get(`/api/v1/${ruta}`).set('Cookie', cookie).expect(403);
     }
     await http().post(`/api/v1/auth/entrar-como/${empleado.sabUsuarioId}`).set('Cookie', cookie).expect(403);
-    await http().put(`/api/v1/empleados/${instructor.sabUsuarioId}/permisos`).set('Cookie', cookie).send({}).expect(403);
   });
 });
 

@@ -51,13 +51,9 @@ describe('Migraciones: restricciones de la base', () => {
     expect(await empresa(2, 'G')).toBe('23514');
   });
 
-  it('rechaza permisos fuera del catálogo y casillas repetidas', async () => {
-    const { adminA } = await crearDosSucursales(ds);
-    const superusuario = await obtenerSuperusuario(ds);
-    const insertarPermiso = (permiso: string) =>
-      ds.query(`INSERT INTO usuarios_permisos (usuario_id, permiso, creado_por) VALUES ($1, $2, $3)`, [adminA.id, permiso, superusuario.id]);
-    expect(await codigoDeError(insertarPermiso('HACER_TODO'))).toBe('23514');
-    expect(await codigoDeError(insertarPermiso('REPORTES_VER'))).toBe('23505');
+  it('los permisos salen del rol: ya no hay tabla de permisos por persona', async () => {
+    const [{ hay }]: { hay: boolean }[] = await ds.query(`SELECT to_regclass('usuarios_permisos') IS NOT NULL AS hay`);
+    expect(hay).toBe(false);
   });
 
   it('un curso nace con duración 0, exige calificación de 0 a 100 y fecha de publicación si no es borrador', async () => {

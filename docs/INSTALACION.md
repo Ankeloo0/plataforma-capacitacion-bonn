@@ -33,7 +33,6 @@ En orden. Los que dicen **DBA** los hace quien administra el MySQL de SAB; los d
 **En la plataforma**
 
 - [ ] Configurar cada empresa: logotipo, firma, firmante y prefijo del folio (sección 4).
-- [ ] Marcar los permisos de cada administrador e instructor.
 - [ ] Opcional: configurar el asistente. Con Groq u OpenAI se envían datos a ese proveedor; con Ollama no.
 - [ ] Probar el inicio de sesión de un empleado, un instructor y un administrador.
 
@@ -52,7 +51,7 @@ Se levantan tres contenedores:
 
 | Contenedor | Qué hace |
 |---|---|
-| `bonn-prod-db` | PostgreSQL 17 con los datos de la plataforma: cursos, avance, evaluaciones, certificados, permisos. |
+| `bonn-prod-db` | PostgreSQL 17 con los datos de la plataforma: cursos, avance, evaluaciones y certificados. |
 | `bonn-prod-api` | La API. Aplica las migraciones pendientes cada vez que arranca. |
 | `bonn-prod-nginx` | Sirve la aplicación, pasa `/api` a la API y entrega los archivos de los cursos. Es el único que publica un puerto (8200 por omisión). |
 
@@ -99,7 +98,9 @@ Cómo lo lee la plataforma:
 - Todos toman los cursos que les llegan, también los superusuarios.
 - Un administrador o instructor **sin sucursales marcadas no ve ninguna**. Hay que marcarle al menos una.
 - Si tiene los dos roles, cuenta como administrador.
-- El rol solo dice qué tipo de usuario es. Lo que puede hacer cada administrador o instructor lo marca el superusuario en la plataforma, en Empleados → la persona → Permisos.
+- Lo que puede hacer cada uno sale de su rol y no se marca en ningún lado. El cambio de rol en SAB basta:
+  - **Administrador:** todo, dentro de sus sucursales: ver empleados, desbloquear cuentas, entrar como empleado, crear, publicar y asignar cursos, otorgar intentos, ver certificados y reportes, usar el asistente y configurar las marcas.
+  - **Instructor:** cursos y seguimiento, dentro de sus sucursales: ver empleados, crear, publicar y asignar cursos, otorgar intentos, ver certificados y reportes, y usar el asistente. No desbloquea cuentas, no entra como empleado ni configura marcas.
 - Una baja en SAB, un rol desactivado o `superusuario` en `0` tiene efecto en la siguiente acción de esa persona, porque se leen en cada petición.
 
 ### 2.3 Seguridad de las contraseñas
@@ -190,8 +191,7 @@ Las migraciones corren solas al arrancar la API. No hay que crear al superusuari
 Después un superusuario entra en `http://<servidor>:8200` con su empresa, su número de empleado y su contraseña de SAB. Lo primero que conviene configurar:
 
 1. **Empresas:** logotipo, firma, nombre del firmante y prefijo del folio de los certificados.
-2. **Permisos** de cada administrador e instructor.
-3. **Asistente** (opcional): proveedor (Groq, OpenAI u Ollama), modelo y clave. La plataforma funciona sin él.
+2. **Asistente** (opcional): proveedor (Groq, OpenAI u Ollama), modelo y clave. La plataforma funciona sin él.
 
 ## 5. Comprobar la conexión con SAB
 
@@ -292,7 +292,7 @@ Una persona cuenta como vigente si ella, su puesto actual (`fechaFin` vacía) y 
 | `password authentication failed` en la API | Se cambió `DB_PASSWORD` después de crear el volumen de la base (sección 3). |
 | Nadie puede entrar y aparece "SAB no está disponible" | Red, firewall, usuario o contraseña de SAB. `docker compose -f infra/prod/docker-compose.yml logs api` muestra el motivo. |
 | Nadie entra como superusuario | Nadie tiene `tb_user.superusuario = 1`, o al usuario de lectura le falta el permiso sobre esa columna (sección 2.1). La persona además debe estar vigente (sección 11). |
-| Un administrador entra pero no ve nada | No tiene sucursales en `tbl_permisos_sucursal` o el superusuario no le ha marcado permisos. |
+| Un administrador entra pero no ve nada | No tiene sucursales en `tbl_permisos_sucursal`. |
 | La sesión se cierra o no se guarda | Con `COOKIE_SECURE=true` la plataforma tiene que abrirse por HTTPS. |
 | La API aparece `unhealthy` | `docker compose -f infra/prod/docker-compose.yml logs api` |
 

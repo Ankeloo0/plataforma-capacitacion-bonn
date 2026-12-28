@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { TODOS_LOS_PERMISOS } from '../src/common/constants/permisos.js';
 import { crearAppE2e, type AppE2e } from './e2e/app.js';
 import { limpiarBase } from './e2e/base-de-datos.js';
 import { crearAdministrador, obtenerSuperusuario, vigentes } from './e2e/fabricas.js';
@@ -73,7 +72,7 @@ describe('Empresas de SAB y su configuración', () => {
   });
 
   it('un administrador no las ve ni las configura, aunque tenga todos los permisos', async () => {
-    const cookie = await iniciarSesion(e2e.app, await crearAdministrador(e2e.dataSource, { permisos: TODOS_LOS_PERMISOS, sucursalIds: [1] }));
+    const cookie = await iniciarSesion(e2e.app, await crearAdministrador(e2e.dataSource, { sucursalIds: [1] }));
     await http().get('/api/v1/empresas').set('Cookie', cookie).expect(403);
     await http().get('/api/v1/empresas/1').set('Cookie', cookie).expect(403);
     await http().patch('/api/v1/empresas/1').set('Cookie', cookie).send({ prefijoFolio: 'GB' }).expect(403);

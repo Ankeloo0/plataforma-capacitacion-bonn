@@ -1,6 +1,6 @@
-import { BookPlus, ShieldCheck } from 'lucide-react';
+import { BookPlus } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Alerta } from '../../../components/ui/Alerta';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
@@ -16,7 +16,7 @@ import { CertificadosEmpleado } from '../../certificados/components/Certificados
 import { HistorialEvaluaciones } from '../../evaluaciones/components/HistorialEvaluaciones';
 import { EstadoCuenta } from '../components/EstadoCuenta';
 import { GestionEmpleado } from '../components/GestionEmpleado';
-import { accionesDeEmpleado, nombreEmpleado, puedeAsignarCursos, puedeMarcarPermisos, type AccionEmpleado } from '../utils/empleado';
+import { accionesDeEmpleado, nombreEmpleado, puedeAsignarCursos, type AccionEmpleado } from '../utils/empleado';
 import { empleadosService } from '../services/empleados.service';
 import { IntentosAgotados } from '../../evaluaciones/components/IntentosAgotados';
 import { ResumenCapacitacion } from '../components/ResumenCapacitacion';
@@ -26,7 +26,6 @@ import styles from './EmpleadoPage.module.css';
 export function EmpleadoPage() {
   const { id = '' } = useParams();
   const sabUsuarioId = Number(id);
-  const navigate = useNavigate();
   const usuario = useAuthStore((s) => s.usuario);
   const detalle = useConsulta(useCallback(() => empleadosService.obtener(sabUsuarioId), [sabUsuarioId]));
   const [accion, setAccion] = useState<AccionEmpleado>(null);
@@ -73,11 +72,6 @@ export function EmpleadoPage() {
               </div>
             </div>
             <div className={pagina.accionesEncabezado}>
-              {puedeMarcarPermisos(empleado, usuario) && (
-                <Button icono={ShieldCheck} variante="secundario" onClick={() => navigate(`/empleados/${empleado.sabUsuarioId}/permisos`)}>
-                  Permisos
-                </Button>
-              )}
               {puedeAsignarCursos(empleado, usuario) && (
                 <Button icono={BookPlus} variante="secundario" onClick={() => setAccion({ tipo: 'asignar', empleado })}>
                   Asignar cursos

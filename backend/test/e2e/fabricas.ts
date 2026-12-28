@@ -2,7 +2,6 @@ import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { createConnection, type RowDataPacket } from 'mysql2/promise';
 import type { DataSource } from 'typeorm';
-import { TODOS_LOS_PERMISOS, type Permiso } from '../../src/common/constants/permisos.js';
 import { ROLES, type RolConPermisos } from '../../src/common/constants/roles.js';
 import { type AccesoCapacitacion, type PersonaSab, SabRepository } from '../../src/modules/sab/sab.repository.js';
 import { crearUsuario, PERSONAS, personasUsadas, type PersonaPrueba } from './personas-sab.js';
@@ -84,14 +83,14 @@ export async function obtenerSuperusuario(ds: DataSource): Promise<PersonaPrueba
   return { ...PERSONAS.superusuario, id: await crearUsuario(ds, PERSONAS.superusuario) };
 }
 
-// Por defecto, sin permisos ni sucursales, como al darle el rol en SAB. Trabaja en la sucursal 8, que ninguna prueba dirige
+// Por defecto, administrador sin sucursales, como al darle el rol en SAB. Trabaja en la sucursal 8, que ninguna prueba dirige
 export async function crearAdministrador(
   ds: DataSource,
-  datos: { permisos?: Permiso[]; sucursalIds?: number[]; rol?: RolConPermisos } = {},
+  datos: { sucursalIds?: number[]; rol?: RolConPermisos } = {},
 ): Promise<UsuarioCreado> {
   const persona = await tomarPersona(8);
   accesos.set(persona.sabUsuarioId, { roles: [datos.rol ?? ROLES.ADMIN], idsSucursales: datos.sucursalIds ?? [] });
-  return { ...persona, id: await crearUsuario(ds, persona, datos.permisos) };
+  return { ...persona, id: await crearUsuario(ds, persona) };
 }
 
 export async function crearEmpleado(ds: DataSource, datos: { sucursalId: number; puestoId?: number }): Promise<UsuarioCreado> {
@@ -100,7 +99,7 @@ export async function crearEmpleado(ds: DataSource, datos: { sucursalId: number;
 }
 
 // Escenario base de alcance: dos sucursales de empresas distintas con la misma marca, y un
-// administrador con todos los permisos en cada una
+// administrador en cada una
 export async function crearDosSucursales(ds: DataSource) {
   const { bonn, dorada } = SUCURSALES;
   return {
@@ -109,8 +108,8 @@ export async function crearDosSucursales(ds: DataSource) {
     empresaB: { id: dorada.empresaId },
     sucursalA: bonn,
     sucursalB: dorada,
-    adminA: await crearAdministrador(ds, { permisos: TODOS_LOS_PERMISOS, sucursalIds: [bonn.id] }),
-    adminB: await crearAdministrador(ds, { permisos: TODOS_LOS_PERMISOS, sucursalIds: [dorada.id] }),
+    adminA: await crearAdministrador(ds, { sucursalIds: [bonn.id] }),
+    adminB: await crearAdministrador(ds, { sucursalIds: [dorada.id] }),
   };
 }
 

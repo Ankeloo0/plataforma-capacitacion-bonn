@@ -1,4 +1,4 @@
-import { BookPlus, Eye, IdCard, LockOpen, LogOut, ShieldCheck } from 'lucide-react';
+import { BookPlus, Eye, IdCard, LockOpen, LogOut } from 'lucide-react';
 import type { Accion } from '../../../components/ui/MenuAcciones';
 import { mostrarToast } from '../../../components/ui/toast.store';
 import type { ApiError } from '../../../services/api/client';
@@ -16,23 +16,18 @@ export const nombreEmpleado = (e: Pick<Empleado, 'nombres' | 'apellidoPaterno' |
 //a quien esta de baja no le llegan cursos
 export const puedeAsignarCursos = (empleado: Empleado, usuario: Perfil | null) => empleado.activo && puede(usuario, 'CURSOS_ASIGNAR');
 
-//solo el superusuario, y solo a quien tiene en SAB el rol de administrador o instructor
-export const puedeMarcarPermisos = (empleado: Empleado, usuario: Perfil | null) =>
-  usuario?.rol === 'SUPERUSUARIO' && (empleado.rol === 'ADMIN' || empleado.rol === 'INSTRUCTOR');
-
 //acciones del menu de una persona segun los permisos de quien la ve; desbloquear no pide confirmacion
 export function accionesDeEmpleado(
   empleado: Empleado,
   usuario: Perfil | null,
   abrir: (accion: AccionEmpleado) => void,
   alCambiar: () => void,
-  //en el listado se agregan "Ver ficha" y los permisos; en la ficha ya son botones
-  opciones: { verFicha?: () => void; verPermisos?: () => void; asignar?: boolean } = {},
+  //en el listado se agrega "Ver ficha"; en la ficha, asignar ya es un boton
+  opciones: { verFicha?: () => void; asignar?: boolean } = {},
 ): Accion[] {
-  const { verFicha, verPermisos, asignar = true } = opciones;
+  const { verFicha, asignar = true } = opciones;
   const acciones: Accion[] = [];
   if (verFicha) acciones.push({ etiqueta: 'Ver ficha', icono: IdCard, alElegir: verFicha });
-  if (verPermisos && puedeMarcarPermisos(empleado, usuario)) acciones.push({ etiqueta: 'Permisos', icono: ShieldCheck, alElegir: verPermisos });
   if (asignar && puedeAsignarCursos(empleado, usuario)) {
     acciones.push({ etiqueta: 'Asignar cursos', icono: BookPlus, alElegir: () => abrir({ tipo: 'asignar', empleado }) });
   }
