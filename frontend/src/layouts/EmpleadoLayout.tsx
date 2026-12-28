@@ -29,7 +29,7 @@ export function EmpleadoLayout() {
           <NavLink to="/" className={styles.logo} aria-label="Cursos, ir al inicio">
             <LogoPlataforma alto={44} variante="completa" />
           </NavLink>
-          <nav aria-label="Principal">
+          <nav aria-label="Principal" className={styles.navegacion}>
             <ul className={styles.menu}>
               {opciones.map((opcion) => (
                 <li key={opcion.ruta}>
