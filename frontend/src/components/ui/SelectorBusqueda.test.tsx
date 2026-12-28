@@ -94,6 +94,26 @@ describe('SelectorBusqueda', () => {
     expect(campo()).toHaveValue('Todos los puestos');
   });
 
+  it('con miles de opciones abre solo las primeras 50 y pide escribir para llegar a las demás', () => {
+    const muchas = Array.from({ length: 1240 }, (_, i) => ({ valor: String(i + 1), etiqueta: `Área ${i + 1}` }));
+    const alCambiar = vi.fn();
+    render(<SelectorBusqueda etiqueta="Área" textoVacio="Todas las áreas" opciones={muchas} value="900" onChange={alCambiar} />);
+    const area = screen.getByRole('combobox', { name: 'Área' });
+    expect(area).toHaveValue('Área 900');
+
+    fireEvent.focus(area);
+    expect(screen.getAllByRole('option')).toHaveLength(50);
+    expect(screen.getByText('Hay 1,191 más. Escribe para buscar.')).toBeInTheDocument();
+
+    fireEvent.change(area, { target: { value: '1' } });
+    expect(screen.getByText(/Escribe más para acotar\./)).toBeInTheDocument();
+    fireEvent.change(area, { target: { value: '1239' } });
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Área 1239']);
+    expect(screen.queryByText(/Hay .* más/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Área 1239' }));
+    expect(alCambiar).toHaveBeenCalledWith('1239');
+  });
+
   it('sin nada elegido muestra el texto de ayuda y marca el error', () => {
     render(<SelectorBusqueda etiqueta="Puesto" placeholder="Elige un puesto" opciones={PUESTOS} value="" onChange={() => {}} error="Elige el puesto." required />);
     expect(campo()).toHaveValue('');

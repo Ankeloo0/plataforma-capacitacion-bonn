@@ -24,6 +24,9 @@ export interface SelectorBusquedaProps {
   ref?: Ref<HTMLInputElement>;
 }
 
+//con miles de opciones la lista abre igual de rapido; para llegar a las demas se escribe
+const LIMITE = 50;
+
 //sin acentos ni mayusculas: "hojalateria" encuentra "Hojalatería"
 const normalizar = (texto: string) =>
   texto
@@ -58,17 +61,20 @@ export function SelectorBusqueda({
   const [activa, setActiva] = useState(0);
 
   const todas = useMemo(() => (textoVacio === undefined ? opciones : [{ valor: '', etiqueta: textoVacio }, ...opciones]), [opciones, textoVacio]);
-  const visibles = useMemo(() => {
+  const coincidencias = useMemo(() => {
     const buscado = normalizar(busqueda.trim());
     if (!buscado) return todas;
     return todas.filter((o) => o.valor !== '' && normalizar(o.etiqueta).includes(buscado));
   }, [todas, busqueda]);
+  const visibles = coincidencias.slice(0, LIMITE);
+  const ocultas = coincidencias.length - visibles.length;
   const elegida = todas.find((o) => o.valor === value);
 
   const abrir = () => {
     if (disabled || abierto) return;
     setBusqueda('');
-    setActiva(Math.max(0, todas.findIndex((o) => o.valor === value)));
+    const indice = todas.findIndex((o) => o.valor === value);
+    setActiva(indice >= 0 && indice < LIMITE ? indice : 0);
     setAbierto(true);
   };
 
@@ -150,24 +156,30 @@ export function SelectorBusqueda({
           }}
         />
         {abierto && (
-          <ul ref={lista} id={idLista} role="listbox" aria-label={etiqueta} className={propios.opciones}>
-            {visibles.map((opcion, indice) => (
-              <li
-                key={opcion.valor || 'vacio'}
-                id={idOpcion(indice)}
-                role="option"
-                aria-selected={opcion.valor === value}
-                className={[propios.opcion, indice === activa && propios.activa, opcion.valor === '' && propios.vacia].filter(Boolean).join(' ')}
-                //sin esto el campo pierde el foco antes del clic y la lista se cierra
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setActiva(indice)}
-                onClick={() => elegir(opcion.valor)}
-              >
-                {opcion.etiqueta}
-              </li>
-            ))}
-            {visibles.length === 0 && <li className={propios.sinResultados}>Ninguna opción coincide</li>}
-          </ul>
+          //sin esto el campo pierde el foco con el clic (en una opcion, el aviso o la barra) y la lista se cierra
+          <div className={propios.opciones} onMouseDown={(e) => e.preventDefault()}>
+            <ul ref={lista} id={idLista} role="listbox" aria-label={etiqueta} className={propios.lista}>
+              {visibles.map((opcion, indice) => (
+                <li
+                  key={opcion.valor || 'vacio'}
+                  id={idOpcion(indice)}
+                  role="option"
+                  aria-selected={opcion.valor === value}
+                  className={[propios.opcion, indice === activa && propios.activa, opcion.valor === '' && propios.vacia].filter(Boolean).join(' ')}
+                  onMouseEnter={() => setActiva(indice)}
+                  onClick={() => elegir(opcion.valor)}
+                >
+                  {opcion.etiqueta}
+                </li>
+              ))}
+            </ul>
+            {visibles.length === 0 && <p className={propios.aviso}>Ninguna opción coincide</p>}
+            {ocultas > 0 && (
+              <p className={propios.aviso}>
+                Hay {ocultas.toLocaleString('es-MX')} más. {busqueda.trim() ? 'Escribe más para acotar.' : 'Escribe para buscar.'}
+              </p>
+            )}
+          </div>
         )}
       </div>
     </CampoFormulario>
